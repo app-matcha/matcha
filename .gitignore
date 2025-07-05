@@ -3,6 +3,29 @@ dist/
 node_modules/
 build/
 
+# Flutter/Dart specific
+**/build/
+**/android/build/
+**/ios/build/
+**/linux/build/
+**/macos/build/
+**/windows/build/
+**/web/build/
+**/.dart_tool/
+**/.packages
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/pubspec.lock
+
+# Flutter generated files
+**/GeneratedPluginRegistrant.java
+**/GeneratedPluginRegistrant.swift
+**/GeneratedPluginRegistrant.h
+**/GeneratedPluginRegistrant.m
+**/generated_plugin_registrant.cc
+**/generated_plugin_registrant.h
+**/generated_plugins.cmake
+
 # Logs
 logs/
 *.log
