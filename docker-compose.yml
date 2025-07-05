@@ -1,11 +1,54 @@
-services:
-  backend:
-    build:
-      context: backend
-      dockerfile: Dockerfile
-    ports:
-      - 3000:3000
-  fronted:
-    build:
-      context: fronted
-      dockerfile: Dockerfile
+#services:
+  # backend:
+  #   build:
+  #     context: backend
+  #     dockerfile: Dockerfile
+  #   ports:
+  #     - 3000:3000
+  # fronted:
+  #   build:
+  #     context: fronted
+  #     dockerfile: Dockerfile
+  # auth:
+  #   container_name: gotrue
+  #   image: supabase/gotrue:v2.176.1
+  #   restart: unless-stopped
+  #   ports:
+  #     - "9999:9999"
+  #   healthcheck:
+  #     test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]
+  #     timeout: 5s
+  #     interval: 5s
+  #     retries: 3
+  #   environment:
+  #     GOTRUE_API_HOST: 0.0.0.0
+  #     GOTRUE_API_PORT: 9999
+  #     API_EXTERNAL_URL: http://localhost:9999
+  
+  #     GOTRUE_DB_DRIVER: postgres
+  #     GOTRUE_DB_DATABASE_URL: postgresql://postgres.hnzgeiuixppequrdmqxz:!m1J0yL6RMZVQ7@aws-0-eu-west-3.pooler.supabase.com:5432/postgres
+  
+  #     GOTRUE_SITE_URL: http://localhost:3000
+  #     GOTRUE_URI_ALLOW_LIST: http://localhost:3000,http://localhost:9999
+  #     GOTRUE_DISABLE_SIGNUP: false
+  
+  #     GOTRUE_JWT_ADMIN_ROLES: service_role
+  #     GOTRUE_JWT_AUD: authenticated
+  #     GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+  #     GOTRUE_JWT_EXP: 3600
+  #     GOTRUE_JWT_SECRET: super-secret-jwt-key
+  
+  #     GOTRUE_EXTERNAL_EMAIL_ENABLED: true #
+  #     GOTRUE_MAILER_AUTOCONFIRM: true
+  
+      #GOTRUE_SMTP_ADMIN_EMAIL: no-reply@matcha.local
+      #GOTRUE_SMTP_HOST: mailhog
+      #GOTRUE_SMTP_PORT: 1025
+      #GOTRUE_SMTP_USER: ""
+      #GOTRUE_SMTP_PASS: ""
+      #GOTRUE_SMTP_SENDER_NAME: "Matcha Auth"
+  
+      #GOTRUE_MAILER_URLPATHS_INVITE: /auth/invite
+      #GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/confirm
+      #GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/recover
+      #GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/email-change
