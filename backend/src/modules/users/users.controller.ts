@@ -12,6 +12,8 @@ import {
   HttpStatus,
   ValidationPipe,
   UsePipes,
+  UseGuards,
+  Request
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -24,7 +26,10 @@ import {
   ApiNotFoundResponse,
   ApiConflictResponse,
   ApiInternalServerErrorResponse,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AuthGuard } from '@nestjs/passport';
 import { UsersService } from './users.service';
 import { CreateUserDto, UpdateUserDto, UserResponseDto } from './users.dto';
 import { User } from '../../../generated/prisma/client.js';
@@ -34,6 +39,48 @@ import { User } from '../../../generated/prisma/client.js';
 @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  @UseGuards(AuthGuard('jwt'))
+  @Get('profile')
+  @ApiBearerAuth('jwt')
+  @ApiOperation({
+    summary: 'Get current user profile',
+    description: 'Retrieves the profile of the currently authenticated user',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'User profile successfully retrieved',
+    type: UserResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Unauthorized - Invalid or missing JWT token',
+    schema: {
+      example: {
+        statusCode: 401,
+        message: 'Unauthorized',
+        error: 'Unauthorized',
+      },
+    },
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'Internal server error',
+  })
+  async getProfile(@Request() req): Promise<UserResponseDto> {
+    try {
+      const user = await this.usersService.findUserByEmail(req.user.email);
+      
+      if (!user) {
+        throw new HttpException('User not found', HttpStatus.NOT_FOUND);
+      }
+      
+      return this.mapToResponseDto(user);
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException('Failed to fetch user profile', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
 
   @Post()
   @ApiOperation({
