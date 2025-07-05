@@ -1,0 +1,11 @@
+services:
+  backend:
+    build:
+      context: backend
+      dockerfile: Dockerfile
+    ports:
+      - 3000:3000
+  fronted:
+    build:
+      context: fronted
+      dockerfile: Dockerfile
