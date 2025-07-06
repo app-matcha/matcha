@@ -1,6 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage'
+import { API_BASE_URL } from '../constants/index'
 
-const API_BASE_URL = 'http://localhost:3000' // Adjust this URL based on your backend configuration
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
 class ApiClient {
   private baseUrl: string
