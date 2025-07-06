@@ -10,22 +10,17 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    console.log('AuthPage: Checking session...')
     supabase.auth.getSession().then(({ data: { session }, error }) => {
-      console.log('AuthPage: Session check result:', { session: !!session, error })
       setSession(session)
       setLoading(false)
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      console.log('AuthPage: Auth state change:', { event: _event, session: !!session })
       setSession(session)
     })
 
     return () => subscription.unsubscribe()
   }, [])
-
-  console.log('AuthPage: Render state:', { loading, hasSession: !!session })
 
   if (loading) {
     return (
@@ -36,16 +31,13 @@ export default function AuthPage() {
   }
 
   if (session) {
-    console.log('AuthPage: Session found, redirecting to home')
     return <Redirect href="/" />
   }
 
   const handleAuthSuccess = (userData: any, supabaseSession: any) => {
-    console.log('AuthPage: Auth success:', { userData, session: !!supabaseSession })
     setSession(supabaseSession)
   }
 
-  console.log('AuthPage: No session, showing Auth component')
   return (
     <View style={styles.container}>
       <Auth onAuthSuccess={handleAuthSuccess} />

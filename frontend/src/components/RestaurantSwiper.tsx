@@ -611,7 +611,9 @@ const styles = StyleSheet.create({
   badgeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+  },
+  badgeChild: {
+    marginRight: 8,
   },
   priceBadge: {
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
@@ -663,7 +665,6 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     flexDirection: 'row',
-    gap: 4,
     zIndex: 2,
     paddingHorizontal: 4,
   },
