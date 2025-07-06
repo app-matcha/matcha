@@ -97,8 +97,6 @@ export default function MapScreen() {
 
       let currentLocation = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
-        timeInterval: 1000,
-        distanceInterval: 1,
       })
       setLocation({
         latitude: currentLocation.coords.latitude,
