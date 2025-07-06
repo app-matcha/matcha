@@ -3,7 +3,7 @@ import { View, StyleSheet } from 'react-native'
 import { Redirect } from 'expo-router'
 import { supabase } from '../src/api/client'
 import { Session } from '@supabase/supabase-js'
-import Account from '../src/components/Account'
+import Home from '../src/components/Home'
 import MapBackground from '../src/components/MapBackground'
 
 export default function Index() {
@@ -35,7 +35,7 @@ export default function Index() {
   return (
     <MapBackground>
       <View style={styles.container}>
-        <Account session={session} />
+        <Home session={session} />
       </View>
     </MapBackground>
   )
