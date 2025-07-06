@@ -18,27 +18,36 @@ export default function Auth({ onAuthSuccess }: Props) {
 
   async function signInWithEmail() {
     setLoading(true)
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data: { user, session }, error } = await supabase.auth.signInWithPassword({
       email: email,
       password: password,
     })
 
-    if (error) Alert.alert('Sign In Error', error.message)
+    if (error) {
+      Alert.alert('Sign In Error', error.message)
+    } else {
+      onAuthSuccess(user, session)
+    }
     setLoading(false)
   }
 
   async function signUpWithEmail() {
     setLoading(true)
     const {
-      data: { session },
+      data: { user, session },
       error,
     } = await supabase.auth.signUp({
       email: email,
       password: password,
     })
 
-    if (error) Alert.alert('Sign Up Error', error.message)
-    if (!session) Alert.alert('Success!', 'Please check your inbox for email verification!')
+    if (error) {
+      Alert.alert('Sign Up Error', error.message)
+    } else if (!session) {
+      Alert.alert('Success!', 'Please check your inbox for email verification!')
+    } else {
+      onAuthSuccess(user, session)
+    }
     setLoading(false)
   }
 
