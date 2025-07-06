@@ -19,32 +19,32 @@ export default function BottomNavigation({ backgroundColor = 'rgba(255, 255, 255
     <View style={[styles.bottomNav, { backgroundColor }]}>
       <TouchableOpacity 
         style={[styles.navButton, isActive('/map') && styles.activeNavButton]}
+        accessibilityLabel="Map"
         onPress={() => {
           if (!isActive('/map')) {
             router.push('/map')
           }
         }}
-      >
         <Text style={styles.navIcon}>📍</Text>
       </TouchableOpacity>
       <TouchableOpacity 
         style={[styles.navButton, isActive('/') && styles.activeNavButton]}
+        accessibilityLabel="Home"
         onPress={() => {
           if (!isActive('/')) {
             router.push('/')
           }
         }}
-      >
         <Text style={styles.navIcon}>🏠</Text>
       </TouchableOpacity>
       <TouchableOpacity 
         style={[styles.navButton, isActive('/account') && styles.activeNavButton]}
+        accessibilityLabel="Account"
         onPress={() => {
           if (!isActive('/account')) {
             router.push('/account')
           }
         }}
-      >
         <Text style={styles.navIcon}>👤</Text>
       </TouchableOpacity>
     </View>
