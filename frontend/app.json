@@ -3,6 +3,7 @@
     "name": "matcha",
     "slug": "matcha",
     "version": "1.0.0",
+    "scheme": "matcha",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -44,7 +45,8 @@
         {
           "locationAlwaysAndWhenInUsePermission": "Allow Matcha to use your location to show nearby matches."
         }
-      ]
+      ],
+      "expo-video"
     ]
   }
 }

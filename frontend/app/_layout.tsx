@@ -13,7 +13,14 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="auth" />
         <Stack.Screen name="account" />
-        <Stack.Screen name="restaurant/[id]" />
+        <Stack.Screen name="map" />
+        <Stack.Screen 
+          name="(modal)" 
+          options={{ 
+            presentation: 'transparentModal',
+            headerShown: false 
+          }} 
+        />
       </Stack>
       <StatusBar style="auto" />
     </>
