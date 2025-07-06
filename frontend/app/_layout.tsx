@@ -12,6 +12,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" />
         <Stack.Screen name="auth" />
+        <Stack.Screen name="account" />
         <Stack.Screen name="restaurant/[id]" />
       </Stack>
       <StatusBar style="auto" />
