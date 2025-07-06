@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { View, StyleSheet } from 'react-native'
+import { View, StyleSheet, Text } from 'react-native'
 import { Redirect, router } from 'expo-router'
 import { supabase } from '../src/api/client'
 import { Session } from '@supabase/supabase-js'
 import Account from '../src/components/Account'
+import BottomNavigation from '../src/components/BottomNavigation'
 import { Button } from '@rneui/themed'
 
 export default function AccountPage() {
@@ -24,7 +25,11 @@ export default function AccountPage() {
   }, [])
 
   if (loading) {
-    return <View style={styles.container} />
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text>Loading...</Text>
+      </View>
+    )
   }
 
   if (!session) {
@@ -34,14 +39,13 @@ export default function AccountPage() {
   return (
     <View style={styles.container}>
       <View style={styles.backButtonContainer}>
-        <Button
-          title="← Back to Home"
-          type="clear"
-          onPress={() => router.back()}
-          titleStyle={styles.backButtonText}
-        />
       </View>
       <Account session={session} />
+      
+      {/* Bottom Navigation */}
+      <View style={styles.navigationContainer}>
+        <BottomNavigation backgroundColor="rgba(255, 255, 255, 0.95)" />
+      </View>
     </View>
   )
 }
@@ -50,6 +54,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: 'transparent',
+  },
+  navigationContainer: {
+    paddingBottom: 20,
   },
   backButtonContainer: {
     paddingTop: 50,
