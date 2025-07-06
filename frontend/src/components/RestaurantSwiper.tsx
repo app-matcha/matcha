@@ -13,6 +13,8 @@ import {
   Platform,
 } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
+import { VideoView, useVideoPlayer } from 'expo-video'
+import { router } from 'expo-router'
 import BottomNavigation from './BottomNavigation'
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
@@ -22,7 +24,11 @@ interface Restaurant {
   name: string
   cuisine: string
   rating: number
-  image: string
+  media: Array<{
+    type: 'image' | 'video'
+    uri: string
+    thumbnail?: string // For videos, optional thumbnail image
+  }>
   distance: string
   description: string
   backgroundColor: string
@@ -37,7 +43,12 @@ const mockRestaurants: Restaurant[] = [
     name: 'Lupita Pizzaria',
     cuisine: 'Italian',
     rating: 4.8,
-    image: 'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1a/cd/15/03/marinara-pepperoni-ananas.jpg?w=1100&h=600&s=1',
+    media: [
+      { type: 'image', uri: 'https://images.pexels.com/photos/19968430/pexels-photo-19968430.jpeg' },
+      { type: 'video', uri: 'https://videos.pexels.com/video-files/6603838/6603838-uhd_1440_2560_25fps.mp4', thumbnail: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800' },
+      { type: 'image', uri: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800' },
+      { type: 'video', uri: 'https://videos.pexels.com/video-files/6091108/6091108-uhd_1440_2732_30fps.mp4', thumbnail: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800' }
+    ],
     distance: '0.5 km',
     description: 'Authentic Italian cuisine with a modern twist',
     backgroundColor: '#FF6B35',
@@ -50,7 +61,12 @@ const mockRestaurants: Restaurant[] = [
     name: 'Sakura Sushi',
     cuisine: 'Japanese',
     rating: 4.6,
-    image: 'https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=800',
+    media: [
+      { type: 'image', uri: 'https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=800' },
+      { type: 'video', uri: 'https://videos.pexels.com/video-files/3298011/3298011-uhd_1440_2732_25fps.mp4', thumbnail: 'https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?w=800' },
+      { type: 'image', uri: 'https://images.unsplash.com/photo-1553621042-f6e147245754?w=800' },
+      { type: 'video', uri: 'https://videos.pexels.com/video-files/8908652/8908652-hd_1080_1920_25fps.mp4', thumbnail: 'https://images.unsplash.com/photo-1553621042-f6e147245754?w=800' }
+    ],
     distance: '0.8 km',
     description: 'Fresh sushi and traditional Japanese dishes',
     backgroundColor: '#7B68EE',
@@ -63,7 +79,11 @@ const mockRestaurants: Restaurant[] = [
     name: 'Taco Libre',
     cuisine: 'Mexican',
     rating: 4.7,
-    image: 'https://images.unsplash.com/photo-1552332386-f8dd00dc2f85?w=800',
+    media: [
+      { type: 'image', uri: 'https://images.unsplash.com/photo-1552332386-f8dd00dc2f85?w=800' },
+      { type: 'video', uri: 'https://videos.pexels.com/video-files/7772227/7772227-hd_1080_1920_24fps.mp4', thumbnail: 'https://images.unsplash.com/photo-1552332386-f8dd00dc2f85?w=800' },
+      { type: 'image', uri: 'https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?w=800' }
+    ],
     distance: '1.2 km',
     description: 'Vibrant Mexican flavors and craft cocktails',
     backgroundColor: '#00C896',
@@ -73,221 +93,104 @@ const mockRestaurants: Restaurant[] = [
   },
   {
     id: '4',
-    name: 'Café Paris',
-    cuisine: 'French',
+    name: 'Café Cubano',
+    cuisine: 'Coffee',
     rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1506748686214-e9df14d4d9d0?w=800',
-    distance: '1.5 km',
-    description: 'Charming café with classic French pastries',
-    backgroundColor: '#FF6F61',
-    priceRange: '$$',
+    media: [
+      { type: 'image', uri: 'https://plus.unsplash.com/premium_photo-1664191866501-5e7ad9f07a1a' },
+      { type: 'video', uri: 'https://videos.pexels.com/video-files/4318550/4318550-hd_1080_1920_30fps.mp4', thumbnail: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=800' },
+      { type: 'image', uri: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=800' },
+    ],
+    distance: '0.3 km',
+    description: 'Freshly brewed coffee and artisanal pastries',
+    backgroundColor: '#8B4513',
+    priceRange: '$$$',
     isVegan: false,
-    isPetFriendly: true
+    isPetFriendly: false
   },
   {
     id: '5',
-    name: 'Spice Palace',
-    cuisine: 'Indian',
-    rating: 4.6,
-    image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=800',
-    distance: '2.1 km',
-    description: 'Authentic Indian spices and traditional curries',
-    backgroundColor: '#FF4081',
-    priceRange: '$$',
-    isVegan: true,
-    isPetFriendly: false
-  },
-  {
-    id: '6',
-    name: 'Dragon Garden',
-    cuisine: 'Chinese',
+    name: 'Green Garden',
+    cuisine: 'Vegan',
     rating: 4.5,
-    image: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800',
-    distance: '1.8 km',
-    description: 'Traditional Chinese cuisine with modern flair',
-    backgroundColor: '#9C27B0',
-    priceRange: '$',
-    isVegan: false,
-    isPetFriendly: false
-  },
-  {
-    id: '7',
-    name: 'Mediterranean Breeze',
-    cuisine: 'Greek',
-    rating: 4.7,
-    image: 'https://images.unsplash.com/photo-1544124499-58912cbddaad?w=800',
-    distance: '2.3 km',
-    description: 'Fresh Mediterranean flavors by the sea',
-    backgroundColor: '#2196F3',
+    media: [
+      { type: 'image', uri: 'https://images.unsplash.com/photo-1623428187969-5da2dcea5ebf' },
+      { type: 'video', uri: 'https://videos.pexels.com/video-files/30117093/12916360_1080_1920_25fps.mp4', thumbnail: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800' },
+    ],
+    distance: '1.5 km',
+    description: 'Plant-based cuisine that\'s good for you and the planet',
+    backgroundColor: '#228B22',
     priceRange: '$$',
     isVegan: true,
     isPetFriendly: true
   },
-  {
-    id: '8',
-    name: 'BBQ Junction',
-    cuisine: 'American',
-    rating: 4.4,
-    image: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=800',
-    distance: '1.7 km',
-    description: 'Smoky BBQ and classic American comfort food',
-    backgroundColor: '#FF5722',
-    priceRange: '$$',
-    isVegan: false,
-    isPetFriendly: true
-  },
-  {
-    id: '9',
-    name: 'Seoul Kitchen',
-    cuisine: 'Korean',
-    rating: 4.8,
-    image: 'https://images.unsplash.com/photo-1498654896293-37aacf113fd9?w=800',
-    distance: '2.0 km',
-    description: 'Authentic Korean BBQ and fermented delights',
-    backgroundColor: '#E91E63',
-    priceRange: '$$$',
-    isVegan: false,
-    isPetFriendly: false
-  },
-  {
-    id: '10',
-    name: 'Taste of Thailand',
-    cuisine: 'Thai',
-    rating: 4.6,
-    image: 'https://images.unsplash.com/photo-1559847844-d721426d6edc?w=800',
-    distance: '1.9 km',
-    description: 'Spicy and aromatic Thai street food',
-    backgroundColor: '#FF9800',
-    priceRange: '$',
-    isVegan: true,
-    isPetFriendly: false
-  },
-  {
-    id: '11',
-    name: 'Pizza Corner',
-    cuisine: 'Italian',
-    rating: 4.3,
-    image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800',
-    distance: '1.1 km',
-    description: 'Wood-fired pizzas with fresh toppings',
-    backgroundColor: '#4CAF50',
-    priceRange: '$',
-    isVegan: true,
-    isPetFriendly: true
-  },
-  {
-    id: '12',
-    name: 'Burger Bros',
-    cuisine: 'American',
-    rating: 4.2,
-    image: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=800',
-    distance: '1.4 km',
-    description: 'Gourmet burgers with artisanal ingredients',
-    backgroundColor: '#FFC107',
-    priceRange: '$$',
-    isVegan: false,
-    isPetFriendly: true
-  },
-  {
-    id: '13',
-    name: 'Ramen House',
-    cuisine: 'Japanese',
-    rating: 4.7,
-    image: 'https://images.unsplash.com/photo-1557872943-16a5ac26437e?w=800',
-    distance: '2.2 km',
-    description: 'Rich broths and handmade noodles',
-    backgroundColor: '#673AB7',
-    priceRange: '$$',
-    isVegan: false,
-    isPetFriendly: false
-  },
-  {
-    id: '14',
-    name: 'El Mariachi',
-    cuisine: 'Mexican',
-    rating: 4.5,
-    image: 'https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?w=800',
-    distance: '1.6 km',
-    description: 'Festive atmosphere with authentic Mexican dishes',
-    backgroundColor: '#00BCD4',
-    priceRange: '$',
-    isVegan: true,
-    isPetFriendly: true
-  },
-  {
-    id: '15',
-    name: 'Falafel King',
-    cuisine: 'Middle Eastern',
-    rating: 4.4,
-    image: 'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=800',
-    distance: '2.4 km',
-    description: 'Fresh falafel and Mediterranean delights',
-    backgroundColor: '#795548',
-    priceRange: '$',
-    isVegan: true,
-    isPetFriendly: false
-  },
-  {
-    id: '16',
-    name: 'Noodle Bar',
-    cuisine: 'Vietnamese',
-    rating: 4.6,
-    image: 'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=800',
-    distance: '1.8 km',
-    description: 'Aromatic pho and fresh spring rolls',
-    backgroundColor: '#607D8B',
-    priceRange: '$',
-    isVegan: true,
-    isPetFriendly: false
-  },
-  {
-    id: '17',
-    name: 'Steakhouse Elite',
-    cuisine: 'American',
-    rating: 4.9,
-    image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=800',
-    distance: '3.1 km',
-    description: 'Premium cuts and fine dining experience',
-    backgroundColor: '#3F51B5',
-    priceRange: '$$$',
-    isVegan: false,
-    isPetFriendly: false
-  },
-  {
-    id: '18',
-    name: 'Tapas Luna',
-    cuisine: 'Spanish',
-    rating: 4.5,
-    image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800',
-    distance: '2.7 km',
-    description: 'Small plates with big flavors',
-    backgroundColor: '#E91E63',
-    priceRange: '$$',
-    isVegan: false,
-    isPetFriendly: true
-  },
-  {
-    id: '19',
-    name: 'Gelato Dreams',
-    cuisine: 'Italian',
-    rating: 4.8,
-    image: 'https://images.unsplash.com/photo-1567206563064-6f60f40a2b57?w=800',
-    distance: '1.3 km',
-    description: 'Artisanal gelato with unique flavors',
-    backgroundColor: '#FF4081',
-    priceRange: '$$',
-    isVegan: true,
-    isPetFriendly: true
-  }
 ]
 
 export default function RestaurantSwiper() {
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [restaurants] = useState(mockRestaurants)
   const translateX = useRef(new Animated.Value(0)).current
   const rotate = useRef(new Animated.Value(0)).current
   const opacity = useRef(new Animated.Value(1)).current
   const scale = useRef(new Animated.Value(1)).current
+  const imageOpacity = useRef(new Animated.Value(1)).current
+
+  // Reset image index when restaurant changes
+  const currentRestaurant = restaurants[currentIndex]
+  
+  // Create video player for current video
+  const currentMedia = currentRestaurant?.media[currentImageIndex]
+  const player = useVideoPlayer(
+    currentMedia?.type === 'video' ? currentMedia.uri : '',
+    (player) => {
+      player.loop = true
+      player.muted = true
+    }
+  )
+  
+  // Reset image index when switching restaurants
+  React.useEffect(() => {
+    setCurrentImageIndex(0)
+    imageOpacity.setValue(1)
+  }, [currentIndex])
+
+  // Handle video playback when media changes
+  React.useEffect(() => {
+    if (currentMedia?.type === 'video') {
+      player.replaceAsync(currentMedia.uri).then(() => {
+        player.play()
+      })
+    }
+  }, [currentImageIndex, currentIndex, currentMedia, player])
+
+  const handleImageNavigation = (side: 'left' | 'right') => {
+    if (!currentRestaurant?.media || currentRestaurant.media.length <= 1) return
+    
+    // Animate image transition
+    Animated.sequence([
+      Animated.timing(imageOpacity, {
+        toValue: 0.7,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+      Animated.timing(imageOpacity, {
+        toValue: 1,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+    ]).start()
+    
+    if (side === 'right') {
+      setCurrentImageIndex((prev) => 
+        prev >= currentRestaurant.media.length - 1 ? 0 : prev + 1
+      )
+    } else {
+      setCurrentImageIndex((prev) => 
+        prev <= 0 ? currentRestaurant.media.length - 1 : prev - 1
+      )
+    }
+  }
 
   const panResponder = PanResponder.create({
     onMoveShouldSetPanResponder: () => true,
@@ -305,6 +208,14 @@ export default function RestaurantSwiper() {
     },
     onPanResponderRelease: (_, gestureState) => {
       const threshold = screenWidth * 0.3
+      const upwardThreshold = -100 // Negative for upward swipe
+
+      // Check for upward swipe (swipe up to view restaurant details)
+      if (gestureState.dy < upwardThreshold && Math.abs(gestureState.dx) < 50) {
+        // Navigate to restaurant detail modal (comes from bottom)
+        router.push(`/(modal)/restaurant/${currentRestaurant.id}`)
+        return
+      }
 
       if (Math.abs(gestureState.dx) > threshold) {
         // Swipe away
@@ -359,8 +270,6 @@ export default function RestaurantSwiper() {
     },
   })
 
-  const currentRestaurant = restaurants[currentIndex]
-
   if (!currentRestaurant) {
     return (
       <View style={[styles.container, { backgroundColor: '#1A1A1A' }]}>
@@ -394,7 +303,60 @@ export default function RestaurantSwiper() {
               },
             ]}
           >
-            <Image source={{ uri: currentRestaurant.image }} style={styles.image} />
+            {/* Image/Video container with navigation */}
+            <View style={styles.imageContainer}>
+              {currentRestaurant.media[currentImageIndex]?.type === 'video' ? (
+                <VideoView
+                  player={player}
+                  style={styles.video}
+                  allowsFullscreen={false}
+                  allowsPictureInPicture={false}
+                  contentFit="cover"
+                />
+              ) : (
+                <Animated.Image 
+                  source={{ uri: currentRestaurant.media[currentImageIndex]?.uri }} 
+                  style={[styles.image, { opacity: imageOpacity }]} 
+                  resizeMode="cover"
+                />
+              )}
+              
+              {/* Progression bar - only show if more than 1 media item */}
+              {currentRestaurant.media.length > 1 && (
+                <View style={styles.progressionContainer}>
+                  {currentRestaurant.media.map((mediaItem, index) => (
+                    <View
+                      key={index}
+                      style={[
+                        styles.progressionDot,
+                        { 
+                          backgroundColor: index === currentImageIndex ? '#fff' : 'rgba(255,255,255,0.4)',
+                          width: `${100 / currentRestaurant.media.length}%`,
+                        }
+                      ]}
+                    />
+                  ))}
+                </View>
+              )}
+              
+              {/* Left navigation area - only show if more than 1 media item */}
+              {currentRestaurant.media.length > 1 && (
+                <TouchableOpacity
+                  style={[styles.navigationArea, styles.leftNavigationArea]}
+                  onPress={() => handleImageNavigation('left')}
+                  activeOpacity={0.7}
+                />
+              )}
+              
+              {/* Right navigation area - only show if more than 1 media item */}
+              {currentRestaurant.media.length > 1 && (
+                <TouchableOpacity
+                  style={[styles.navigationArea, styles.rightNavigationArea]}
+                  onPress={() => handleImageNavigation('right')}
+                  activeOpacity={0.7}
+                />
+              )}
+            </View>
             
             {/* Gradient overlay */}
             <LinearGradient
@@ -427,6 +389,11 @@ export default function RestaurantSwiper() {
                       </View>
                     )}
                   </View>
+                </View>
+                
+                {/* Swipe up indicator */}
+                <View style={styles.swipeIndicator}>
+                  <Text style={styles.swipeText}>↑ Swipe up for details</Text>
                 </View>
               </View>
             </View>
@@ -558,6 +525,7 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+    backgroundColor: '#f0f0f0',
   },
   gradientOverlay: {
     position: 'absolute',
@@ -672,5 +640,62 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: 'white',
     fontWeight: 'bold',
+  },
+  swipeIndicator: {
+    marginTop: 16,
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  swipeText: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  imageContainer: {
+    position: 'relative',
+    width: '100%',
+    height: '100%',
+  },
+  progressionContainer: {
+    position: 'absolute',
+    top: 16,
+    left: 16,
+    right: 16,
+    flexDirection: 'row',
+    gap: 4,
+    zIndex: 2,
+    paddingHorizontal: 4,
+  },
+  progressionDot: {
+    height: 3,
+    borderRadius: 2,
+    flex: 1,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.3,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  navigationArea: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: '40%',
+    zIndex: 1,
+  },
+  leftNavigationArea: {
+    left: 0,
+  },
+  rightNavigationArea: {
+    right: 0,
+  },
+  video: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#000',
   },
 })
