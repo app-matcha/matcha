@@ -1,0 +1,25 @@
+name: Dev Database Schema Update
+run-name: Deploy to Development Database
+on:
+  push:
+    paths:
+      - backend/prisma/migrations/**
+    branches:
+      - develop
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v3
+      - name: Setup Node
+        uses: actions/setup-node@v3
+      - name: Install dependencies
+        run: npm install
+        working-directory: ./backend
+      - name: Apply all pending migrations to the database
+        run: npx prisma migrate deploy --schema=prisma/schema.prisma
+        working-directory: ./backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
