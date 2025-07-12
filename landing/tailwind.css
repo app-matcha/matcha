@@ -1,0 +1,208 @@
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .all-\[unset\] {
+    all: unset;
+  }
+  
+  .text-accordion-icon {
+    color: #9c9c9c;
+  }
+}
+
+:root {
+  /* Clean Typography Variables */
+  --font-inter-medium: "Inter", sans-serif;
+  --font-inter-medium-size: 13px;
+  --font-inter-medium-weight: 500;
+  --font-inter-medium-spacing: -0.13px;
+  --font-inter-medium-height: 15.6px;
+  
+  --font-inter-bold: "Inter", sans-serif;
+  --font-inter-bold-size: 16px;
+  --font-inter-bold-weight: 600;
+  --font-inter-bold-spacing: -0.16px;
+  --font-inter-bold-height: 16px;
+  
+  --font-inter-variable-medium: "Inter", sans-serif;
+  --font-inter-variable-medium-size: 15px;
+  --font-inter-variable-medium-weight: 500;
+  --font-inter-variable-medium-spacing: -0.15px;
+  --font-inter-variable-medium-height: 15px;
+  
+  --font-inter-semibold: "Inter", sans-serif;
+  --font-inter-semibold-size: 18px;
+  --font-inter-semibold-weight: 600;
+  --font-inter-semibold-spacing: -0.18px;
+  --font-inter-semibold-height: 21.6px;
+  
+  --font-button: "Inter", sans-serif;
+  --font-button-size: 14px;
+  --font-button-weight: 500;
+  --font-button-spacing: 0px;
+  --font-button-height: 16.8px;
+  
+  --font-heading-1: "Inter", sans-serif;
+  --font-heading-1-size: 32px;
+  --font-heading-1-weight: 600;
+  --font-heading-1-spacing: -0.96px;
+  --font-heading-1-height: 32px;
+  
+  --font-heading-2: "Inter", sans-serif;
+  --font-heading-2-size: 24px;
+  --font-heading-2-weight: 600;
+  --font-heading-2-spacing: -0.48px;
+  --font-heading-2-height: 24px;
+  
+  --font-heading-3: "Inter", sans-serif;
+  --font-heading-3-size: 22px;
+  --font-heading-3-weight: 600;
+  --font-heading-3-spacing: -0.44px;
+  --font-heading-3-height: 22px;
+  
+  --font-input: "Inter", sans-serif;
+  --font-input-size: 14px;
+  --font-input-weight: 400;
+  --font-input-spacing: 0px;
+  --font-input-height: normal;
+  
+  /* Clean Color Variables */
+  --color-black: rgba(0, 0, 0, 1);
+  --color-boulder: rgba(119, 119, 119, 1);
+  --color-dusty-gray: rgba(153, 153, 153, 1);
+  --color-gallery: rgba(238, 238, 238, 1);
+  --color-silver-chalice: rgba(170, 170, 170, 1);
+  --color-white: rgba(255, 255, 255, 1);
+  --color-wild-sand: rgba(245, 245, 245, 1);
+
+
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    font-family: 'Inter', sans-serif;
+  }
+  
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+
+    --card: transparent;
+    --card-foreground: 222.2 47.4% 11.2%;
+
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 210 40% 98%;
+
+    --ring: 215 20.2% 65.1%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 224 71% 4%;
+    --foreground: 213 31% 91%;
+
+    --muted: 223 47% 11%;
+    --muted-foreground: 215.4 16.3% 56.9%;
+
+    --accent: 216 34% 17%;
+    --accent-foreground: 210 40% 98%;
+
+    --popover: 224 71% 4%;
+    --popover-foreground: 215 20.2% 65.1%;
+
+    --border: 216 34% 17%;
+    --input: 216 34% 17%;
+
+    --card: transparent;
+    --card-foreground: 213 31% 91%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 1.2%;
+
+    --secondary: 222.2 47.4% 11.2%;
+    --secondary-foreground: 210 40% 98%;
+
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
+
+    --ring: 216 34% 17%;
+
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+/* Font Utility Classes */
+.font-heading-1 {
+  font-family: var(--font-heading-1);
+  font-size: var(--font-heading-1-size);
+  font-weight: var(--font-heading-1-weight);
+  letter-spacing: var(--font-heading-1-spacing);
+  line-height: var(--font-heading-1-height);
+}
+
+.font-heading-2 {
+  font-family: var(--font-heading-2);
+  font-size: var(--font-heading-2-size);
+  font-weight: var(--font-heading-2-weight);
+  letter-spacing: var(--font-heading-2-spacing);
+  line-height: var(--font-heading-2-height);
+}
+
+.font-heading-3 {
+  font-family: var(--font-heading-3);
+  font-size: var(--font-heading-3-size);
+  font-weight: var(--font-heading-3-weight);
+  letter-spacing: var(--font-heading-3-spacing);
+  line-height: var(--font-heading-3-height);
+}
+
+.font-button {
+  font-family: var(--font-button);
+  font-size: var(--font-button-size);
+  font-weight: var(--font-button-weight);
+  letter-spacing: var(--font-button-spacing);
+  line-height: var(--font-button-height);
+}
+
+.font-input {
+  font-family: var(--font-input);
+  font-size: var(--font-input-size);
+  font-weight: var(--font-input-weight);
+  letter-spacing: var(--font-input-spacing);
+  line-height: var(--font-input-height);
+}
