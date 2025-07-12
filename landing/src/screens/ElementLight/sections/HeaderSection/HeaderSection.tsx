@@ -1,5 +1,3 @@
-import React from "react";
-
 export const HeaderSection = (): JSX.Element => {
   // Define badge data for easy mapping
   const badges = [
