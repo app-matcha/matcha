@@ -81,7 +81,7 @@ export default function Auth({ onAuthSuccess }: Props) {
               Matcha ☕
             </Text>
             <Text style={[styles.subtitle, isDark && styles.subtitleDark]}>
-              {'Taste. Sip. Explore.'}
+              {'Swipe. Eat. Repeat.'}
             </Text>
           </View>
 
