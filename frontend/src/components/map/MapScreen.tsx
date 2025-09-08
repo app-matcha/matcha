@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react'
-import { View, StyleSheet, Text, Platform } from 'react-native'
-import MapView, { Marker, PROVIDER_GOOGLE, PROVIDER_DEFAULT } from 'react-native-maps'
+import { View, StyleSheet, Text, Platform, ScrollView } from 'react-native'
 import * as Location from 'expo-location'
 import BottomNavigation from '../BottomNavigation'
+
+// Temporarily disable maps to avoid native module issues
+// import MapView, { Marker, PROVIDER_GOOGLE, PROVIDER_DEFAULT } from 'react-native-maps'
 
 interface LocationCoords {
   latitude: number
@@ -124,32 +126,28 @@ export default function MapScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Map - Full Background */}
-      <MapView
-        style={styles.map}
-        provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : PROVIDER_DEFAULT}
-        initialRegion={{
-          latitude: location.latitude,
-          longitude: location.longitude,
-          latitudeDelta: 0.0122,
-          longitudeDelta: 0.0121,
-        }}
-        showsUserLocation={true}
-        showsMyLocationButton={true}
-        loadingEnabled={true}
-      >
-        {/* User location marker would be shown automatically with showsUserLocation */}
+      {/* Map Placeholder - Full Background */}
+      <View style={styles.mapPlaceholder}>
+        <Text style={styles.mapTitle}>📍 Map View</Text>
+        <Text style={styles.locationText}>
+          Your Location: {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}
+        </Text>
         
-        {/* Restaurant markers */}
-        {mockRestaurantLocations.map((restaurant) => (
-          <Marker
-            key={restaurant.id}
-            coordinate={restaurant.coordinate}
-            title={restaurant.name}
-            description={`${restaurant.cuisine} • ⭐ ${restaurant.rating}`}
-          />
-        ))}
-      </MapView>
+        {/* Restaurant List */}
+        <ScrollView style={styles.restaurantList}>
+          <Text style={styles.sectionTitle}>Nearby Restaurants</Text>
+          {mockRestaurantLocations.map((restaurant) => (
+            <View key={restaurant.id} style={styles.restaurantCard}>
+              <Text style={styles.restaurantName}>{restaurant.name}</Text>
+              <Text style={styles.restaurantCuisine}>{restaurant.cuisine}</Text>
+              <Text style={styles.restaurantRating}>⭐ {restaurant.rating}</Text>
+              <Text style={styles.restaurantLocation}>
+                📍 {restaurant.coordinate.latitude.toFixed(4)}, {restaurant.coordinate.longitude.toFixed(4)}
+              </Text>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
 
       {/* Bottom Navigation - Floating over map */}
       <View style={styles.navigationContainer}>
@@ -173,8 +171,67 @@ const styles = StyleSheet.create({
     color: '#666',
     textAlign: 'center',
   },
-  map: {
-    ...StyleSheet.absoluteFillObject,
+  mapPlaceholder: {
+    flex: 1,
+    backgroundColor: '#f0f8ff',
+    paddingTop: 60,
+    paddingHorizontal: 20,
+  },
+  mapTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 10,
+    color: '#333',
+  },
+  locationText: {
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 20,
+    color: '#666',
+  },
+  restaurantList: {
+    flex: 1,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 15,
+    color: '#333',
+  },
+  restaurantCard: {
+    backgroundColor: 'white',
+    padding: 15,
+    marginBottom: 10,
+    borderRadius: 10,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  restaurantName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 5,
+  },
+  restaurantCuisine: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 5,
+  },
+  restaurantRating: {
+    fontSize: 14,
+    color: '#ff6b35',
+    marginBottom: 5,
+  },
+  restaurantLocation: {
+    fontSize: 12,
+    color: '#999',
   },
   navigationContainer: {
     position: 'absolute',

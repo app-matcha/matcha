@@ -25,6 +25,7 @@ export default function BottomNavigation({ backgroundColor = 'rgba(255, 255, 255
             router.push('/map')
           }
         }}
+      >
         <Text style={styles.navIcon}>📍</Text>
       </TouchableOpacity>
       <TouchableOpacity 
@@ -35,6 +36,7 @@ export default function BottomNavigation({ backgroundColor = 'rgba(255, 255, 255
             router.push('/')
           }
         }}
+      >
         <Text style={styles.navIcon}>🏠</Text>
       </TouchableOpacity>
       <TouchableOpacity 
@@ -45,6 +47,7 @@ export default function BottomNavigation({ backgroundColor = 'rgba(255, 255, 255
             router.push('/account')
           }
         }}
+      >
         <Text style={styles.navIcon}>👤</Text>
       </TouchableOpacity>
     </View>
