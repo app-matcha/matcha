@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../constants/index'
-
+import { supabase } from './supabase'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 class ApiClient {
@@ -11,7 +11,9 @@ class ApiClient {
 
   private async getAuthToken(): Promise<string | null> {
     try {
-      return await AsyncStorage.getItem('supabase_token')
+      // Get the current session from Supabase
+      const { data: { session } } = await supabase.auth.getSession()
+      return session?.access_token || null
     } catch (error) {
       console.error('Failed to get auth token:', error)
       return null
@@ -57,14 +59,18 @@ class ApiClient {
   }
 
   // Sync with Supabase - this method can be used to sync user data with your backend
-  async syncWithSupabase(supabaseToken: string): Promise<any> {
+  async syncWithSupabase(): Promise<any> {
     try {
-      // Store the token for future requests
-      await AsyncStorage.setItem('supabase_token', supabaseToken)
+      // Get the current session from Supabase
+      const { data: { session } } = await supabase.auth.getSession()
+      
+      if (!session) {
+        throw new Error('No active session found')
+      }
       
       // You can implement additional sync logic here
       // For example, creating or updating user profile in your backend
-      return { success: true }
+      return { success: true, session }
     } catch (error) {
       console.error('Failed to sync with Supabase:', error)
       throw error
