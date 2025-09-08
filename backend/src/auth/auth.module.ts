@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtStrategy } from './jwt.strategy';
+import { SupabaseService } from './supabase.service';
 
 @Module({
   imports: [
@@ -11,7 +12,7 @@ import { JwtStrategy } from './jwt.strategy';
       signOptions: { expiresIn: '24h' },
     }),
   ],
-  providers: [JwtStrategy],
-  exports: [JwtStrategy, PassportModule],
+  providers: [JwtStrategy, SupabaseService],
+  exports: [JwtStrategy, PassportModule, SupabaseService],
 })
 export class AuthModule {}
