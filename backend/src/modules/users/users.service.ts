@@ -1,70 +1,79 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../database/prisma.service';
+import { DrizzleService } from '../../database/drizzle.service';
 import { SupabaseService } from '../../auth/supabase.service';
-import { UserProfile, Prisma } from '../../../generated/prisma/client.js';
+import { userProfiles, UserProfile, NewUserProfile } from '../../database/schema';
+import { eq, like, desc, ilike } from 'drizzle-orm';
 import { CreateUserProfileDto, UpdateUserProfileDto } from './users.dto';
 
 @Injectable()
 export class UsersService {
   constructor(
-    private prisma: PrismaService,
+    private drizzle: DrizzleService,
     private supabaseService: SupabaseService,
   ) {}
 
   async createUserProfile(supabaseId: string, data: CreateUserProfileDto): Promise<UserProfile> {
-    return this.prisma.userProfile.create({
-      data: {
+    const [userProfile] = await this.drizzle.db
+      .insert(userProfiles)
+      .values({
         supabaseId,
         ...data,
-      },
-    });
+      })
+      .returning();
+    return userProfile;
   }
 
   async findUserProfileBySupabaseId(supabaseId: string): Promise<UserProfile | null> {
-    return this.prisma.userProfile.findUnique({
-      where: { supabaseId },
-    });
+    const [userProfile] = await this.drizzle.db
+      .select()
+      .from(userProfiles)
+      .where(eq(userProfiles.supabaseId, supabaseId))
+      .limit(1);
+    return userProfile || null;
   }
 
   async findUserProfileById(id: string): Promise<UserProfile | null> {
-    return this.prisma.userProfile.findUnique({
-      where: { id },
-    });
+    const [userProfile] = await this.drizzle.db
+      .select()
+      .from(userProfiles)
+      .where(eq(userProfiles.id, id))
+      .limit(1);
+    return userProfile || null;
   }
 
   async updateUserProfile(supabaseId: string, data: UpdateUserProfileDto): Promise<UserProfile> {
-    return this.prisma.userProfile.update({
-      where: { supabaseId },
-      data,
-    });
+    const [userProfile] = await this.drizzle.db
+      .update(userProfiles)
+      .set({
+        ...data,
+        updatedAt: new Date(),
+      })
+      .where(eq(userProfiles.supabaseId, supabaseId))
+      .returning();
+    return userProfile;
   }
 
   async deleteUserProfile(supabaseId: string): Promise<UserProfile> {
-    return this.prisma.userProfile.delete({
-      where: { supabaseId },
-    });
+    const [userProfile] = await this.drizzle.db
+      .delete(userProfiles)
+      .where(eq(userProfiles.supabaseId, supabaseId))
+      .returning();
+    return userProfile;
   }
 
   async searchUserProfilesByName(userName: string): Promise<UserProfile[]> {
-    return this.prisma.userProfile.findMany({
-      where: {
-        userName: {
-          contains: userName,
-          mode: 'insensitive',
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+    return this.drizzle.db
+      .select()
+      .from(userProfiles)
+      .where(ilike(userProfiles.userName, `%${userName}%`))
+      .orderBy(desc(userProfiles.createdAt));
   }
 
   async findAllUserProfiles(): Promise<UserProfile[]> {
-    return this.prisma.userProfile.findMany({
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+    return this.drizzle.db
+      .select()
+      .from(userProfiles)
+      .orderBy(desc(userProfiles.createdAt));
   }
 
   async getOrCreateUserProfile(supabaseId: string, email: string, supabaseUserData?: any): Promise<{ profile: UserProfile; supabaseUser: any }> {

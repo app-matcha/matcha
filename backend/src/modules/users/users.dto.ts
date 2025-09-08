@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsOptional, IsObject } from 'class-validator';
-import { UserProfile } from '../../../generated/prisma/client.js';
+import { UserProfile } from '../../database/schema';
 
 export class CreateUserProfileDto {
   @ApiPropertyOptional({
@@ -28,7 +28,7 @@ export class CreateUserProfileDto {
   })
   @IsObject({ message: 'Preferences must be an object' })
   @IsOptional()
-  preferences?: UserProfile;
+  preferences?: any;
 }
 
 export class UpdateUserProfileDto {
@@ -57,7 +57,7 @@ export class UpdateUserProfileDto {
   })
   @IsObject({ message: 'Preferences must be an object' })
   @IsOptional()
-  preferences: UserProfile;
+  preferences?: any;
 }
 
 export class UserResponseDto {
@@ -97,7 +97,7 @@ export class UserResponseDto {
     type: Object,
     nullable: true,
   })
-  preferences: UserProfile;
+  preferences: any;
 
   @ApiProperty({
     description: 'User creation timestamp',

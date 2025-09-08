@@ -32,7 +32,7 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { UsersService } from './users.service';
 import { CreateUserProfileDto, UpdateUserProfileDto, UserResponseDto } from './users.dto';
-import { UserProfile } from '../../../generated/prisma/client.js';
+import { UserProfile } from '../../database/schema';
 
 @ApiTags('Users')
 @Controller('users')
