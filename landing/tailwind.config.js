@@ -7,6 +7,15 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // Matcha brand palette (from design.md)
+        matcha: {
+          orange: "#FF6B35",
+          "orange-dark": "#e85f2d",
+          mint: "#2EC4B6",
+          yellow: "#FFD166",
+          "yellow-dark": "#e0a72e",
+          ink: "#1A1A1A",
+        },
         // Clean, simple color names
         "black": "var(--color-black)",
         "boulder": "var(--color-boulder)",
@@ -50,6 +59,9 @@ module.exports = {
         },
       },
       fontFamily: {
+        // Matcha brand fonts (from design.md)
+        poppins: ["Poppins", "sans-serif"],
+        baloo: ['"Baloo 2"', "cursive"],
         // Clean, simple font names
         "inter": ["Inter", "sans-serif"],
         "inter-medium": ["Inter", "sans-serif"],
@@ -85,10 +97,25 @@ module.exports = {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        bob: {
+          "0%, 100%": { transform: "translateY(0) rotate(var(--r, 0deg))" },
+          "50%": { transform: "translateY(-10px) rotate(var(--r, 0deg))" },
+        },
+        "pop-in": {
+          from: { transform: "scale(.6)", opacity: "0" },
+          to: { transform: "scale(1)", opacity: "1" },
+        },
+        rise: {
+          from: { transform: "translateY(24px)", opacity: "0" },
+          to: { transform: "translateY(0)", opacity: "1" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        bob: "bob 3.5s ease-in-out infinite",
+        "pop-in": "pop-in .4s cubic-bezier(.2,.8,.3,1.2) both",
+        rise: "rise .7s ease-out both",
       },
     },
     container: { center: true, padding: "2rem", screens: { "2xl": "1400px" } },
