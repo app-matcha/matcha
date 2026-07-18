@@ -116,7 +116,7 @@ const SwipeDeck = (): JSX.Element => {
                   {r.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="px-2.5 py-1 rounded-full bg-[#F5F5F5] text-xs font-medium text-[#777777]"
+                      className="px-2.5 py-1 rounded-full bg-[#F5F5F5] text-xs font-medium text-[#595959]"
                     >
                       {tag}
                     </span>
@@ -133,7 +133,7 @@ const SwipeDeck = (): JSX.Element => {
             <span className="font-baloo font-bold text-2xl text-matcha-ink">
               Great taste!
             </span>
-            <span className="text-sm font-medium text-[#777777]">
+            <span className="text-sm font-medium text-[#595959]">
               You liked {likes} {likes === 1 ? "spot" : "spots"}
             </span>
             <button
@@ -153,7 +153,7 @@ const SwipeDeck = (): JSX.Element => {
           onClick={() => swipe("l")}
           title="Pass"
           aria-label="Pass"
-          className="flex items-center justify-center w-14 h-14 rounded-full bg-white text-[#999999] text-[22px] cursor-pointer shadow-[0_6px_16px_rgba(0,0,0,0.12)] transition-transform hover:text-[#E74C3C] hover:scale-105 active:scale-95"
+          className="flex items-center justify-center w-14 h-14 rounded-full bg-white text-[#595959] text-[22px] cursor-pointer shadow-[0_6px_16px_rgba(0,0,0,0.12)] transition-transform hover:text-[#E74C3C] hover:scale-105 active:scale-95"
         >
           ✕
         </button>
@@ -167,7 +167,7 @@ const SwipeDeck = (): JSX.Element => {
           ♥
         </button>
       </div>
-      <span className="text-[13px] font-medium text-[#999999]">
+      <span className="text-[13px] font-medium text-[#595959]">
         Try it, swipe the deck
       </span>
     </div>
@@ -189,18 +189,18 @@ export const HeroSection = (): JSX.Element => {
             <br />
             Repeat.
           </h1>
-          <p className="m-0 max-w-[400px] text-lg font-normal leading-[1.55] text-[#777777] text-pretty">
+          <p className="m-0 max-w-[400px] text-lg font-normal leading-[1.55] text-[#595959] text-pretty">
             Stop scrolling lists. Swipe through nearby restaurants like you're
             matching. Your next favorite meal is three swipes away.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 mt-2">
-            <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-[#999999]">
+            <span className="text-[11px] font-semibold tracking-[0.1em] uppercase text-[#595959]">
               As seen in
             </span>
             {["Eater", "Time Out", "Visão", "Sabor"].map((name) => (
               <span
                 key={name}
-                className="font-poppins font-semibold text-[15px] text-[#BBBBBB]"
+                className="font-poppins font-semibold text-[15px] text-[#595959]"
               >
                 {name}
               </span>

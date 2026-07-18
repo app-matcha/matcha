@@ -57,7 +57,7 @@ export const FaqSection = (): JSX.Element => {
                   aria-hidden={!isOpen}
                 >
                   <div className="overflow-hidden">
-                    <p className="m-0 px-5 pb-[18px] text-[15px] leading-[1.55] text-[#777777] text-pretty">
+                    <p className="m-0 px-5 pb-[18px] text-[15px] leading-[1.55] text-[#595959] text-pretty">
                       {item.a}
                     </p>
                   </div>

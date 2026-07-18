@@ -112,7 +112,7 @@ const StepCard = ({ step }: { step: Step }): JSX.Element => (
     <h3 className="m-0 font-poppins font-semibold text-[22px] text-matcha-ink">
       {step.title}
     </h3>
-    <p className="m-0 text-base leading-[1.5] text-[#777777] text-pretty">
+    <p className="m-0 text-base leading-[1.5] text-[#595959] text-pretty">
       {step.desc}
     </p>
   </div>

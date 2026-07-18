@@ -1,0 +1,11 @@
+# Matcha
+
+> Matcha is a gamified restaurant-discovery app: swipe through nearby restaurants like you're matching to decide where to eat, fast. This is the pre-launch landing page where early-adopter foodies join the waitlist.
+
+Swipe. Eat. Repeat. Stop scrolling lists — swipe through nearby restaurants and your next favorite meal is three swipes away. Free, launching in Lisbon first.
+
+## Sections
+
+- [How it works](https://matcha.app/#how-it-works): Swipe to like or pass, save picks for later, then decide and go.
+- [FAQ](https://matcha.app/#faq): Launch timing, pricing, and city availability.
+- [Join the waitlist](https://matcha.app/#join-beta): Get the launch invite by email.

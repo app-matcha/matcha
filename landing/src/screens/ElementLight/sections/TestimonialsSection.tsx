@@ -69,7 +69,7 @@ export const TestimonialsSection = (): JSX.Element => {
                 <span className="text-sm font-semibold text-matcha-ink">
                   {t.name}
                 </span>
-                <span className="text-[13px] font-medium text-[#999999]">
+                <span className="text-[13px] font-medium text-[#595959]">
                   {t.role}
                 </span>
               </div>

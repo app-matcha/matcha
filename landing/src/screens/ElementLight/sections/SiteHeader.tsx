@@ -21,13 +21,13 @@ export const SiteHeader = (): JSX.Element => {
         <nav className="flex items-center gap-6">
           <a
             href="#how-it-works"
-            className="hidden sm:inline-flex sm:items-center py-2 text-sm font-medium text-[#999999] hover:text-matcha-orange transition-colors"
+            className="hidden sm:inline-flex sm:items-center py-2 text-sm font-medium text-[#595959] hover:text-matcha-orange transition-colors"
           >
             How it works
           </a>
           <a
             href="#faq"
-            className="hidden sm:inline-flex sm:items-center py-2 text-sm font-medium text-[#999999] hover:text-matcha-orange transition-colors"
+            className="hidden sm:inline-flex sm:items-center py-2 text-sm font-medium text-[#595959] hover:text-matcha-orange transition-colors"
           >
             FAQ
           </a>

@@ -18,7 +18,7 @@ export const SiteFooter = (): JSX.Element => {
             Matcha<span className="text-matcha-orange">.</span>
           </span>
         </div>
-        <span className="text-[13px] text-[#777777]">
+        <span className="text-[13px] text-[#a3a3a3]">
           © 2026 Matcha. Swipe. Eat. Repeat.
         </span>
       </div>
