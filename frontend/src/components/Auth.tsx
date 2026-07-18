@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Alert, StyleSheet, View, KeyboardAvoidingView, Platform, useColorScheme } from 'react-native'
-import { Button, Input, Text, Card } from '@rneui/themed'
+import { Button, Input, Text, Card } from './ui'
 import { supabase, apiClient } from '../api/client'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 

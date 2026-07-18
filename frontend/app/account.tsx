@@ -5,7 +5,6 @@ import { supabase } from '../src/api/client'
 import { Session } from '@supabase/supabase-js'
 import Account from '../src/components/Account'
 import BottomNavigation from '../src/components/BottomNavigation'
-import { Button } from '@rneui/themed'
 
 export default function AccountPage() {
   const [session, setSession] = useState<Session | null>(null)
