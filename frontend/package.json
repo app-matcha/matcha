@@ -30,7 +30,7 @@
     "react-native-web": "^0.21.1"
   },
   "devDependencies": {
-    "@babel/core": "^7.28.4",
+    "@babel/core": "^7.29.6",
     "@types/react": "~19.1.12",
     "typescript": "~5.9.3"
   },
