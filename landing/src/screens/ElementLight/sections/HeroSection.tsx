@@ -70,7 +70,7 @@ const SwipeDeck = (): JSX.Element => {
       position: "absolute",
       inset: 0,
       transition:
-        "transform .35s cubic-bezier(.2,.8,.3,1.1), opacity .35s ease",
+        "transform .35s var(--ease-out-expo), opacity .35s ease",
     };
     const dir = swiped[r.id];
     if (dir) {
@@ -92,7 +92,7 @@ const SwipeDeck = (): JSX.Element => {
   };
 
   return (
-    <div className="flex flex-col items-center gap-6 flex-[1_1_340px] min-w-[300px]">
+    <div className="flex flex-col items-center gap-6 flex-[1_1_340px] min-w-[300px] animate-rise [animation-delay:120ms]">
       <div className="relative w-[300px] h-[400px]">
         {RESTAURANTS.map((r) => (
           <div key={r.id} style={cardStyle(r)}>
@@ -139,7 +139,7 @@ const SwipeDeck = (): JSX.Element => {
             <button
               type="button"
               onClick={reset}
-              className="h-10 px-5 rounded-full bg-matcha-orange text-white font-semibold text-sm cursor-pointer hover:bg-matcha-orange-dark transition-colors"
+              className="h-11 px-5 rounded-full bg-matcha-orange text-white font-semibold text-sm cursor-pointer hover:bg-matcha-orange-dark active:scale-95 transition"
             >
               Swipe again
             </button>
@@ -153,7 +153,7 @@ const SwipeDeck = (): JSX.Element => {
           onClick={() => swipe("l")}
           title="Pass"
           aria-label="Pass"
-          className="flex items-center justify-center w-14 h-14 rounded-full bg-white text-[#999999] text-[22px] cursor-pointer shadow-[0_6px_16px_rgba(0,0,0,0.12)] transition-transform hover:text-[#E74C3C] hover:scale-105"
+          className="flex items-center justify-center w-14 h-14 rounded-full bg-white text-[#999999] text-[22px] cursor-pointer shadow-[0_6px_16px_rgba(0,0,0,0.12)] transition-transform hover:text-[#E74C3C] hover:scale-105 active:scale-95"
         >
           ✕
         </button>
@@ -162,7 +162,7 @@ const SwipeDeck = (): JSX.Element => {
           onClick={() => swipe("r")}
           title="Like"
           aria-label="Like"
-          className="flex items-center justify-center w-14 h-14 rounded-full bg-matcha-orange text-white text-[22px] cursor-pointer shadow-[0_8px_20px_rgba(255,107,53,0.4)] transition-all hover:bg-matcha-orange-dark hover:scale-105"
+          className="flex items-center justify-center w-14 h-14 rounded-full bg-matcha-orange text-white text-[22px] cursor-pointer shadow-[0_8px_20px_rgba(255,107,53,0.4)] transition-all hover:bg-matcha-orange-dark hover:scale-105 active:scale-95"
         >
           ♥
         </button>
@@ -189,7 +189,7 @@ export const HeroSection = (): JSX.Element => {
             <br />
             Repeat.
           </h1>
-          <p className="m-0 max-w-[400px] text-lg font-normal leading-[1.55] text-[#777777] [text-wrap:pretty]">
+          <p className="m-0 max-w-[400px] text-lg font-normal leading-[1.55] text-[#777777] text-pretty">
             Stop scrolling lists. Swipe through nearby restaurants like you're
             matching. Your next favorite meal is three swipes away.
           </p>

@@ -115,7 +115,7 @@ module.exports = {
         "accordion-up": "accordion-up 0.2s ease-out",
         bob: "bob 3.5s ease-in-out infinite",
         "pop-in": "pop-in .4s cubic-bezier(.2,.8,.3,1.2) both",
-        rise: "rise .7s ease-out both",
+        rise: "rise .7s cubic-bezier(0.22,1,0.36,1) both",
       },
     },
     container: { center: true, padding: "2rem", screens: { "2xl": "1400px" } },

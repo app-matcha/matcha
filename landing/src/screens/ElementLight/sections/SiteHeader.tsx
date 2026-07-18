@@ -9,6 +9,9 @@ export const SiteHeader = (): JSX.Element => {
           <img
             src={matchaIcon}
             alt="Matcha app icon"
+            width={34}
+            height={34}
+            decoding="async"
             className="w-[34px] h-[34px] rounded-[10px]"
           />
           <span className="font-poppins font-bold text-xl tracking-[-0.02em] text-matcha-ink">
@@ -18,20 +21,20 @@ export const SiteHeader = (): JSX.Element => {
         <nav className="flex items-center gap-6">
           <a
             href="#how-it-works"
-            className="hidden sm:inline text-sm font-medium text-[#999999] hover:text-matcha-orange transition-colors"
+            className="hidden sm:inline-flex sm:items-center py-2 text-sm font-medium text-[#999999] hover:text-matcha-orange transition-colors"
           >
             How it works
           </a>
           <a
             href="#faq"
-            className="hidden sm:inline text-sm font-medium text-[#999999] hover:text-matcha-orange transition-colors"
+            className="hidden sm:inline-flex sm:items-center py-2 text-sm font-medium text-[#999999] hover:text-matcha-orange transition-colors"
           >
             FAQ
           </a>
           <button
             type="button"
             onClick={() => scrollToId("join-beta")}
-            className="h-10 px-5 rounded-full bg-matcha-orange text-white font-semibold text-sm cursor-pointer hover:bg-matcha-orange-dark transition-colors"
+            className="h-11 px-5 rounded-full bg-matcha-orange text-white font-semibold text-sm cursor-pointer hover:bg-matcha-orange-dark active:scale-95 transition"
           >
             Join the waitlist
           </button>

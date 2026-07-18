@@ -160,6 +160,10 @@
     @apply border-border;
   }
 
+  html {
+    overscroll-behavior-y: none;
+  }
+
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
@@ -205,4 +209,23 @@
   font-weight: var(--font-input-weight);
   letter-spacing: var(--font-input-spacing);
   line-height: var(--font-input-height);
+}
+
+/* Motion easing tokens (natural deceleration, no bounce) */
+:root {
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Reduced-motion fallback: neutralize the infinite icon bob, the entrance
+   reveals, and transitions to (near-)instant while keeping content visible. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

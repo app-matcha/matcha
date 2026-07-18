@@ -27,7 +27,7 @@ export const FeaturesSection = (): JSX.Element => {
     <section className="flex justify-center bg-matcha-ink">
       <div className="flex flex-col gap-12 w-full max-w-[1120px] px-6 py-[88px]">
         <h2
-          className="m-0 font-poppins font-semibold tracking-[-0.02em] leading-[1.25] text-white max-w-[640px]"
+          className="m-0 font-poppins font-semibold tracking-[-0.02em] leading-[1.25] text-white max-w-[640px] text-balance"
           style={{ fontSize: "clamp(28px,4vw,40px)" }}
         >
           Built for hungry people who{" "}
@@ -43,7 +43,7 @@ export const FeaturesSection = (): JSX.Element => {
               <h3 className="m-0 font-poppins font-semibold text-xl text-white">
                 {feature.title}
               </h3>
-              <p className="m-0 text-base leading-[1.55] text-[#999999]">
+              <p className="m-0 text-base leading-[1.55] text-[#999999] text-pretty">
                 {feature.desc}
               </p>
             </div>

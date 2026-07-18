@@ -43,7 +43,7 @@ export const TestimonialsSection = (): JSX.Element => {
             Foodies approve
           </span>
           <h2
-            className="m-0 font-poppins font-semibold tracking-[-0.02em] leading-[1.2] text-matcha-ink"
+            className="m-0 font-poppins font-semibold tracking-[-0.02em] leading-[1.2] text-matcha-ink text-balance"
             style={{ fontSize: "clamp(28px,4vw,40px)" }}
           >
             Early testers share their cravings.
@@ -62,7 +62,7 @@ export const TestimonialsSection = (): JSX.Element => {
               >
                 &ldquo;
               </span>
-              <p className="m-0 text-base font-medium leading-[1.55] text-[#333333]">
+              <p className="m-0 text-base font-medium leading-[1.55] text-[#333333] text-pretty">
                 {t.quote}
               </p>
               <div className="flex flex-col">
