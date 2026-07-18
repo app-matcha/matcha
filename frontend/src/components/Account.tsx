@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { StyleSheet, View, Alert, useColorScheme } from 'react-native'
-import { Button, Text, Card, Avatar } from '@rneui/themed'
+import { Button, Text, Card, Avatar } from './ui'
 import { Session } from '@supabase/supabase-js'
 import { supabase } from '../api/client'
 

@@ -309,7 +309,7 @@ export default function RestaurantSwiper() {
                 <VideoView
                   player={player}
                   style={styles.video}
-                  allowsFullscreen={false}
+                  fullscreenOptions={{ enable: false }}
                   allowsPictureInPicture={false}
                   contentFit="cover"
                 />
