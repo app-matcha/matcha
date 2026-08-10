@@ -26,7 +26,7 @@
   #     API_EXTERNAL_URL: http://localhost:9999
   
   #     GOTRUE_DB_DRIVER: postgres
-  #     GOTRUE_DB_DATABASE_URL: postgresql://postgres.hnzgeiuixppequrdmqxz:!m1J0yL6RMZVQ7@aws-0-eu-west-3.pooler.supabase.com:5432/postgres
+  #     GOTRUE_DB_DATABASE_URL: ${GOTRUE_DB_DATABASE_URL}
   
   #     GOTRUE_SITE_URL: http://localhost:3000
   #     GOTRUE_URI_ALLOW_LIST: http://localhost:3000,http://localhost:9999
@@ -36,7 +36,7 @@
   #     GOTRUE_JWT_AUD: authenticated
   #     GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
   #     GOTRUE_JWT_EXP: 3600
-  #     GOTRUE_JWT_SECRET: super-secret-jwt-key
+  #     GOTRUE_JWT_SECRET: ${GOTRUE_JWT_SECRET}
   
   #     GOTRUE_EXTERNAL_EMAIL_ENABLED: true #
   #     GOTRUE_MAILER_AUTOCONFIRM: true
