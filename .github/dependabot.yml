@@ -5,10 +5,6 @@
 
 version: 2
 updates:
-  # Enable version updates for the pnpm workspace (frontend + backend).
-  # The single `pnpm-lock.yaml` lives at the repo root, so one entry rooted at
-  # "/" covers every workspace package. Dependabot's "npm" ecosystem reads
-  # pnpm lockfiles natively — there is no separate "pnpm" ecosystem.
   - package-ecosystem: "npm"
     directory: "/"
     # Check the npm registry for updates every day (weekdays)
@@ -26,15 +22,6 @@ updates:
         update-types:
           - "minor"
           - "patch"
-    # Expo pins these to versions matched to the installed SDK. Bumping them
-    # independently takes the app off the SDK compatibility matrix and can
-    # break native builds — which is exactly what happened before this config
-    # existed (gesture-handler 3.x and async-storage 3.x were both merged
-    # against SDK 57, which expects 2.32.x and 2.2.0).
-    #
-    # Upgrade these by moving to a newer Expo SDK and running
-    # `expo install --check`, not through dependency PRs. The expo-doctor step
-    # in .github/workflows/ci.yaml enforces this on every pull request.
     ignore:
       - dependency-name: "expo"
       - dependency-name: "expo-*"
@@ -49,18 +36,26 @@ updates:
       - dependency-name: "react-native-web"
       - dependency-name: "@react-native-async-storage/async-storage"
 
+  - package-ecosystem: "uv"
+    directory: "/backend"
+    schedule:
+      interval: "daily"
+    groups:
+      backend-development:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+      backend-production:
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
+
   # Enable version updates for Docker
   - package-ecosystem: "docker"
     # Look for Dockerfiles in backend directory
     directory: "/backend"
-    # Check for updates once a week
-    schedule:
-      interval: "weekly"
-
-  # Enable version updates for Docker (Frontend)
-  - package-ecosystem: "docker"
-    # Look for Dockerfiles in frontend directory
-    directory: "/frontend"
     # Check for updates once a week
     schedule:
       interval: "weekly"

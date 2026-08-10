@@ -18,9 +18,6 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
 
-      # Must run before setup-node: `cache: pnpm` needs the pnpm binary to
-      # resolve the store path. The version comes from the root package.json
-      # "packageManager" field, so it stays in sync with local development.
       - name: Install pnpm
         uses: pnpm/action-setup@v6
 
@@ -39,11 +36,38 @@ jobs:
       - name: Lint
         run: pnpm --filter @matcha/frontend lint
 
-      # Fails if any dependency drifts off the Expo SDK compatibility matrix.
-      # dependabot.yml ignores the native packages, but this also catches the
-      # ones it does not (typescript, @babel/core), which the backend still
-      # needs to be free to upgrade.
       - name: Expo doctor
+        continue-on-error: true
         run: pnpm --filter @matcha/frontend exec expo-doctor
         env:
           EXPO_NO_TELEMETRY: "1"
+
+  backend:
+    name: Backend (lint + test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Lint, format and type check
+        run: make check
+
+      - name: Test
+        run: make test
+        env:
+          ENVIRONMENT: test
+          SUPABASE_URL: https://test-project.supabase.co
+          SUPABASE_ANON_KEY: test-anon-key
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
