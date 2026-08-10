@@ -32,7 +32,7 @@
     "react-native-maps": "1.27.2",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "4.26.2",
-    "react-native-url-polyfill": "^2.0.0",
+    "react-native-url-polyfill": "^4.0.0",
     "react-native-web": "^0.21.2"
   },
   "devDependencies": {
@@ -40,6 +40,7 @@
     "@types/react": "~19.2.4",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~57.0.1",
+    "expo-doctor": "^1.20.1",
     "typescript": "~6.0.3"
   },
   "private": true
