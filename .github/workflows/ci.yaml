@@ -38,3 +38,12 @@ jobs:
 
       - name: Lint
         run: pnpm --filter @matcha/frontend lint
+
+      # Fails if any dependency drifts off the Expo SDK compatibility matrix.
+      # dependabot.yml ignores the native packages, but this also catches the
+      # ones it does not (typescript, @babel/core), which the backend still
+      # needs to be free to upgrade.
+      - name: Expo doctor
+        run: pnpm --filter @matcha/frontend exec expo-doctor
+        env:
+          EXPO_NO_TELEMETRY: "1"

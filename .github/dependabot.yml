@@ -26,6 +26,28 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    # Expo pins these to versions matched to the installed SDK. Bumping them
+    # independently takes the app off the SDK compatibility matrix and can
+    # break native builds — which is exactly what happened before this config
+    # existed (gesture-handler 3.x and async-storage 3.x were both merged
+    # against SDK 57, which expects 2.32.x and 2.2.0).
+    #
+    # Upgrade these by moving to a newer Expo SDK and running
+    # `expo install --check`, not through dependency PRs. The expo-doctor step
+    # in .github/workflows/ci.yaml enforces this on every pull request.
+    ignore:
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-gesture-handler"
+      - dependency-name: "react-native-maps"
+      - dependency-name: "react-native-safe-area-context"
+      - dependency-name: "react-native-screens"
+      - dependency-name: "react-native-web"
+      - dependency-name: "@react-native-async-storage/async-storage"
 
   # Enable version updates for Docker
   - package-ecosystem: "docker"
