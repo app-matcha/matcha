@@ -1,0 +1,214 @@
+---
+globs: **/*.test.{js,ts,jsx,tsx}, **/*.spec.{js,ts,jsx,tsx}
+alwaysApply: false
+---
+
+# Jest Testing Rules
+
+## Test Naming
+Full context required: `"MethodName action when condition"`
+
+```typescript
+// BAD
+test('calculates odds')
+
+// GOOD
+test('calculateOddsForOutcome returns valid odds when given balanced binary market')
+```
+
+## Type Safety
+Explicit types for all test data. Use factories for reusable data.
+
+```typescript
+interface TestTrade {
+  id: string;
+  marketId: string;
+  amount: number;
+}
+
+function createTestTrade(overrides: Partial<TestTrade> = {}): TestTrade {
+  return {
+    id: overrides.id ?? `trade-${Math.random()}`,
+    marketId: overrides.marketId ?? 'market-123',
+    amount: overrides.amount ?? 100,
+  };
+}
+
+test('executeTrade creates position when amount is positive', () => {
+  const trade: TestTrade = createTestTrade({ amount: 100 });
+  // ...
+});
+```
+
+## Mock Helpers
+Use existing mock helpers from `apps/api/test/helpers/mock-db.helper.ts`:
+
+```typescript
+import { createMockDb } from '@/test/helpers/mock-db.helper';
+
+// createMockDb() provides chainable Drizzle ORM methods:
+// - select, from, where, innerJoin
+// - insert, update, delete
+// - values, set, returning
+// - transaction (returns new mock instance)
+```
+
+For other mocks, create type-safe helpers:
+
+```typescript
+export function createMockGateway(): jest.Mocked<PredictionMarketGateway> {
+  return {
+    broadcastMarketUpdate: jest.fn(),
+    broadcastTradeUpdate: jest.fn(),
+    // ... other methods
+  } as jest.Mocked<PredictionMarketGateway>;
+}
+```
+
+## Test Structure
+```typescript
+describe('ServiceName', () => {
+  let service: ServiceName;
+  let mockDb: jest.Mocked<DrizzleDB>;
+  let mockGateway: jest.Mocked<PredictionMarketGateway>;
+
+  beforeEach(() => {
+    mockDb = createMockDb();
+    mockGateway = createMockGateway();
+    service = new ServiceName(mockDb, mockGateway);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('methodName does X when Y condition is met', async () => {
+    // ARRANGE
+    const input = createTestInput({ field: 'value' });
+    mockDb.select().from().where().mockResolvedValue([expectedData]);
+    
+    // ACT
+    const result = await service.methodName(input);
+    
+    // ASSERT
+    expect(result.id).toBeDefined();
+    expect(mockDb.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ field: 'value' })
+    );
+  });
+});
+```
+
+## Async Testing
+Always use `async/await`:
+
+```typescript
+// Successful case
+test('getMarket returns market when ID exists', async () => {
+  const market = await service.getMarket('market-123');
+  expect(market.id).toBe('market-123');
+});
+
+// Error case
+test('getMarket throws NotFoundException when ID does not exist', async () => {
+  await expect(service.getMarket('invalid')).rejects.toThrow(NotFoundException);
+});
+```
+
+## Assertions
+One logical outcome per test. Group related assertions with comments:
+
+```typescript
+test('executeTrade creates position and broadcasts update', async () => {
+  const result = await service.executeTrade(tradeDto, playerId);
+  
+  // Position creation
+  expect(result.position.id).toBeDefined();
+  expect(result.position.shares).toBeGreaterThan(0);
+  
+  // Side effects
+  expect(mockGateway.broadcastMarketUpdate).toHaveBeenCalledTimes(1);
+});
+```
+
+## Documentation
+JSDoc for complex business logic only:
+
+```typescript
+/**
+ * Business rule: LMSR fees deducted before share calculation
+ * Edge case: Fee reduction doesn't affect discount eligibility
+ */
+test('calculates shares correctly when fee reduces investment below threshold', () => {
+  // ...
+});
+```
+
+## Common Matchers
+```typescript
+// Equality
+expect(value).toBe(4);                    // ===
+expect(obj).toEqual({ a: 1 });            // deep equality
+expect(obj).toStrictEqual({ a: 1 });      // strict deep equality
+
+// Truthiness
+expect(value).toBeTruthy();
+expect(value).toBeFalsy();
+expect(value).toBeNull();
+expect(value).toBeUndefined();
+expect(value).toBeDefined();
+
+// Numbers
+expect(num).toBeGreaterThan(3);
+expect(num).toBeCloseTo(0.3);
+
+// Strings/Arrays
+expect(str).toContain('substring');
+expect(arr).toContain(item);
+expect(arr).toHaveLength(3);
+
+// Objects
+expect(obj).toHaveProperty('key', value);
+expect(obj).toMatchObject({ a: 1 });      // partial match
+
+// Functions
+expect(() => fn()).toThrow(ErrorClass);
+expect(mockFn).toHaveBeenCalledWith(arg);
+expect(mockFn).toHaveBeenCalledTimes(1);
+
+// Async
+await expect(promise).resolves.toBe(value);
+await expect(promise).rejects.toThrow(Error);
+
+// Dynamic matchers
+expect.any(String)
+expect.objectContaining({ key: 'value' })
+expect.arrayContaining([1, 2])
+```
+
+## Anti-Patterns
+❌ Testing private methods/internal state  
+❌ Shared mutable state between tests  
+❌ Over-mocking simple getters  
+❌ Vague names: `test('works')`  
+❌ Missing types on test data  
+
+## Fake Timers
+```typescript
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+test('executes callback after 1000ms', () => {
+  const callback = jest.fn();
+  scheduler.schedule(callback, 1000);
+  
+  jest.advanceTimersByTime(1000);
+  
+  expect(callback).toHaveBeenCalledTimes(1);
+});
+```

@@ -1,0 +1,394 @@
+---
+alwaysApply: false
+---
+# LOTTERY SYSTEM SPECIFICATION
+
+**Perfect-Only Winning Condition With Weekly Recurrence and Prize Rollover**
+
+- The Lottery is a recurring weekly jackpot event that spans multiple tournaments across classic leagues.
+- Players can participate in the Lottery by submitting decks currently competing in tournaments.
+- The Lottery awards its entire prize pool only if one or more players submit a deck whose score exactly matches the theoretical optimal score for that tournament (league). If no such perfect submission exists, no prizes are awarded and the entire prize pool is rolled over to the next weekly Lottery.
+
+The system supports:
+
+- Multiple leagues within the same lottery (5 classic tournaments per lottery)
+- Multiple potential winners in the same lottery if multiple perfect decks are submitted
+- Rollovers if no perfect results exist
+
+## Entities and Their Responsibilities
+
+### Lottery Configuration
+
+The Lottery Configuration stores global configuration values that control lottery behavior across all lottery cycles.
+
+Responsibilities:
+
+- Defines the base prize pool for new lotteries when no rollover exists.
+- Specifies the prize increment amount added when previous lotteries are not resolved.
+- Sets the maximum prize pool cap to prevent unlimited growth.
+- Determines the default number of free entries allowed per player per lottery.
+
+Characteristics:
+
+- Single active configuration record at any time (enforced by `is_active` flag).
+- Values can be updated without code deployment, allowing dynamic business rule adjustments.
+- Provides audit trail through `created_at` and `updated_at` timestamps.
+- All numeric values stored as NUMERIC type for precision in financial calculations.
+
+Configuration Fields:
+
+- **base_prize_pool**: Starting prize pool when creating a new lottery with no rollover (default: 5000).
+- **prize_increment**: Amount added to prize pool when previous lottery was closed but not resolved (default: 5000).
+- **max_prize_pool**: Maximum allowed prize pool to cap rollover growth (default: 100000).
+- **default_max_free_entries**: Default number of free entries per player per lottery (default: 3).
+
+### Lottery
+
+The Lottery represents a jackpot cycle. It is the top-level object under which all other lottery components are organised.
+
+The Lottery defines:
+
+- A shared prize pool that accumulates from rollover of previous unresolved lotteries.
+- A status indicating whether entries are currently being accepted, closed, or resolved.
+- A resolution marker defining whether the jackpot has been awarded.
+
+Characteristics:
+
+- Exactly one prize pool per lottery.
+- If no perfect submissions are found, the Lottery does not resolve, and its prize pool becomes part of the next lottery's pool.
+- When resolved, the entire prize pool must be distributed.
+- There can be multiple Tournaments under the same Lottery.
+- Prize pool calculation uses values from active Lottery Configuration.
+
+Possible states:
+
+- **OPEN**: Players may submit entries. Tournaments are accepting entries.
+- **CLOSED**: No new entries can be submitted to any tournament; tournaments are playing out; waiting for all tournaments to resolve.
+- **RESOLVED**: All linked tournaments have concluded, winners have been determined and prize shares recorded.
+
+
+### Tournament Optimal Score
+
+This entity stores the theoretical perfect score for a 5-card deck in a specific tournament.
+
+Responsibilities:
+
+- Captures and freezes the optimal value for the tournament at calculation time.
+- Serves as the value against which tournament winners are compared when determining if a perfect deck has been submitted.
+- Must be calculated after the tournament resolves (winner is determined).
+- There is exactly one optimal score per Tournament.
+
+Timing:
+
+- Calculated **after** each tournament resolves and its winner is determined.
+- Must be present before lottery resolution can complete.
+
+### Lottery Entry
+
+A Lottery Entry represents a single submission attempt to compete in the Lottery. Players submit decks to a specific tournament where the Lottery is active.
+
+Characteristics:
+
+- Tournament-bound: an entry belongs to a specific Lottery Tournament, rather than to the Lottery system in general.
+- Only decks that become tournament winners are eligible to win the lottery.
+
+Submission Rules:
+
+- Each player has a limited number of free entries per lottery (three total across all tournaments in the lottery).
+- Once a player has used all free entries, any additional submissions must be paid using fragments.
+- A deck can only be submitted once per Lottery Tournament, regardless of whether the submission is free or paid.
+- The same player may submit different decks to different tournaments within the same lottery.
+- The entry itself must specify its type (**FREE** or **PAID**).
+
+Accounting and Enforcement:
+
+- Free usage limits are enforced by counting the number of entries of type **FREE** for a given player and lottery (across all tournaments).
+- Paid submissions are established strictly by the presence of an entry whose type is **PAID**.
+- The system must reject submissions that exceed the free limit, unless they are explicitly declared as paid.
+- The system must reject attempts to resubmit the same deck to the same Lottery Tournament, regardless of entry type.
+
+### Lottery Winner
+
+Represents an awarded win for a specific deck submission in a given Lottery Tournament. Lottery winners are determined only when:
+
+- A submitted deck wins its tournament (becomes the tournament winner)
+- The tournament winner's score exactly equals the optimal theoretical value for its league and tournament
+
+Characteristics:
+
+- Multiple winners may exist if multiple tournament winners submit perfect scores.
+- Winners may come from different leagues/tournaments inside the same lottery.
+- A player may win more than once in the same lottery if they win multiple tournaments with perfect scores.
+- Each winning record stores the prize share amount and the winning deck's score.
+
+## Lottery Lifecycle
+
+### Automated Flow
+
+The lottery lifecycle is integrated with the tournament lifecycle, with the following automated triggers:
+
+**Tournament End** → **Create New Lottery**
+- When a main tournament ends (`has_been_validated` check passes)
+- `createNewTournament()` creates next tournament with `tournament_number + 1`
+- New tournament has `start_date` and `end_date` set to +7 days from previous
+- If tournament is main (`is_main = true`), system checks if lottery exists for new tournament number
+- If no lottery exists for that tournament number, creates new lottery via `createLottery(newTournamentNumber)`
+- Prize pool is calculated based on previous lottery state (see Creation section)
+- All main tournaments with same `tournament_number` are automatically linked
+- Status: OPEN (accepting entries)
+
+**Tournament Start** → **Close Lottery**
+- When main tournament starts (`handleTournamentStart` triggered when `has_started = false`)
+- System finds latest OPEN lottery via `getLatestOpenLottery()`
+- Closes lottery via `closeLottery(lotteryId)`
+- Marks lottery as CLOSED and sets `closed_at` timestamp
+- No new entries can be submitted after this point
+
+**Thursday 2:30pm UTC** → **Resolve Previous Lottery**
+- Automated cron job (scheduled in `lottery.scheduler.ts`)
+- Finds and resolves the latest CLOSED lottery
+- Validates all linked tournaments have optimal scores computed
+- Marks lottery as RESOLVED and sets `resolved_at` timestamp
+- Determines winners based on optimal values
+- Distributes prizes if winners found, otherwise prize pool rolls over
+
+### Lifecycle Summary
+1. **Tournament Ends** → New tournament created (+7 days) → New lottery created (OPEN)
+2. **Tournament Starts** → Latest OPEN lottery closed (CLOSED)
+3. **Thursday 2:30pm UTC** → Latest CLOSED lottery resolved (RESOLVED or rollover)
+
+### Creation
+
+A new Lottery is created automatically when a new tournament is created (triggered at tournament end). The lottery is marked OPEN and its prize pool is calculated using the active Lottery Configuration:
+
+**Prize Pool Calculation:**
+- If no previous lottery exists: use `base_prize_pool` from configuration.
+- If previous lottery was CLOSED but not RESOLVED: use previous `prize_pool + prize_increment`, capped at `max_prize_pool`.
+- If previous lottery was RESOLVED: use `base_prize_pool` from configuration (no rollover).
+
+
+### Entry Period (OPEN)
+
+Players submit lottery entries to any of the linked tournaments and consume free entry slots (tracked across all tournaments) or pay for additional entries.
+
+Rules:
+
+- Previous entries are never modified or overwritten but become invalid if the underlying deck is deleted.
+- Duplicate deck submission to the same Lottery Tournament is not allowed.
+- The same player may submit to multiple different tournaments.
+- Free entry count is shared across all tournaments in the lottery (3 free total per player per lottery).
+
+### Closure
+
+The Lottery becomes **CLOSED** when its linked tournaments start (`handleTournamentStart` is triggered). 
+
+### Tournament Resolution
+
+Each tournament resolves independently:
+
+1. Tournament winner is determined through its tournament rules.
+2. Optimal score is calculated for that tournament (sum of top 5 cards).
+3. Tournament Optimal Score is stored for that tournament.
+4. The tournament winner's score is compared against the optimal score.
+
+This process repeats for all tournaments in the lottery.
+
+### Lottery Resolution
+
+**Scheduled Execution:**
+- Runs automatically every Thursday at 2:30pm UTC via cron job
+- Cron expression: `'30 14 * * 4'`
+- Configured in `lottery.scheduler.ts` with:
+  - Priority: 1
+  - Retry attempts: 3
+  - Exponential backoff starting at 10 minutes
+  - Prevents overlapping executions
+  - Notifies on failure
+
+**Resolution Process:**
+
+Once all tournaments have resolved and all optimal scores are calculated:
+
+1. System finds latest CLOSED lottery
+2. For each linked tournament:
+   - Verify optimal score has been calculated and stored
+   - Compare tournament winner's score against optimal score
+   - If winner score = optimal score → mark as lottery winner
+3. Collect all lottery winners across all tournaments
+4. Proceed to outcome determination
+
+### Outcome
+
+**Case 1:** At least one tournament winner has a perfect score.
+
+- The Lottery is marked RESOLVED.
+- The full prize pool is distributed equally among all lottery winners.
+- One Lottery Winner record is created per awarded share.
+
+**Case 2:** No tournament winner achieves a perfect score in any tournament.
+
+- The Lottery remains unresolved.
+- Its prize pool carries over entirely to the next Lottery created.
+- No winners are recorded.
+
+## Prize Pool Distribution Rules
+
+### Distribution Conditions
+
+The prize pool is distributed only if:
+
+- At least one tournament winner has submitted a perfect score (deck score = optimal score) in any tournament of the lottery, AND
+- The lottery is transitioned to RESOLVED.
+
+### Distribution Method
+
+- All lottery winners receive an equal share of the jackpot, regardless of the league/tournament they competed in.
+- Prize pool division is strictly uniform. No weighting based on league, performance margin, number of entries, or entry type.
+
+Share calculation: `Prize Share = Prize Pool / Number of Lottery Winners`
+
+### Withdrawal and Settlement
+
+Each Lottery Winner record may include an external payout reference (transaction hash), which is only appended once the payout is executed. Prizes may be paid after resolution, not necessarily at the time of resolution.
+
+## Edge Case Behaviours
+
+- If no entries are submitted in any tournament, the prize pool rolls over.
+- If entries exist but no submitted deck becomes a tournament winner, the prize pool rolls over.
+- If tournament winners exist but none match their respective optimal scores, the prize pool rolls over.
+- If a lottery entry's deck is deleted before tournament resolution, that entry becomes invalid and cannot win.
+
+## Key Clarifications
+
+### Winning Eligibility
+- **Only tournament winners can win the lottery** - a deck must first win its tournament, then its score is checked against the optimal value.
+- Players who submitted decks that didn't win their tournaments cannot win the lottery, even if their scores match the optimal value.
+
+### Entry Limits
+- 3 free entries total per player per lottery (not per tournament).
+- A player could use all 3 free entries in the same tournament (if submitting 3 different decks) or spread them across different tournaments.
+
+```mermaid
+flowchart TD
+    A[Create Lottery - OPEN] --> B[Link 5+ Tournaments to Lottery]
+    B --> C[Players Submit Deck Entries<br/>to Any Linked Tournament]
+    
+    C --> D{Entry Valid?}
+    D -->|Check: Free/Paid limit<br/>No duplicate deck| E[Create Lottery Entry]
+    D -->|Invalid| F[Reject Entry]
+    E --> C
+    
+    C --> G[All Tournaments Close<br/>Lottery Status: CLOSED]
+    
+    G --> H[Tournaments Play Out]
+    
+    H --> I[Tournament 1 Resolves<br/>Winner Determined]
+    I --> J[Calculate Optimal Score<br/>for Tournament 1]
+    J --> K[Store Lottery Optimal Value]
+    
+    K --> L[Repeat for All<br/>5+ Tournaments]
+    
+    L --> M[All Tournament Winners<br/>& Optimal Scores Ready]
+    
+    M --> N[Begin Lottery Resolution]
+    
+    N --> O[For Each Tournament:<br/>Compare Winner Scores<br/>to Optimal Score]
+    
+    O --> P{Tournament Winner Score<br/>= Optimal Score?}
+    
+    P -->|YES| Q[Mark as Lottery Winner<br/>for this Tournament]
+    P -->|NO| R[No Winner for this Tournament]
+    
+    Q --> S[Collect All Tournament Results]
+    R --> S
+    
+    S --> T{Any Perfect Matches<br/>Across All Tournaments?}
+    
+    T -->|YES - At least 1 winner| U[Count Total Winners<br/>Across All Tournaments]
+    U --> V[Calculate Equal Prize Shares<br/>Prize Pool / Winner Count]
+    V --> W[Create Lottery Winner Records]
+    W --> X[Lottery Status: RESOLVED]
+    X --> Y[Execute Payouts]
+    
+    T -->|NO - Zero winners| Z[Lottery Remains Unresolved]
+    Z --> AA[Roll Over Entire Prize Pool]
+    AA --> AB[Create Next Weekly Lottery<br/>with Rolled Over Pool]
+```
+
+```mermaid
+erDiagram
+
+  lottery_config {
+    varchar id PK
+    decimal base_prize_pool
+    decimal prize_increment
+    decimal max_prize_pool
+    int default_max_free_entries
+    boolean is_active
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  lottery {
+    varchar id PK
+    decimal prize_pool
+    varchar status
+    int max_free_entries
+    timestamptz created_at
+    timestamptz closed_at
+    timestamptz resolved_at
+  }
+
+  tournaments {
+    varchar id PK
+    varchar lottery_id FK
+  }
+
+  tournament_optimal_score {
+    varchar id PK
+    varchar tournament_id FK
+    decimal optimal_score
+    timestamptz created_at
+  }
+
+  lottery_entry {
+    varchar id PK
+    varchar tournament_id FK
+    varchar lottery_id FK
+    varchar player_id FK
+    varchar deck_id FK
+    varchar entry_type
+    timestamptz created_at
+  }
+
+  lottery_winner {
+    varchar id PK
+    varchar lottery_id FK
+    varchar tournament_id FK
+    varchar player_id FK
+    varchar deck_id FK
+    decimal prize_share
+    decimal winning_score
+    varchar payout_reference
+    timestamptz created_at
+  }
+
+  %% RELATIONS
+  players ||--o{ decks : "owns"
+  tournaments ||--o{ decks : "uses"
+
+  lottery ||--o{ tournaments : "includes (min 5)"
+
+  tournaments ||--|| tournament_optimal_score : "has"
+
+  tournaments ||--o{ lottery_entry : "receives"
+  lottery ||--o{ lottery_entry : "tracks"
+  players ||--o{ lottery_entry : "submits"
+  decks ||--o{ lottery_entry : "submitted deck"
+
+  lottery ||--o{ lottery_winner : "pays"
+  tournaments ||--o{ lottery_winner : "from"
+  players ||--o{ lottery_winner : "rewarded"
+  decks ||--o{ lottery_winner : "winning deck"
+```
+
