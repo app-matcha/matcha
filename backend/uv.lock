@@ -397,7 +397,7 @@ requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.141.0" },
     { name = "httpx", specifier = ">=0.27.0" },
     { name = "loguru", specifier = ">=0.7.3" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.2.7" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.4" },
     { name = "pydantic", specifier = ">=2.0.0,<3.0.0" },
     { name = "pydantic-settings", specifier = ">=2.14.2,<3.0.0" },
     { name = "python-dotenv", specifier = ">=1.2.2" },
