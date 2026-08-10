@@ -8,11 +8,12 @@ wading through lists and reviews. Launching in Lisbon first.
 | Path        | What it is                                                       |
 | ----------- | ---------------------------------------------------------------- |
 | `frontend/` | Expo / React Native app (SDK 57, Expo Router, TypeScript)         |
-| `backend/`  | NestJS + Drizzle API — **being rewritten on a different stack**   |
+| `backend/`  | FastAPI service (Python 3.13, uv) — see [backend/README.md](backend/README.md) |
+| `supabase/` | Database schema and RLS policies (Supabase CLI migrations)        |
 | `design/`   | Design source files (not tracked in git)                          |
 
-This is a [pnpm workspace](https://pnpm.io/workspaces). All commands are run
-from the repository root unless stated otherwise.
+The two stacks are managed independently: `frontend/` is a
+[pnpm workspace](https://pnpm.io/workspaces) package, `backend/` is a uv project.
 
 ## Prerequisites
 
@@ -20,6 +21,10 @@ from the repository root unless stated otherwise.
   `nvm`, run `fnm use` / `nvm use` in the repo root.
 - **pnpm** — `npm install -g pnpm`. The exact version is pinned via the
   `packageManager` field in the root `package.json`.
+- **uv** — `brew install uv`. It installs Python 3.13 itself, per
+  `backend/.python-version`.
+- **Supabase CLI** — `brew install supabase/tap/supabase`, for database
+  migrations. Run `supabase login` and `supabase link --project-ref <ref>` once.
 - For running on a device or simulator: **Xcode** (iOS) or
   **Android Studio** (Android).
 
@@ -28,7 +33,8 @@ from the repository root unless stated otherwise.
 ```bash
 git clone git@github.com:app-matcha/matcha.git
 cd matcha
-pnpm install
+pnpm install                  # frontend
+(cd backend && uv sync)       # backend
 ```
 
 Then create the environment files from their templates:
@@ -45,8 +51,8 @@ credentials, plus a Google Maps key **if you are building for Android** — see
 ## Running
 
 ```bash
-pnpm dev              # start the Expo dev server
-pnpm dev:backend      # start the backend in watch mode
+pnpm dev                      # start the Expo dev server
+(cd backend && make run)      # start the API on :3000, with reload
 ```
 
 Or from inside `frontend/`:
@@ -61,14 +67,61 @@ pnpm web              # open in a browser
 If Metro serves stale output after a dependency change, restart with
 `pnpm start --clear`.
 
+## Running fully locally
+
+Both apps can point at a local Supabase stack instead of the shared project —
+useful for working offline, and for schema changes you do not want to push yet.
+
+```bash
+supabase start          # needs Docker; first run pulls a few GB
+supabase db reset       # applies supabase/migrations to the local database
+```
+
+Ports are offset from the Supabase defaults (`54331` API, `54332` database,
+`54333` Studio) so this stack can run alongside another Supabase project on the
+same machine. See `[api]`/`[db]`/`[studio]` in `supabase/config.toml`.
+
+Then create the two override files. Both are gitignored, and both take
+precedence over `.env`, so your shared config stays untouched — delete them to
+switch back:
+
+```bash
+ANON=$(supabase status -o env | grep '^ANON_KEY=' | cut -d'"' -f2)
+LAN=$(ipconfig getifaddr en0)
+
+cat > backend/.env.local <<EOF
+SUPABASE_URL=http://127.0.0.1:54331
+SUPABASE_ANON_KEY=$ANON
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54332/postgres
+EOF
+
+cat > frontend/.env.local <<EOF
+EXPO_PUBLIC_SUPABASE_URL=http://$LAN:54331
+EXPO_PUBLIC_SUPABASE_ANON_KEY=$ANON
+EOF
+```
+
+The frontend uses the **LAN IP**, not `127.0.0.1`: an iOS simulator can reach
+localhost, but an Android emulator and a physical device cannot. Re-run the
+snippet when your network changes. The backend runs on the host, so it uses
+`127.0.0.1`.
+
+Restart Metro after creating the file — Expo reads `.env` files at startup, and
+logs `env: load .env.local .env` to confirm. Stop everything with
+`supabase stop`.
+
 ## Checks
 
 ```bash
-pnpm typecheck        # tsc --noEmit on the frontend
-pnpm lint             # eslint on the frontend
+pnpm typecheck                # tsc --noEmit on the frontend
+pnpm lint                     # eslint on the frontend
+(cd backend && make check)    # ruff format --check + lint
+(cd backend && make test)     # pytest with coverage
 ```
 
-Both run on every pull request via [`.github/workflows/ci.yaml`](.github/workflows/ci.yaml).
+All of these run on every pull request via
+[`.github/workflows/ci.yaml`](.github/workflows/ci.yaml), which also runs
+`expo-doctor` to catch dependencies drifting off the Expo SDK matrix.
 
 To validate the Expo setup itself:
 
