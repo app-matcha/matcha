@@ -1,15 +1,24 @@
-FROM node:26-alpine
+FROM python:3.13-slim AS base
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+ENV UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-
-RUN npm install
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-install-project --no-dev
 
 COPY . .
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev
 
-RUN npm run build
+ENV PATH="/app/.venv/bin:$PATH"
 
 EXPOSE 3000
 
-CMD ["npm", "run", "start:prod"]
+CMD ["uvicorn", "matcha.main:app", "--host", "0.0.0.0", "--port", "3000"]
