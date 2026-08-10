@@ -1,0 +1,14 @@
+{
+  "name": "matcha-monorepo",
+  "private": true,
+  "packageManager": "pnpm@11.21.0",
+  "engines": {
+    "node": ">=24 <26"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @matcha/frontend start",
+    "dev:backend": "pnpm --filter @matcha/backend start:dev",
+    "lint": "pnpm --filter @matcha/frontend lint",
+    "typecheck": "pnpm --filter @matcha/frontend typecheck"
+  }
+}

@@ -1,0 +1,19 @@
+packages:
+  - frontend
+  - backend
+
+# pnpm blocks dependency build scripts by default. These three need their
+# postinstall step to fetch/compile a native binary; @scarf/scarf is only
+# install-time telemetry and is deliberately left off.
+allowBuilds:
+  '@scarf/scarf': false
+  '@swc/core': true
+  esbuild: true
+  unrs-resolver: true
+
+# Migrated from the per-package npm "overrides" fields. pnpm only honours
+# overrides declared at the workspace root, so these must live here or the
+# transitive security patches silently stop applying.
+overrides:
+  uuid: ^11.1.1
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0

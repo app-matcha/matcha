@@ -1,5 +1,5 @@
 {
-  "name": "matcha",
+  "name": "@matcha/backend",
   "version": "0.0.1",
   "description": "",
   "author": "",
@@ -91,10 +91,5 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
-  },
-  "overrides": {
-    "@esbuild-kit/core-utils": {
-      "esbuild": "^0.25.0"
-    }
   }
 }

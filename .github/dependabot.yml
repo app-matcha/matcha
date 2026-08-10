@@ -5,10 +5,12 @@
 
 version: 2
 updates:
-  # Enable version updates for npm (Backend)
+  # Enable version updates for the pnpm workspace (frontend + backend).
+  # The single `pnpm-lock.yaml` lives at the repo root, so one entry rooted at
+  # "/" covers every workspace package. Dependabot's "npm" ecosystem reads
+  # pnpm lockfiles natively — there is no separate "pnpm" ecosystem.
   - package-ecosystem: "npm"
-    # Look for `package.json` and `lock` files in the `backend` directory
-    directory: "/backend"
+    directory: "/"
     # Check the npm registry for updates every day (weekdays)
     schedule:
       interval: "daily"
@@ -20,26 +22,6 @@ updates:
           - "minor"
           - "patch"
       production-dependencies:
-        dependency-type: "production"
-        update-types:
-          - "minor"
-          - "patch"
-
-  # Enable version updates for npm (Frontend - when added)
-  - package-ecosystem: "npm"
-    # Look for `package.json` and `lock` files in the `frontend` directory
-    directory: "/frontend"
-    # Check the npm registry for updates every day (weekdays)
-    schedule:
-      interval: "daily"
-    # Group all patch and minor updates together
-    groups:
-      frontend-development:
-        dependency-type: "development"
-        update-types:
-          - "minor"
-          - "patch"
-      frontend-production:
         dependency-type: "production"
         update-types:
           - "minor"
