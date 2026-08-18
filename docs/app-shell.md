@@ -113,6 +113,44 @@ because it must coexist with the map. That needs `@gorhom/bottom-sheet`, which p
 `react-native-reanimated` (not installed), or TrueSheet, which does not. Out of scope
 until the map is real; it does not affect the layout above.
 
+## Design system
+
+`StyleSheet.create` stays. What moves out of it is the **values**, not the styles — a
+component keeps its own local sheet and stops holding literals.
+
+`src/constants/index.ts` today has an Expo-template `Colors` (`#007AFF`, light/dark) and
+none of design.md's palette. It is replaced by:
+
+```
+src/theme/
+  colors.ts    the design.md palette, exact hexes
+  spacing.ts   4/8/12/16/24 scale, radii, the card shadow
+  type.ts      the type scale as ready-made text styles
+  index.ts     barrel
+```
+
+```tsx
+const styles = StyleSheet.create({
+  card: { borderRadius: radius.lg, backgroundColor: colors.softGray, ...shadow.card },
+  title: { ...type.h3, color: colors.nearBlack },
+})
+```
+
+`StyleSheet.create` takes plain objects, so this needs no library and no new dependency —
+nativewind/tamagui/unistyles would all mean giving up the pattern rather than centralising
+it. The one real limit: a sheet is built once at module load, so anything that must change
+at runtime (a theme switch) cannot live in it. Not a constraint today — there is one theme.
+
+Fonts are the other half, and they are the part that is actually missing: design.md
+specifies Poppins for headings and Inter for body, and neither is loaded, so every screen
+is currently on the system font. `@expo-google-fonts/poppins` + `@expo-google-fonts/inter`
+with `useFonts` in the root layout, held behind the same `preventAutoHideAsync()` splash
+the session check already needs — one gate, not two.
+
+**Screens already written are not restyled.** They move as they are; the theme is what new
+code is built on and what old code is migrated to later, one screen at a time. Doing both
+in one pass would bury the navigation change in a diff nobody can read.
+
 ## Target
 
 ```
@@ -152,7 +190,9 @@ screen already has content it is moved as it is, not tidied.
 8. `(modal)/_layout.tsx` carries the `formSheet` defaults; `restaurant/[id]` drops its
    hand-rolled sheet container and keeps its content
 9. Install `@tanstack/react-query` + `zustand`; wire `focusManager` / `onlineManager`
-10. Clean-up: dead `backButtonContainer` / `backButtonText` styles, unused `router` imports
+10. `src/theme/` — palette, spacing, type scale; replace the template `Colors`; load
+    Poppins + Inter in the root layout
+11. Clean-up: dead `backButtonContainer` / `backButtonText` styles, unused `router` imports
 
 `frontend/Matcha/` stays as reference only, not a source of truth.
 
