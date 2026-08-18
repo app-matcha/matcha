@@ -1,6 +1,7 @@
 # App shell and navigation — plan
 
-We iterate on this doc until it is buildable, then the code lands on this same PR.
+**Final plan, for review.** Every question below is now answered. Once this is signed off the
+code lands on this same PR.
 
 ## Where we are
 
@@ -22,6 +23,13 @@ is a route. Consequences:
 
 ## Navigation
 
+**Four tabs, design.md's four: Home, My Taste, Rewards, Profile.** Saved and Tried are
+one tab under the working name My Taste. Rewards goes in now rather than being retrofitted
+— a tab added later moves every other tab's thumb target.
+
+**Map is not a tab.** It is a route inside the home tab (`(tabs)/(home)/map.tsx`), so the
+tab bar stays up and Map keeps its own back history instead of sharing the feed's.
+
 **Each tab owns a Stack.** A detail screen inside a tab's directory keeps the tab bar
 up and keeps that tab's own history, which is what `UITabBarController` does natively;
 a screen above `(tabs)` hides the bar, which is right for a modal and wrong for a
@@ -35,6 +43,10 @@ eager-renders every tab and needs a `_layout.web.tsx` fallback. Revisit when it 
 Active state is the navigator's job, not ours. For custom-styled tabs the pattern is
 `TabTrigger` from `expo-router/ui`, which passes `isFocused` to its children; hide the
 default `TabList`. `useSegments()` is for guard logic, not tab highlighting.
+
+Icons come from `@expo/vector-icons` (already installed): 24px, outlined inactive,
+filled + Sunset Orange `#FF6B35` active, per design.md. Real assets drop in later as a
+one-line swap per tab — the tab bar itself does not change.
 
 ## Auth
 
@@ -59,7 +71,7 @@ Not either/or — they solve different problems, so the line is drawn deliberate
 
 | | |
 |---|---|
-| **TanStack Query** v5 | feed, My Taste list, profile — anything from FastAPI |
+| **TanStack Query** v5 | feed, My Taste list, profile, rewards — anything from FastAPI |
 | **Zustand** v5 | onboarding progress, swipe deck position, filters |
 | **Neither** | the auth session (above) |
 
@@ -69,14 +81,37 @@ query persistence and Zustand `persist` for now; neither is offline-first yet.
 
 ## Sheets
 
-Two different mechanisms, and we need both eventually:
+Two different mechanisms, and we need both eventually.
 
-- **Restaurant detail** — a route you navigate to. `presentation: 'formSheet'` with
-  `sheetAllowedDetents` and `sheetGrabberVisible` is native and draggable, and replaces
-  the hand-rolled sheet with no new dependency.
-- **A peek panel docked over the map** (Apple Maps) is not a route — it must coexist
-  with the map. That needs `@gorhom/bottom-sheet`, which pulls in `react-native-reanimated`
-  (not installed), or TrueSheet, which does not. Out of scope until the map is real.
+**Drawers you navigate to** — `(modal)` holds them, and the point of the layout is that a
+second drawer is a file and nothing else:
+
+```tsx
+// app/(modal)/_layout.tsx
+<Stack screenOptions={{
+  presentation: 'formSheet',
+  sheetGrabberVisible: true,
+  sheetCornerRadius: 20,
+  sheetAllowedDetents: [0.85, 1],
+  headerShown: false,
+}} />
+```
+
+Every screen in the group inherits that. A new drawer is one file under `(modal)/`
+exporting its content — no container `View`, no `justifyContent: 'flex-end'`, no radius,
+no fake grabber, because the sheet chrome is the *presentation*, not the screen. A drawer
+that wants a different height overrides one option (`sheetAllowedDetents`) on its own
+`Stack.Screen` and touches nothing else.
+
+This is the modularity argument against what is there now: the current sheet is ~40 lines
+of container styles inside the screen, so drawer number two means copying them, and drawer
+number three means they have drifted. It is also native and actually draggable, where the
+present grabber is decorative, and it costs no new dependency.
+
+**A peek panel docked over the map** (Apple Maps) is the other mechanism — not a route,
+because it must coexist with the map. That needs `@gorhom/bottom-sheet`, which pulls in
+`react-native-reanimated` (not installed), or TrueSheet, which does not. Out of scope
+until the map is real; it does not affect the layout above.
 
 ## Target
 
@@ -88,14 +123,15 @@ app/
     _layout.tsx
     value.tsx  how.tsx  preferences.tsx  location.tsx
   (tabs)/
-    _layout.tsx            <Tabs>
+    _layout.tsx            <Tabs> — Home, My Taste, Rewards, Profile
     (home)/_layout.tsx     index.tsx      swipe feed
-    (map)/_layout.tsx      index.tsx
+                           map.tsx        pushed inside the tab, not a tab
     (taste)/_layout.tsx    index.tsx      "My Taste" — saved + tried, one tab
+    (rewards)/_layout.tsx  index.tsx
     (profile)/_layout.tsx  index.tsx
   (modal)/
-    _layout.tsx
-    restaurant/[id].tsx    formSheet
+    _layout.tsx            formSheet defaults for every drawer
+    restaurant/[id].tsx
 ```
 
 New screens get a placeholder and nothing else — literally `This is X page`. Where a
@@ -106,21 +142,24 @@ screen already has content it is moved as it is, not tidied.
 1. Delete `app/account_new.tsx`
 2. `AuthProvider` context; `Stack.Protected` in the root layout; strip the check from
    the 5 screens
-3. `(tabs)` group, `<Tabs>` navigator, one Stack per tab; retire `BottomNavigation`
-4. Move `index`, `map`, `account` into their tabs as they are
+3. `(tabs)` group, `<Tabs>` navigator, one Stack per tab, `TabTrigger` icons from
+   `@expo/vector-icons`; retire `BottomNavigation`
+4. Move `index` and `account` into their tabs as they are; `map` into `(home)` as a
+   pushed route — dropping only the `BottomNavigation` import each file no longer needs
 5. `(auth)` group; move `auth.tsx` in
 6. `(onboarding)` — 4 placeholder screens
-7. `(taste)` — placeholder screen
-8. `(modal)/restaurant/[id]` → `formSheet` presentation, drop the hand-rolled sheet
+7. `(taste)` and `(rewards)` — placeholder screens
+8. `(modal)/_layout.tsx` carries the `formSheet` defaults; `restaurant/[id]` drops its
+   hand-rolled sheet container and keeps its content
 9. Install `@tanstack/react-query` + `zustand`; wire `focusManager` / `onlineManager`
 10. Clean-up: dead `backButtonContainer` / `backButtonText` styles, unused `router` imports
 
-Rewards is out of scope for now — it can be a tab or a feature once the structure is
-there. `frontend/Matcha/` stays as reference only, not a source of truth.
+`frontend/Matcha/` stays as reference only, not a source of truth.
 
-## Open
+## Settled
 
-- `design.md` says the bottom nav is Home, Saved, Rewards, Profile — **no Map tab**. The
-  code has Map and no Saved. Is Map a tab, or a mode of the feed?
-- Tab icons: `design.md` wants 24px outlined/filled, Sunset Orange when active.
-  `@expo/vector-icons` is installed — use it, or wait for real assets?
+- Map is a route in the home tab, not a tab — design.md's four tabs stand.
+- Rewards ships now, as a placeholder tab.
+- Tab icons: `@expo/vector-icons` for now.
+- Saved + Tried are one tab, "My Taste".
+- Onboarding progress is local-only.
