@@ -29,7 +29,9 @@ export default function TabsLayout() {
 
 function icon(name: keyof typeof ICONS) {
   const [outline, filled] = ICONS[name]
-  return ({ focused, color }: { focused: boolean; color: ColorValue }) => (
-    <Ionicons name={focused ? filled : outline} size={24} color={color} />
-  )
+  function TabIcon({ focused, color }: { focused: boolean; color: ColorValue }) {
+    return <Ionicons name={focused ? filled : outline} size={24} color={color} />
+  }
+  TabIcon.displayName = `TabIcon(${name})`
+  return TabIcon
 }

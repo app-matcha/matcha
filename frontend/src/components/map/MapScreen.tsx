@@ -79,10 +79,6 @@ export default function MapScreen() {
   const [location, setLocation] = useState<LocationCoords | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  useEffect(() => { 
-    getCurrentLocation()
-  }, [])
-
   const getCurrentLocation = async () => {
     try {
       let { status } = await Location.requestForegroundPermissionsAsync()
@@ -112,6 +108,10 @@ export default function MapScreen() {
       })
     }
   }
+
+  useEffect(() => {
+    getCurrentLocation()
+  }, [])
 
   if (!location) {
     return (

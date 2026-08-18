@@ -1,19 +1,29 @@
 import { TextStyle } from 'react-native'
 
-const heading = (size: number, lineHeight: number, weight: TextStyle['fontWeight']): TextStyle => ({
+// Each face is loaded under its own family name, so weight comes from the
+// family and never from fontWeight — setting both makes Android synthesise.
+export const fonts = {
+  headingMedium: 'Poppins_500Medium',
+  headingSemiBold: 'Poppins_600SemiBold',
+  bodyRegular: 'Inter_400Regular',
+  bodyMedium: 'Inter_500Medium',
+  bodySemiBold: 'Inter_600SemiBold',
+} as const
+
+const style = (family: string, size: number, lineHeight: number): TextStyle => ({
+  fontFamily: family,
   fontSize: size,
   lineHeight: Math.round(size * lineHeight),
-  fontWeight: weight,
 })
 
 export const type = {
-  display: heading(36, 1.2, '600'),
-  h1: heading(32, 1.3, '600'),
-  h2: heading(24, 1.3, '600'),
-  h3: heading(20, 1.3, '500'),
-  h4: heading(16, 1.4, '500'),
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  bodySmall: { fontSize: 14, lineHeight: 21, fontWeight: '400' },
-  caption: { fontSize: 12, lineHeight: 17, fontWeight: '500' },
-  button: { fontSize: 14, lineHeight: 14, fontWeight: '600' },
+  display: { ...style(fonts.headingSemiBold, 36, 1.2), letterSpacing: -0.72 },
+  h1: style(fonts.headingSemiBold, 32, 1.3),
+  h2: style(fonts.headingSemiBold, 24, 1.3),
+  h3: style(fonts.headingMedium, 20, 1.3),
+  h4: style(fonts.headingMedium, 16, 1.4),
+  body: style(fonts.bodyRegular, 16, 1.5),
+  bodySmall: style(fonts.bodyRegular, 14, 1.5),
+  caption: style(fonts.bodyMedium, 12, 1.4),
+  button: style(fonts.bodySemiBold, 14, 1),
 } satisfies Record<string, TextStyle>
