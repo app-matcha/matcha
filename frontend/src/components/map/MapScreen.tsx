@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { View, StyleSheet, Text, Platform, ScrollView } from 'react-native'
 import * as Location from 'expo-location'
-import BottomNavigation from '../BottomNavigation'
 
 // Temporarily disable maps to avoid native module issues
 // import MapView, { Marker, PROVIDER_GOOGLE, PROVIDER_DEFAULT } from 'react-native-maps'
@@ -148,11 +147,6 @@ export default function MapScreen() {
           ))}
         </ScrollView>
       </View>
-
-      {/* Bottom Navigation - Floating over map */}
-      <View style={styles.navigationContainer}>
-        <BottomNavigation backgroundColor="rgba(255, 255, 255, 0.95)" />
-      </View>
     </View>
   )
 }
@@ -232,12 +226,5 @@ const styles = StyleSheet.create({
   restaurantLocation: {
     fontSize: 12,
     color: '#999',
-  },
-  navigationContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingBottom: 20,
   },
 })

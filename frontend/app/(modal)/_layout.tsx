@@ -4,24 +4,12 @@ export default function ModalLayout() {
   return (
     <Stack
       screenOptions={{
-        presentation: 'transparentModal',
+        presentation: 'formSheet',
+        sheetGrabberVisible: true,
+        sheetCornerRadius: 20,
+        sheetAllowedDetents: [0.85, 1],
         headerShown: false,
-        gestureEnabled: true,
-        gestureDirection: 'vertical',
-        animationTypeForReplace: 'push',
-        contentStyle: { backgroundColor: 'transparent' },
       }}
-    >
-      <Stack.Screen 
-        name="restaurant/[id]" 
-        options={{
-          presentation: 'transparentModal',
-          headerShown: false,
-          gestureEnabled: true,
-          gestureDirection: 'vertical',
-          contentStyle: { backgroundColor: 'transparent' },
-        }} 
-      />
-    </Stack>
+    />
   )
 }

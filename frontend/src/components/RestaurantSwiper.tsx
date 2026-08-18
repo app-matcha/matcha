@@ -15,7 +15,6 @@ import {
 import { LinearGradient } from 'expo-linear-gradient'
 import { VideoView, useVideoPlayer } from 'expo-video'
 import { router } from 'expo-router'
-import BottomNavigation from './BottomNavigation'
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
 
@@ -433,11 +432,6 @@ export default function RestaurantSwiper() {
           </Animated.View>
         </View>
       </View>
-
-      {/* Bottom Navigation - Floating over content */}
-      <View style={styles.navigationContainer}>
-        <BottomNavigation />
-      </View>
     </SafeAreaView>
   )
 }
@@ -448,14 +442,6 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flex: 1,
-    paddingBottom: 100, // Space for bottom navigation
-  },
-  navigationContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingBottom: 20,
   },
   header: {
     flexDirection: 'row',
@@ -504,6 +490,7 @@ const styles = StyleSheet.create({
     width: 24,
   },
   cardContainer: {
+    flex: 1,
     paddingHorizontal: 10,
     paddingTop: 10,
   },
