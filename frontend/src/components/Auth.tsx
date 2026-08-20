@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Alert, StyleSheet, View, KeyboardAvoidingView, Platform, useColorScheme } from 'react-native'
 import { Button, Input, Text, Card } from './ui'
+import { type } from '../theme'
 import { supabase, apiClient } from '../api/client'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
@@ -166,12 +167,11 @@ const styles = StyleSheet.create({
   },
   title: {
     color: '#333',
-    fontWeight: 'bold',
     marginBottom: 10,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 18,
+    ...type.h4,
     color: '#666',
     textAlign: 'center',
   },
@@ -195,13 +195,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   inputLabel: {
-    fontSize: 16,
-    fontWeight: '600',
     color: '#333',
     marginBottom: 5,
   },
   inputText: {
-    fontSize: 16,
     color: '#333',
   },
   primaryButton: {
@@ -212,23 +209,21 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   primaryButtonText: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    ...type.h4,
+    color: '#fff',
   },
   secondaryButton: {
     paddingVertical: 10,
   },
   secondaryButtonText: {
-    fontSize: 16,
     color: '#007AFF',
-    fontWeight: '600',
   },
   divider: {
     alignItems: 'center',
     marginVertical: 10,
   },
   dividerText: {
-    fontSize: 16,
+    ...type.bodySmall,
     color: '#999',
     backgroundColor: '#fff',
     paddingHorizontal: 15,

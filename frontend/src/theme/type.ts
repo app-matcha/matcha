@@ -17,6 +17,7 @@ const style = (family: string, size: number, lineHeight: number): TextStyle => (
 })
 
 export const type = {
+  hero: { ...style(fonts.headingSemiBold, 48, 1.1), letterSpacing: -0.96 },
   display: { ...style(fonts.headingSemiBold, 36, 1.2), letterSpacing: -0.72 },
   h1: style(fonts.headingSemiBold, 32, 1.3),
   h2: style(fonts.headingSemiBold, 24, 1.3),

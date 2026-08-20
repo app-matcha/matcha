@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { StyleSheet, View, Alert, useColorScheme } from 'react-native'
 import { Button, Text, Card, Avatar } from './ui'
+import { type } from '../theme'
 import { Session } from '@supabase/supabase-js'
 import { supabase } from '../api/client'
 
@@ -133,12 +134,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   nameText: {
-    fontSize: 18,
+    ...type.h4,
     color: '#666',
     textAlign: 'center',
   },
   emailText: {
-    fontSize: 16,
     color: '#666',
     textAlign: 'center',
   },
@@ -154,13 +154,12 @@ const styles = StyleSheet.create({
     borderBottomColor: '#f0f0f0',
   },
   label: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...type.button,
     color: '#333',
     flex: 1,
   },
   value: {
-    fontSize: 16,
+    ...type.bodySmall,
     color: '#666',
     flex: 2,
     textAlign: 'right',
@@ -174,8 +173,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   signOutButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    color: '#fff',
   },
   // Dark mode styles
   cardDark: {

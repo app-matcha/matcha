@@ -13,6 +13,7 @@ import {
   ViewStyle,
 } from 'react-native'
 import { MaterialIcons } from '@expo/vector-icons'
+import { fonts, type } from '../../theme'
 
 /**
  * Lightweight in-house UI primitives.
@@ -31,12 +32,13 @@ export interface TextProps extends RNTextProps {
 }
 
 export function Text({ h1, h3, style, ...rest }: TextProps) {
-  return <RNText style={[h1 && textStyles.h1, h3 && textStyles.h3, style]} {...rest} />
+  return <RNText style={[textStyles.base, h1 && textStyles.h1, h3 && textStyles.h3, style]} {...rest} />
 }
 
 const textStyles = StyleSheet.create({
-  h1: { fontSize: 40, fontWeight: 'bold' },
-  h3: { fontSize: 28, fontWeight: 'bold' },
+  base: type.body,
+  h1: type.display,
+  h3: type.h2,
 })
 
 // ---------- Button ----------
@@ -78,8 +80,8 @@ const btnStyles = StyleSheet.create({
   solid: { backgroundColor: '#2089dc' },
   disabled: { opacity: 0.6 },
   pressed: { opacity: 0.8 },
-  solidTitle: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  clearTitle: { color: '#2089dc', fontSize: 16, fontWeight: 'bold' },
+  solidTitle: { ...type.button, color: '#fff' },
+  clearTitle: { ...type.button, color: '#2089dc' },
 })
 
 // ---------- Card ----------
@@ -114,7 +116,7 @@ export function Avatar({ size = 40, rounded, title, source, containerStyle }: Av
       {source?.uri ? (
         <Image source={{ uri: source.uri }} style={[avatarStyles.image, dims]} />
       ) : (
-        <Text style={[avatarStyles.title, { fontSize: size * 0.4 }]}>{title}</Text>
+        <Text style={[avatarStyles.title, { fontSize: size * 0.4, lineHeight: size * 0.5 }]}>{title}</Text>
       )}
     </View>
   )
@@ -123,7 +125,7 @@ export function Avatar({ size = 40, rounded, title, source, containerStyle }: Av
 const avatarStyles = StyleSheet.create({
   container: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: '#bdbdbd' },
   image: { resizeMode: 'cover' },
-  title: { color: '#fff', fontWeight: 'bold' },
+  title: { color: '#fff', fontFamily: fonts.headingSemiBold },
 })
 
 // ---------- Input ----------
@@ -164,8 +166,8 @@ export function Input({ label, leftIcon, inputStyle, labelStyle, containerStyle,
 
 const inputStyles = StyleSheet.create({
   container: { paddingHorizontal: 4 },
-  label: { fontSize: 16, fontWeight: 'bold', color: '#86939e', marginBottom: 4 },
+  label: { ...type.button, color: '#86939e', marginBottom: 4 },
   field: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#86939e' },
   icon: { marginRight: 8 },
-  input: { flex: 1, paddingVertical: 8, fontSize: 16 },
+  input: { ...type.body, flex: 1, paddingVertical: 8 },
 })

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { View, StyleSheet, Text, Platform, ScrollView } from 'react-native'
 import * as Location from 'expo-location'
+import { type } from '../../theme'
 
 // Temporarily disable maps to avoid native module issues
 // import MapView, { Marker, PROVIDER_GOOGLE, PROVIDER_DEFAULT } from 'react-native-maps'
@@ -161,7 +162,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f5f5f5',
   },
   loadingText: {
-    fontSize: 16,
+    ...type.body,
     color: '#666',
     textAlign: 'center',
   },
@@ -172,14 +173,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   mapTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    ...type.h2,
     textAlign: 'center',
     marginBottom: 10,
     color: '#333',
   },
   locationText: {
-    fontSize: 14,
+    ...type.bodySmall,
     textAlign: 'center',
     marginBottom: 20,
     color: '#666',
@@ -188,8 +188,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    ...type.h3,
     marginBottom: 15,
     color: '#333',
   },
@@ -208,23 +207,22 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   restaurantName: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    ...type.h4,
     color: '#333',
     marginBottom: 5,
   },
   restaurantCuisine: {
-    fontSize: 14,
+    ...type.bodySmall,
     color: '#666',
     marginBottom: 5,
   },
   restaurantRating: {
-    fontSize: 14,
+    ...type.bodySmall,
     color: '#ff6b35',
     marginBottom: 5,
   },
   restaurantLocation: {
-    fontSize: 12,
+    ...type.caption,
     color: '#999',
   },
 })

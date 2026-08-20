@@ -15,6 +15,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient'
 import { VideoView, useVideoPlayer } from 'expo-video'
 import { router } from 'expo-router'
+import { type } from '../theme'
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
 
@@ -452,8 +453,7 @@ const styles = StyleSheet.create({
     paddingBottom: 15,
   },
   logo: {
-    fontSize: 28,
-    fontWeight: 'bold',
+    ...type.h2,
     color: 'white',
     textShadowColor: 'rgba(0, 0, 0, 0.3)',
     textShadowOffset: { width: 0, height: 1 },
@@ -468,9 +468,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   menuIcon: {
-    fontSize: 24,
+    ...type.h2,
     color: 'white',
-    fontWeight: 'bold',
   },
   indicators: {
     flexDirection: 'row',
@@ -534,8 +533,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   name: {
-    fontSize: 32,
-    fontWeight: 'bold',
+    ...type.h1,
     color: 'white',
     marginBottom: 8,
     textShadowColor: 'rgba(0, 0, 0, 0.5)',
@@ -543,7 +541,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 4,
   },
   cuisine: {
-    fontSize: 18,
+    ...type.h4,
     color: 'rgba(255, 255, 255, 0.9)',
     marginBottom: 8,
   },
@@ -552,7 +550,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   rating: {
-    fontSize: 16,
+    ...type.body,
     color: 'rgba(255, 255, 255, 0.9)',
     backgroundColor: 'rgba(0, 0, 0, 0.3)',
     paddingHorizontal: 12,
@@ -576,18 +574,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 107, 53, 0.9)',
   },
   actionText: {
-    fontSize: 48,
-    fontWeight: 'bold',
+    ...type.hero,
     color: 'white',
     textShadowColor: 'rgba(0, 0, 0, 0.5)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
   },
   noMoreText: {
-    fontSize: 24,
+    ...type.h2,
     color: 'white',
     textAlign: 'center',
-    fontWeight: 'bold',
   },
   infoRow: {
     flexDirection: 'row',
@@ -609,8 +605,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   priceText: {
-    fontSize: 14,
-    fontWeight: 'bold',
+    ...type.button,
     color: '#333',
   },
   veganBadge: {
@@ -626,9 +621,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   badgeText: {
-    fontSize: 12,
+    ...type.caption,
     color: 'white',
-    fontWeight: 'bold',
   },
   swipeIndicator: {
     marginTop: 16,
@@ -636,9 +630,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   swipeText: {
-    fontSize: 14,
+    ...type.bodySmall,
     color: 'rgba(255, 255, 255, 0.7)',
-    fontWeight: '500',
     textAlign: 'center',
   },
   imageContainer: {
