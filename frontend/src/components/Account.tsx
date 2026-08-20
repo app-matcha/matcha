@@ -75,12 +75,12 @@ export default function Account({ session }: Props) {
             <Text style={[styles.label, isDark && styles.labelDark]}>Email:</Text>
             <Text style={[styles.value, isDark && styles.valueDark]}>{session.user.email}</Text>
           </View>
-          {username && (
+          {username ? (
             <View style={[styles.infoRow, isDark && styles.infoRowDark]}>
               <Text style={[styles.label, isDark && styles.labelDark]}>Username:</Text>
               <Text style={[styles.value, isDark && styles.valueDark]}>{username}</Text>
             </View>
-          )}
+          ) : null}
           <View style={[styles.infoRow, isDark && styles.infoRowDark]}>
             <Text style={[styles.label, isDark && styles.labelDark]}>User ID:</Text>
             <Text style={[styles.value, isDark && styles.valueDark]} numberOfLines={1} ellipsizeMode="middle">
