@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { View, StyleSheet, Text, Platform, ScrollView } from 'react-native'
 import * as Location from 'expo-location'
-import BottomNavigation from '../BottomNavigation'
+import { type } from '../../theme'
 
 // Temporarily disable maps to avoid native module issues
 // import MapView, { Marker, PROVIDER_GOOGLE, PROVIDER_DEFAULT } from 'react-native-maps'
@@ -80,10 +80,6 @@ export default function MapScreen() {
   const [location, setLocation] = useState<LocationCoords | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  useEffect(() => { 
-    getCurrentLocation()
-  }, [])
-
   const getCurrentLocation = async () => {
     try {
       let { status } = await Location.requestForegroundPermissionsAsync()
@@ -113,6 +109,10 @@ export default function MapScreen() {
       })
     }
   }
+
+  useEffect(() => {
+    getCurrentLocation()
+  }, [])
 
   if (!location) {
     return (
@@ -148,11 +148,6 @@ export default function MapScreen() {
           ))}
         </ScrollView>
       </View>
-
-      {/* Bottom Navigation - Floating over map */}
-      <View style={styles.navigationContainer}>
-        <BottomNavigation backgroundColor="rgba(255, 255, 255, 0.95)" />
-      </View>
     </View>
   )
 }
@@ -167,7 +162,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f5f5f5',
   },
   loadingText: {
-    fontSize: 16,
+    ...type.body,
     color: '#666',
     textAlign: 'center',
   },
@@ -178,14 +173,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   mapTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    ...type.h2,
     textAlign: 'center',
     marginBottom: 10,
     color: '#333',
   },
   locationText: {
-    fontSize: 14,
+    ...type.bodySmall,
     textAlign: 'center',
     marginBottom: 20,
     color: '#666',
@@ -194,8 +188,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    ...type.h3,
     marginBottom: 15,
     color: '#333',
   },
@@ -214,30 +207,22 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   restaurantName: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    ...type.h4,
     color: '#333',
     marginBottom: 5,
   },
   restaurantCuisine: {
-    fontSize: 14,
+    ...type.bodySmall,
     color: '#666',
     marginBottom: 5,
   },
   restaurantRating: {
-    fontSize: 14,
+    ...type.bodySmall,
     color: '#ff6b35',
     marginBottom: 5,
   },
   restaurantLocation: {
-    fontSize: 12,
+    ...type.caption,
     color: '#999',
-  },
-  navigationContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingBottom: 20,
   },
 })
