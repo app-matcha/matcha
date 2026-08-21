@@ -11,10 +11,14 @@ export const queryClient = new QueryClient({
 })
 
 // React Query listens for window focus, which does not exist on native — without
-// this, refetch-on-foreground never fires.
-focusManager.setEventListener((handleFocus) => {
-  const sub = AppState.addEventListener('change', (status: AppStateStatus) => {
-    if (Platform.OS !== 'web') handleFocus(status === 'active')
+// this, refetch-on-foreground never fires. Web already has a working listener, so
+// the guard has to be on the registration: replacing it and then no-opping inside
+// the handler would turn refetch-on-focus off there.
+if (Platform.OS !== 'web') {
+  focusManager.setEventListener((handleFocus) => {
+    const sub = AppState.addEventListener('change', (status: AppStateStatus) => {
+      handleFocus(status === 'active')
+    })
+    return () => sub.remove()
   })
-  return () => sub.remove()
-})
+}

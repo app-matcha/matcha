@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router'
 import { ColorValue } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { colors } from '../../src/theme'
+import { colors, fonts } from '../../src/theme'
 
 const ICONS = {
   '(home)': ['home-outline', 'home'],
@@ -17,6 +17,9 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.sunsetOrange,
         tabBarInactiveTintColor: colors.mediumGray,
+        // Family only — the tab bar sizes its own label, and the scale's caption
+        // line height clips it.
+        tabBarLabelStyle: { fontFamily: fonts.bodyMedium },
       }}
     >
       <Tabs.Screen name="(home)" options={{ title: 'Home', tabBarIcon: icon('(home)') }} />

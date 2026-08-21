@@ -17,14 +17,17 @@ SplashScreen.preventAutoHideAsync()
 
 function RootNavigator() {
   const { session, loading } = useAuth()
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Poppins_500Medium,
     Poppins_600SemiBold,
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
   })
-  const ready = !loading && fontsLoaded
+  // A face that fails to load leaves fontsLoaded false forever. Carrying on with
+  // the system font is worse than the design intends and better than a splash
+  // screen that never lifts.
+  const ready = !loading && (fontsLoaded || !!fontError)
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync()
