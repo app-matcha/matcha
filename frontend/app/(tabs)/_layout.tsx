@@ -1,40 +1,43 @@
-import { Tabs } from 'expo-router'
-import { ColorValue } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { NativeTabs } from 'expo-router/unstable-native-tabs'
 import { colors, fonts } from '../../src/theme'
 
-const ICONS = {
-  '(home)': ['home-outline', 'home'],
-  '(taste)': ['heart-outline', 'heart'],
-  '(rewards)': ['gift-outline', 'gift'],
-  '(profile)': ['person-outline', 'person'],
-} as const
-
+// Icons are the platform's own, not components: SF Symbols on iOS, Material
+// Symbols on Android. That is the whole point of native tabs — @expo/vector-icons
+// would put a drawn image back inside a real UITabBarController.
 export default function TabsLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.sunsetOrange,
-        tabBarInactiveTintColor: colors.mediumGray,
-        // Family only — the tab bar sizes its own label, and the scale's caption
-        // line height clips it.
-        tabBarLabelStyle: { fontFamily: fonts.bodyMedium },
-      }}
-    >
-      <Tabs.Screen name="(home)" options={{ title: 'Home', tabBarIcon: icon('(home)') }} />
-      <Tabs.Screen name="(taste)" options={{ title: 'My Taste', tabBarIcon: icon('(taste)') }} />
-      <Tabs.Screen name="(rewards)" options={{ title: 'Rewards', tabBarIcon: icon('(rewards)') }} />
-      <Tabs.Screen name="(profile)" options={{ title: 'Profile', tabBarIcon: icon('(profile)') }} />
-    </Tabs>
-  )
-}
+    <NativeTabs tintColor={colors.sunsetOrange} labelStyle={{ fontFamily: fonts.bodyMedium }}>
+      <NativeTabs.Trigger name="(home)">
+        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'house', selected: 'house.fill' }}
+          md="home"
+        />
+      </NativeTabs.Trigger>
 
-function icon(name: keyof typeof ICONS) {
-  const [outline, filled] = ICONS[name]
-  function TabIcon({ focused, color }: { focused: boolean; color: ColorValue }) {
-    return <Ionicons name={focused ? filled : outline} size={24} color={color} />
-  }
-  TabIcon.displayName = `TabIcon(${name})`
-  return TabIcon
+      <NativeTabs.Trigger name="(taste)">
+        <NativeTabs.Trigger.Label>My Taste</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'heart', selected: 'heart.fill' }}
+          md={{ default: 'favorite_border', selected: 'favorite' }}
+        />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="(rewards)">
+        <NativeTabs.Trigger.Label>Rewards</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'gift', selected: 'gift.fill' }}
+          md="card_giftcard"
+        />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="(profile)">
+        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'person', selected: 'person.fill' }}
+          md={{ default: 'person_outline', selected: 'person' }}
+        />
+      </NativeTabs.Trigger>
+    </NativeTabs>
+  )
 }

@@ -31,12 +31,19 @@ a modal and wrong for a detail you browse. That is why **Map is a route in the h
 not a fifth tab**, and it is what replaced `BottomNavigation` + `router.push` — tab state
 stopped living in the URL string and the back stack stopped growing.
 
-Tabs are the JS `<Tabs>` from expo-router. `expo-router/unstable-native-tabs` (real
-`UITabBarController` / Material 3) is alpha in SDK 57, caps Android at 5 tabs, eager-renders
-every tab and needs a `_layout.web.tsx` fallback. Revisit when it ships.
+**Tabs are `expo-router/unstable-native-tabs`** — a real `UITabBarController` on iOS and a
+Material 3 bar on Android, so the bar is the platform's rather than a drawing of one. It is
+still marked alpha, and its constraints are all things we can live with: Android caps at 5
+tabs (we have 4), every tab renders eagerly with no lazy option, and adding or removing a tab
+at runtime remounts the navigator. It has no real web implementation, so web keeps the JS
+`<Tabs>` in `_layout.web.tsx` — expo-router picks that up by filename.
 
-Icons are `@expo/vector-icons` at 24px, outlined inactive, filled + Sunset Orange active.
-Real assets are a one-line swap per tab; the tab bar does not change.
+**Icons are the platform's own**, not components: SF Symbols on iOS
+(`house`/`house.fill`), Material Symbols on Android. `@expo/vector-icons` would put a drawn
+image back inside a native tab bar, which is the thing native tabs exist to stop; it stays on
+web, where the bar is ours to draw. Only `tintColor` and the label family are set — unselected
+colour, height, blur and the iOS 26 glass are the system's, and overriding them is how a
+native bar starts looking non-native again.
 
 ## Auth
 
