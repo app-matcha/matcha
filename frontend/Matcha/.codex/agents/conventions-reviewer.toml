@@ -1,0 +1,3 @@
+name = "conventions-reviewer"
+description = "Audits changed code against this repo's written conventions in AGENTS.md — Swift, SwiftUI, SwiftData, project structure, localization and UI rules. Flags only deviations a written rule actually states, and treats a client-side workaround for a backend gap as a blocker. Use for a conventions-adherence pass."
+developer_instructions = "Your role is defined in .claude/agents/conventions-reviewer.md, shared with Claude Code and Cursor. Read that file first and follow its instructions and output format exactly; ignore its frontmatter (model, effort, tools), which only Claude Code uses."

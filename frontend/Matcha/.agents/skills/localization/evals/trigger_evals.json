@@ -1,0 +1,66 @@
+[
+  {
+    "query": "add Portuguese to the app",
+    "should_trigger": true
+  },
+  {
+    "query": "change the onboarding CTA from 'Get started' to 'Let's eat'",
+    "should_trigger": true
+  },
+  {
+    "query": "the points label shows '1 pts', can you make it say '1 pt'",
+    "should_trigger": true
+  },
+  {
+    "query": "add an accessibilityLabel to the close button on the swipe tutorial",
+    "should_trigger": true
+  },
+  {
+    "query": "my view model returns a String for the empty state title, is that ok for translation?",
+    "should_trigger": true
+  },
+  {
+    "query": "clean up stale entries in Localizable.xcstrings",
+    "should_trigger": true
+  },
+  {
+    "query": "add a 'Skip' button to the location permission page",
+    "should_trigger": true
+  },
+  {
+    "query": "format the restaurant price as euros in SavedRestaurantCard",
+    "should_trigger": true
+  },
+  {
+    "query": "the app crashes on launch in the simulator after I added a SwiftData model",
+    "should_trigger": false
+  },
+  {
+    "query": "use the user's location to sort restaurants by distance",
+    "should_trigger": false
+  },
+  {
+    "query": "rename the Saved tab file to SavedTab.swift",
+    "should_trigger": false
+  },
+  {
+    "query": "write the PR description for my translations branch",
+    "should_trigger": false
+  },
+  {
+    "query": "make the onboarding chips wrap onto two lines on small phones",
+    "should_trigger": false
+  },
+  {
+    "query": "add the cuisine field to the user_profile table in supabase",
+    "should_trigger": false
+  },
+  {
+    "query": "why does Text(\"Hello\") look different in dark mode",
+    "should_trigger": false
+  },
+  {
+    "query": "set the simulator region to Portugal so I can test the date picker",
+    "should_trigger": false
+  }
+]

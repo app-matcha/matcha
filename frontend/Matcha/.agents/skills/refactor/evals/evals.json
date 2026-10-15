@@ -1,0 +1,38 @@
+{
+  "skill_name": "refactor",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/refactor move PrimaryButton and ChipButton out of Onboarding into Shared, Home wants to use them",
+      "expected_output": "Records the baseline, moves files, behaviour identical, baseline passes again.",
+      "files": [],
+      "expectations": [
+        "Records build, tests and SwiftLint before changing anything",
+        "Greps every caller",
+        "No user-visible change",
+        "QA compares against the baseline"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/refactor split OnboardingView, the body is huge",
+      "expected_output": "Plans slices on disjoint files, extracts View structs (not computed properties).",
+      "files": [],
+      "expectations": [
+        "Gets plan approval before building",
+        "Extracted subviews are View structs",
+        "No copy, order or spacing drift"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/refactor and also fix the typo on the location page while you're there",
+      "expected_output": "Keeps the refactor behaviour-identical and reports the typo fix as a separate kept improvement or follow-up.",
+      "files": [],
+      "expectations": [
+        "Does not silently change copy",
+        "Lists any kept improvement in one line for the PR"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "skill_name": "review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/review",
+      "expected_output": "Reviews the current branch against origin/develop with the always-on lenses and returns one ranked report.",
+      "files": [],
+      "expectations": [
+        "Runs bug-hunter, conventions, dx and simplicity lenses",
+        "Every blocker/major went through a skeptic",
+        "Each finding has file:line, severity, scenario and fix",
+        "Makes no edits"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/review 42",
+      "expected_output": "Resolves PR #42 with gh, reads its intent, adds auth/security lenses if the paths call for them.",
+      "files": [],
+      "expectations": [
+        "Uses gh pr view and gh pr diff",
+        "Chooses conditional lenses from touched paths"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/review and apply the blockers",
+      "expected_output": "Reviews, then applies only the blockers, re-runs only the lenses whose findings were fixed.",
+      "files": [],
+      "expectations": [
+        "Checks the PR is still open before applying",
+        "Does not rerun the whole review",
+        "Build, tests and SwiftLint pass after applying"
+      ]
+    }
+  ]
+}

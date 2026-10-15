@@ -1,0 +1,3 @@
+name = "auth-flow-reviewer"
+description = "Reviews authentication, session and gating flows — sign-in and sign-out, onboarding gating, session restore on launch, OAuth and Sign in with Apple callbacks, deep links, and where tokens are stored. Use when a diff touches auth views or view models, session state, the app's root navigation, or URL handling."
+developer_instructions = "Your role is defined in .claude/agents/auth-flow-reviewer.md, shared with Claude Code and Cursor. Read that file first and follow its instructions and output format exactly; ignore its frontmatter (model, effort, tools), which only Claude Code uses."

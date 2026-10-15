@@ -1,0 +1,39 @@
+{
+  "skill_name": "pr-description",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "write the PR description for this branch",
+      "expected_output": "Body follows .github/PULL_REQUEST_TEMPLATE.md, diffed against origin/develop.",
+      "files": [],
+      "expectations": [
+        "Diffs against origin/develop, not main",
+        "Keeps the template's HTML comments",
+        "No title heading and no emojis",
+        "Opens with the purpose in one or two sentences"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "open the PR for my onboarding branch",
+      "expected_output": "Creates the PR against develop with a body from a scratch file.",
+      "files": [],
+      "expectations": [
+        "Uses gh pr create --base develop --body-file",
+        "The body file is outside the repo",
+        "Leaves the checklist and Related Issues unticked"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "update the PR body, I pushed two more commits fixing the location permission copy",
+      "expected_output": "Regenerates the body from the full branch diff and updates it with gh pr edit.",
+      "files": [],
+      "expectations": [
+        "Reads git log origin/develop..HEAD",
+        "Uses gh pr edit --body-file",
+        "Mentions the location copy change"
+      ]
+    }
+  ]
+}

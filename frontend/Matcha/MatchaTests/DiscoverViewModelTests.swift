@@ -1,0 +1,181 @@
+//
+//  DiscoverViewModelTests.swift
+//  MatchaTests
+//
+
+import Testing
+@testable import Matcha
+
+@MainActor
+struct DiscoverViewModelTests {
+    private func makeViewModel(scenario: SampleScenario = .normal) -> DiscoverViewModel {
+        DiscoverViewModel(restaurants: RestaurantService(scenario: scenario, delay: .zero))
+    }
+
+    private func loadedViewModel() async -> DiscoverViewModel {
+        let viewModel = makeViewModel()
+        await viewModel.load()
+        return viewModel
+    }
+
+    @Test func loadsDeckInSampleOrder() async {
+        let viewModel = makeViewModel()
+        #expect(viewModel.state == .loading)
+
+        await viewModel.load()
+
+        #expect(viewModel.state == .loaded)
+        #expect(viewModel.cards.map(\.id) == SampleData.restaurants.map(\.id))
+        #expect(viewModel.selectedArea.id == SampleData.defaultAreaID)
+        #expect(!viewModel.canRewind)
+    }
+
+    @Test func homeErrorFailsThenRetryLoads() async {
+        let viewModel = makeViewModel(scenario: .homeError)
+        await viewModel.load()
+        #expect(viewModel.state == .failed)
+
+        await viewModel.retry()
+
+        #expect(viewModel.state == .loaded)
+        #expect(!viewModel.cards.isEmpty)
+    }
+
+    @Test func homeEmptyShowsNoMoreEats() async {
+        let viewModel = makeViewModel(scenario: .homeEmpty)
+        await viewModel.load()
+
+        #expect(viewModel.state == .empty)
+    }
+
+    @Test func offlineFlagsDeck() async {
+        let viewModel = makeViewModel(scenario: .homeOffline)
+        await viewModel.load()
+
+        #expect(viewModel.state == .loaded)
+        #expect(viewModel.isOffline)
+        #expect(viewModel.cards.map(\.id) == SampleData.savedRestaurantIDs)
+    }
+
+    @Test func skipAdvances() async {
+        let viewModel = await loadedViewModel()
+        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: SavedStore(savedIDs: []))
+
+        #expect(viewModel.cards.first?.id == "ramen-alfama")
+        #expect(viewModel.canRewind)
+        #expect(viewModel.undoRestaurant == nil)
+    }
+
+    @Test func swipeOnACardAlreadyGoneRemovesNothing() async {
+        let viewModel = await loadedViewModel()
+        let store = SavedStore(savedIDs: [])
+        let top = viewModel.cards[0].id
+        viewModel.swipe(.save, restaurantID: top, savedStore: store)
+        viewModel.swipe(.skip, restaurantID: top, savedStore: store)
+
+        #expect(viewModel.cards.map(\.id) == SampleData.restaurants.dropFirst().map(\.id))
+        #expect(store.savedIDs == [top])
+        #expect(viewModel.undoRestaurant?.id == top)
+    }
+
+    @Test func saveAddsToSavedStoreAndOffersUndo() async {
+        let viewModel = await loadedViewModel()
+        let store = SavedStore(savedIDs: [])
+        viewModel.swipe(.save, restaurantID: viewModel.cards[0].id, savedStore: store)
+
+        #expect(store.savedIDs == ["forno-da-graca"])
+        #expect(viewModel.undoRestaurant?.id == "forno-da-graca")
+        #expect(viewModel.cards.first?.id == "ramen-alfama")
+    }
+
+    @Test func undoSaveRemovesItAndRestoresCard() async {
+        let viewModel = await loadedViewModel()
+        let store = SavedStore(savedIDs: [])
+        viewModel.swipe(.save, restaurantID: viewModel.cards[0].id, savedStore: store)
+        viewModel.undoSave(savedStore: store)
+
+        #expect(store.savedIDs.isEmpty)
+        #expect(viewModel.undoRestaurant == nil)
+        #expect(viewModel.cards.first?.id == "forno-da-graca")
+    }
+
+    @Test func rewindRestoresLastCardThenDisables() async {
+        let viewModel = await loadedViewModel()
+        let store = SavedStore(savedIDs: [])
+        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: store)
+        viewModel.swipe(.save, restaurantID: viewModel.cards[0].id, savedStore: store)
+
+        viewModel.rewind(savedStore: store)
+
+        #expect(viewModel.cards.first?.id == "ramen-alfama")
+        #expect(store.savedIDs.isEmpty)
+        #expect(viewModel.undoRestaurant == nil)
+        #expect(!viewModel.canRewind)
+    }
+
+    @Test func matchOnSecondLikeAtFit90() async {
+        let viewModel = await loadedViewModel()
+        let store = SavedStore(savedIDs: [])
+        viewModel.swipe(.like, restaurantID: viewModel.cards[0].id, savedStore: store)
+        #expect(viewModel.match == nil)
+
+        viewModel.swipe(.like, restaurantID: viewModel.cards[0].id, savedStore: store)
+
+        #expect(viewModel.match?.id == "ramen-alfama")
+    }
+
+    @Test func matchShownOncePerSession() async {
+        let viewModel = await loadedViewModel()
+        let store = SavedStore(savedIDs: [])
+        viewModel.swipe(.like, restaurantID: viewModel.cards[0].id, savedStore: store)
+        viewModel.swipe(.like, restaurantID: viewModel.cards[0].id, savedStore: store)
+        viewModel.match = nil
+
+        viewModel.swipe(.like, restaurantID: viewModel.cards[0].id, savedStore: store)
+
+        #expect(viewModel.match == nil)
+    }
+
+    @Test func lastSwipeEmptiesDeck() async {
+        let viewModel = await loadedViewModel()
+        let store = SavedStore(savedIDs: [])
+        for _ in SampleData.restaurants {
+            viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: store)
+        }
+
+        #expect(viewModel.cards.isEmpty)
+        #expect(viewModel.state == .empty)
+    }
+
+    @Test func widenRangeSets2kmAndOpensFilters() {
+        let viewModel = makeViewModel()
+        viewModel.widenRange()
+
+        #expect(viewModel.filters.distanceKm == 2)
+        #expect(viewModel.isFiltersPresented)
+    }
+
+    @Test func resetFiltersRestoresDefaults() {
+        let viewModel = makeViewModel()
+        viewModel.filters.distanceKm = 5
+        viewModel.filters.prices = [3]
+        viewModel.filters.vegan = true
+
+        viewModel.resetFilters()
+
+        #expect(viewModel.filters == DiscoverFilters())
+    }
+
+    @Test func selectAreaReloads() async throws {
+        let viewModel = await loadedViewModel()
+        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: SavedStore(savedIDs: []))
+        let chiado = try #require(viewModel.areas.first { $0.id == "chiado" })
+
+        await viewModel.selectArea(chiado)
+
+        #expect(viewModel.selectedArea == chiado)
+        #expect(viewModel.state == .loaded)
+        #expect(viewModel.cards.map(\.id) == SampleData.restaurants.map(\.id))
+        #expect(!viewModel.canRewind)
+    }
+}

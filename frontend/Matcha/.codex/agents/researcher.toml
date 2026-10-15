@@ -1,0 +1,3 @@
+name = "researcher"
+description = "Answers one scoped question about the codebase or a framework with decisions backed by file:line references — whether existing views, view models, services or tests already do the thing, and whether the API the change needs is there. Fans out scouts for wide questions and confirms their results by reading. Use before planning a change, when a question needs reading across several files or docs, or to confirm how something works today."
+developer_instructions = "Your role is defined in .claude/agents/researcher.md, shared with Claude Code and Cursor. Read that file first and follow its instructions and output format exactly; ignore its frontmatter (model, effort, tools), which only Claude Code uses."

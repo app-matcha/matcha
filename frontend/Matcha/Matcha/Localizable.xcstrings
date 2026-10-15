@@ -1,0 +1,851 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ %@" : {
+      "comment" : "Profile: taste chip; the values are a food category and its share, such as Pizza 32%"
+    },
+    "%@ (%@)" : {
+      "comment" : "Restaurant meta label: rating then review count in brackets, such as 4.7 (312)"
+    },
+    "%@ available" : {
+      "comment" : "Restaurant detail: reserve bar; the value is the next free time tonight"
+    },
+    "%@ away" : {
+      "comment" : "Match screen: distance reason, such as 0.9 km"
+    },
+    "%@ is saved on this phone. Add your email so it’s not lost if you switch phones." : {
+      "comment" : "Account prompt after the first save; the value is the restaurant name"
+    },
+    "%@ sends your confirmation and any changes by email. Your swipes and saves come with you." : {
+      "comment" : "Account prompt before booking; the value is the restaurant name"
+    },
+    "%@ · %@ · %@" : {
+      "comment" : "Booked: booking summary; the values are the day, the time and the party size\nCheck in: booking summary; the values are the day, the time and the party size\nRestaurant detail: cuisine, price level and neighbourhood\nYour booking: booking summary; the values are the day, the time and the party size"
+    },
+    "%@, %@" : {
+      "comment" : "Your booking: date row; the values are the day and the time"
+    },
+    "%@, %@, %@, %lld%% your taste" : {
+      "comment" : "Home card: VoiceOver label; name, food category, distance and taste match"
+    },
+    "%@, locked" : {
+      "comment" : "Lisbon passport: an area stamp not earned yet"
+    },
+    "%@, stamp earned" : {
+      "comment" : "Lisbon passport: an earned area stamp"
+    },
+    "%lld / %lld" : {
+      "comment" : "Lisbon passport: stamps earned out of the total"
+    },
+    "%lld cups this month" : {
+      "comment" : "Home: VoiceOver label for the cups count"
+    },
+    "%lld leaves" : {
+      "comment" : "Points pill: accessibility label for the leaves balance; leaves are the app’s reward points",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld leaf"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld leaves"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld cups filled" : {
+      "comment" : "Rewards: tea cup progress"
+    },
+    "%lld of %lld new places" : {
+      "comment" : "Rewards: monthly goal; the values are places visited and the goal"
+    },
+    "%lld of %lld new places this month" : {
+      "comment" : "Leaves earned: monthly goal progress; the values are places visited and the goal"
+    },
+    "%lld of %lld stars" : {
+      "comment" : "Write a review: star rating value"
+    },
+    "%lld people" : {
+      "comment" : "Book a table: party size\nBooked: party size in the booking summary\nCheck in: party size in the booking summary\nYour booking: party size row",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld person"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld people"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld percent match" : {
+      "comment" : "Taste ring: accessibility label for how well a place fits the user’s taste"
+    },
+    "%lld saved places" : {
+      "comment" : "Saved search: number of matching saved places",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saved place"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld saved places"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld%% your taste" : {
+      "comment" : "Restaurant detail: taste match title"
+    },
+    "%lld%% · %@" : {
+      "comment" : "Saved grid card: taste match percent, then distance, e.g. 93% · 0.6 km"
+    },
+    "+%lld" : {
+      "comment" : "Leaves earned: the leaves just earned, such as +50\nRewards: leaves a task earns\nRewards: monthly goal bonus in leaves"
+    },
+    "+%lld leaves" : {
+      "comment" : "Leaves earned: spoken count"
+    },
+    "+%lld leaves when you check in" : {
+      "comment" : "Booked: note on the leaves a check-in earns"
+    },
+    "+30 leaves when you check in" : {
+      "comment" : "Account prompt before booking: pill with the leaves a check-in earns"
+    },
+    "1 / %lld" : {
+      "comment" : "Home card: photo pager position, current photo of the total"
+    },
+    "1 of 2 done" : {
+      "comment" : "Rewards: progress of the review task"
+    },
+    "12-minute walk from you" : {
+      "comment" : "Why this match: distance reason"
+    },
+    "8-minute walk from you" : {
+      "comment" : "Why this match: distance reason"
+    },
+    "A nudge when a new spot that fits your taste opens nearby. At most once a day." : {
+      "comment" : "Onboarding notifications step: message under the title"
+    },
+    "A strong match" : {
+      "comment" : "Why this match sheet: summary title"
+    },
+    "About" : {
+      "comment" : "Settings: section kicker"
+    },
+    "Account" : {
+      "comment" : "Settings: section kicker"
+    },
+    "Add to calendar" : {
+      "comment" : "Booked: primary button that adds the booking to the calendar"
+    },
+    "Add your email to book" : {
+      "comment" : "Account prompt: title when a guest books"
+    },
+    "Add your email to book tables, earn leaves and fill your passport." : {
+      "comment" : "Profile: guest card message explaining what an account unlocks"
+    },
+    "Add your email to check in" : {
+      "comment" : "Account prompt: title when a guest checks in"
+    },
+    "Add your email to post a review" : {
+      "comment" : "Account prompt: title when a guest writes a review"
+    },
+    "Added to calendar" : {
+      "comment" : "Booked: primary button label once the booking is in the calendar"
+    },
+    "All" : {
+      "comment" : "Saved tab: category chip for every saved place"
+    },
+    "Area: %@" : {
+      "comment" : "Home: area picker button; the value is the area"
+    },
+    "Based only on what you do in Matcha. Never shared with restaurants." : {
+      "comment" : "Why this match sheet: privacy note on how the match is worked out"
+    },
+    "Book %@ · %lld people" : {
+      "comment" : "Book a table: primary button; the first value is the time, the second the party size"
+    },
+    "Book a table" : {
+      "comment" : "Match screen: primary button that books the matched place\nRestaurant detail: reserve bar button that opens the booking sheet"
+    },
+    "Book a table with friends" : {
+      "comment" : "Rewards: earn-leaves task title"
+    },
+    "Brunch & pastries" : {
+      "comment" : "Onboarding craving step: option row for brunch and pastries"
+    },
+    "By continuing you agree to our Terms and Privacy Policy." : {
+      "comment" : "Continue with email: legal note under the Send code button"
+    },
+    "Cancel" : {
+      "comment" : "Account prompt: backs out of an action that needs an account"
+    },
+    "Cancel booking" : {
+      "comment" : "Your booking: destructive text button that cancels the booking"
+    },
+    "Can’t find it? Check spam or promotions. The code works for 10 minutes." : {
+      "comment" : "Enter code: help text under the code boxes"
+    },
+    "Change" : {
+      "comment" : "Enter code: button that goes back to edit the email"
+    },
+    "Change photo" : {
+      "comment" : "Edit profile: button that picks a new profile photo"
+    },
+    "Change time" : {
+      "comment" : "Your booking: primary button that reopens the booking sheet"
+    },
+    "Cheap and cosy, like your saves" : {
+      "comment" : "Discover card: why it fits"
+    },
+    "Check in at a liked spot" : {
+      "comment" : "Rewards: earn-leaves task title"
+    },
+    "Check in to earn leaves and stamp %@ in your passport." : {
+      "comment" : "Check in: message; the value is the restaurant's neighbourhood"
+    },
+    "Check in · +30 leaves" : {
+      "comment" : "Check in: primary button; the leaves a check-in earns"
+    },
+    "Check your email" : {
+      "comment" : "Enter code: title of the screen that asks for the emailed 6-digit code"
+    },
+    "Check-ins earn leaves, so they need an account. Your swipes and saves come with you." : {
+      "comment" : "Account prompt before checking in"
+    },
+    "Choose where you’re eating" : {
+      "comment" : "Home: area picker button hint"
+    },
+    "Clams à Bulhão Pato" : {
+      "comment" : "Dish name on the restaurant detail"
+    },
+    "Clear search" : {
+      "comment" : "Saved tab: button that empties the search field"
+    },
+    "Close" : {
+      "comment" : "Leaves earned: button that closes the reward"
+    },
+    "Code" : {
+      "comment" : "Enter code: accessibility label of the 6-digit code field"
+    },
+    "Continue" : {
+      "comment" : "Onboarding location, craving and notifications steps: primary button that goes to the next step"
+    },
+    "Continue with email" : {
+      "comment" : "Account prompt and Profile guest card: button that opens the email step"
+    },
+    "Cosy" : {
+      "comment" : "Write a review: tag chip"
+    },
+    "Couldn’t add this booking to your calendar. Check Calendar access in Settings." : {
+      "comment" : "Booked: notice when adding the booking to the calendar fails or is denied"
+    },
+    "Couldn’t cancel your booking. Try again." : {
+      "comment" : "Your booking: notice when cancelling the booking fails"
+    },
+    "Couldn’t check the code. Check your connection and try again." : {
+      "comment" : "Enter code: error under the code boxes when the code can't be checked"
+    },
+    "Couldn’t continue with Apple. Try again." : {
+      "comment" : "Account: error under the Continue with Apple button"
+    },
+    "Couldn’t delete your account. Check your connection and try again." : {
+      "comment" : "Delete account dialog: error when deleting fails"
+    },
+    "Couldn’t load places" : {
+      "comment" : "Home error state: title when the deck fails to load\nRestaurant detail: title when the place can't be found"
+    },
+    "Couldn’t send a new code. Try again in a moment." : {
+      "comment" : "Enter code: error under Send a new code when the email can't be sent"
+    },
+    "Couldn’t send the code. Check your email and try again." : {
+      "comment" : "Continue with email: error under the email field when the code can't be sent"
+    },
+    "Create account" : {
+      "comment" : "Settings: a guest's row that opens Continue with email"
+    },
+    "Date-worthy" : {
+      "comment" : "Write a review: tag chip"
+    },
+    "Day" : {
+      "comment" : "Book a table: section label above the day chips"
+    },
+    "Delete account" : {
+      "comment" : "Delete account dialog: destructive button that confirms\nSettings: button that opens the delete account dialog"
+    },
+    "Delete your account?" : {
+      "comment" : "Delete account dialog: title"
+    },
+    "Dietary" : {
+      "comment" : "Filters sheet: section title"
+    },
+    "Dietary preferences" : {
+      "comment" : "Settings: preferences row"
+    },
+    "Distance" : {
+      "comment" : "Filters sheet: section title"
+    },
+    "Done" : {
+      "comment" : "Area picker sheet: closes it\nBooked: secondary button that closes the confirmation\nWhy this match sheet: closes it"
+    },
+    "Done this week" : {
+      "comment" : "Rewards: status of a finished task"
+    },
+    "Earn leaves" : {
+      "comment" : "Rewards: section title above the tasks that earn leaves"
+    },
+    "Eating Lisbon since %@" : {
+      "comment" : "Profile: subtitle under the name; the value is the year the user joined"
+    },
+    "Edit profile" : {
+      "comment" : "Edit profile: screen title\nSettings: account row"
+    },
+    "Email" : {
+      "comment" : "Continue with email: email field label; also the Settings account row"
+    },
+    "Enjoy the %@! We’ll remind you an hour before." : {
+      "comment" : "Booked: message; the value is the food craved, such as pizza"
+    },
+    "Enter the 6-digit code we sent to" : {
+      "comment" : "Enter code: instruction; the email address follows on the next line"
+    },
+    "Fill %lld more cups for" : {
+      "comment" : "Rewards: monthly goal hint, followed by a leaf and the bonus, such as +200",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fill %lld more cup for"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Fill %lld more cups for"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Filters" : {
+      "comment" : "Filters sheet: title"
+    },
+    "First name" : {
+      "comment" : "Name step: label and accessibility label of the first-name field"
+    },
+    "Friendly" : {
+      "comment" : "Write a review: tag chip"
+    },
+    "Fully booked tonight. Try tomorrow or join the waitlist." : {
+      "comment" : "Book a table: notice when no time is free on the chosen day"
+    },
+    "Get started" : {
+      "comment" : "Welcome: primary button that starts onboarding"
+    },
+    "Gluten-free" : {
+      "comment" : "Filters sheet: dietary toggle"
+    },
+    "Good value" : {
+      "comment" : "Write a review: tag chip"
+    },
+    "Great food" : {
+      "comment" : "Write a review: tag chip"
+    },
+    "Grilled sardines" : {
+      "comment" : "Dish name on the restaurant detail"
+    },
+    "Guest · on this phone only" : {
+      "comment" : "Profile: subtitle under a guest's name"
+    },
+    "Help" : {
+      "comment" : "Settings: about row"
+    },
+    "Home" : {
+      "comment" : "Tab bar: Home tab, the swipe deck"
+    },
+    "Home area" : {
+      "comment" : "Edit profile: home area picker label"
+    },
+    "How was %@?" : {
+      "comment" : "Write a review: title; the value is the restaurant name"
+    },
+    "I already have an account" : {
+      "comment" : "Welcome: secondary button that opens Continue with email"
+    },
+    "It’s a Matcha!" : {
+      "comment" : "Match screen: title after liking a strongly matching place"
+    },
+    "Joana" : {
+      "comment" : "Name step: example first name shown as the field placeholder"
+    },
+    "Just a first name. No account or password needed to start swiping." : {
+      "comment" : "Name step: subtitle under the title"
+    },
+    "Keep my account" : {
+      "comment" : "Delete account dialog: button that closes the dialog"
+    },
+    "Keep swiping" : {
+      "comment" : "Match screen: secondary button that returns to the deck"
+    },
+    "Keep your saves" : {
+      "comment" : "Account prompt: title after a guest's first save"
+    },
+    "Late night" : {
+      "comment" : "Filters sheet: late-night chip"
+    },
+    "leaves" : {
+      "comment" : "Leaves earned: unit under the big count\nProfile: stat label under the leaves balance"
+    },
+    "Light & green" : {
+      "comment" : "Onboarding craving step: option row for light, vegetarian food"
+    },
+    "Like" : {
+      "comment" : "Home card: VoiceOver action"
+    },
+    "LIKE" : {
+      "comment" : "Home card: stamp, dragging right"
+    },
+    "liked" : {
+      "comment" : "Profile: stat label under the number of places liked"
+    },
+    "Lisbon passport" : {
+      "comment" : "Rewards and Profile: section title"
+    },
+    "Lisbon’s best local spots, one card at a time. Right to like, left to skip, up to save." : {
+      "comment" : "Welcome: message under the title explaining the swipe gestures"
+    },
+    "Loading" : {
+      "comment" : "Launch screen: accessibility label for the animated three-dot loader"
+    },
+    "Make Matcha yours" : {
+      "comment" : "Profile: title of the guest card that asks for an email"
+    },
+    "Margherita" : {
+      "comment" : "Dish name on the restaurant detail"
+    },
+    "Miso ramen" : {
+      "comment" : "Dish name on the restaurant detail"
+    },
+    "Name" : {
+      "comment" : "Edit profile: name field label"
+    },
+    "Never miss a perfect match" : {
+      "comment" : "Onboarding notifications step: title"
+    },
+    "Nice!" : {
+      "comment" : "Leaves earned: primary button that closes it and returns to Rewards"
+    },
+    "Not for me? Show fewer like this" : {
+      "comment" : "Why this match sheet: button that asks for fewer places like this one"
+    },
+    "Not now" : {
+      "comment" : "Check in: secondary button that goes back without checking in"
+    },
+    "Not started" : {
+      "comment" : "Rewards: status of a task with no progress"
+    },
+    "Nothing saved yet" : {
+      "comment" : "Saved tab empty state: title"
+    },
+    "Notifications" : {
+      "comment" : "Settings: preferences toggle"
+    },
+    "Open" : {
+      "comment" : "Home card: VoiceOver action that shows details"
+    },
+    "Open late, like your saves" : {
+      "comment" : "Discover card: why it fits"
+    },
+    "Open Mail" : {
+      "comment" : "Enter code: button that opens the Mail app"
+    },
+    "Open now" : {
+      "comment" : "Filters sheet: chip for places open now"
+    },
+    "Open till %@" : {
+      "comment" : "Match screen: closing time reason"
+    },
+    "Open till 23:00 tonight" : {
+      "comment" : "Why this match: reason about hours"
+    },
+    "or" : {
+      "comment" : "Continue with email: divider between the email field and Continue with Apple"
+    },
+    "People" : {
+      "comment" : "Book a table: party size stepper\nBook a table: section label above the party size stepper"
+    },
+    "Photo" : {
+      "comment" : "Write a review: button that adds a photo"
+    },
+    "Pick a few favourites and we’ll tune your feed." : {
+      "comment" : "Onboarding craving step: message under the title"
+    },
+    "Pick another area" : {
+      "comment" : "Home empty state: button that opens the area picker"
+    },
+    "Pick another time" : {
+      "comment" : "Book a table: primary button when no time is free"
+    },
+    "Pick up on any phone, anytime" : {
+      "comment" : "Account prompt after the first save: third benefit of an account"
+    },
+    "pizza" : {
+      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
+    },
+    "Pizza" : {
+      "comment" : "Food category name on filter and taste chips"
+    },
+    "Pizza & Italian" : {
+      "comment" : "Onboarding craving step: option row for pizza and Italian food"
+    },
+    "Pizza · Italian" : {
+      "comment" : "Restaurant cuisine line: food type · cuisine"
+    },
+    "Popular dishes" : {
+      "comment" : "Restaurant detail: section title"
+    },
+    "Post review · +50 leaves" : {
+      "comment" : "Write a review: primary button; the leaves a review earns"
+    },
+    "Preferences" : {
+      "comment" : "Settings: section kicker"
+    },
+    "Price" : {
+      "comment" : "Filters sheet: section title"
+    },
+    "Privacy" : {
+      "comment" : "Settings: about row"
+    },
+    "Profile" : {
+      "comment" : "Tab bar: Profile tab"
+    },
+    "Quick" : {
+      "comment" : "Write a review: tag chip, for fast service"
+    },
+    "ramen" : {
+      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
+    },
+    "Ramen" : {
+      "comment" : "Food category name on filter and taste chips"
+    },
+    "Ramen bianco" : {
+      "comment" : "Dish name on the restaurant detail"
+    },
+    "Ramen · Japanese" : {
+      "comment" : "Restaurant cuisine line: food type · cuisine"
+    },
+    "Rather not? [Pick an area instead](matcha://pick-area)" : {
+      "comment" : "Onboarding location step: footnote under Continue; keep the Markdown link, its text is a tappable link that skips location sharing"
+    },
+    "Rating" : {
+      "comment" : "Write a review: accessibility label of the star rating"
+    },
+    "Really good" : {
+      "comment" : "Write a review: label for a 4-star rating"
+    },
+    "Resend code in %@" : {
+      "comment" : "Enter code: countdown before a new code can be sent; the value is a timer like 0:24"
+    },
+    "Reset" : {
+      "comment" : "Filters sheet: resets every filter"
+    },
+    "Review" : {
+      "comment" : "Write a review: screen title"
+    },
+    "Review a place you liked" : {
+      "comment" : "Rewards: earn-leaves task title"
+    },
+    "reviews" : {
+      "comment" : "Profile: stat label under the number of reviews written"
+    },
+    "Reviews are public, so they need a name behind them. Your swipes and saves come with you." : {
+      "comment" : "Account prompt before writing a review"
+    },
+    "Rewards" : {
+      "comment" : "Rewards tab: screen title"
+    },
+    "Rewind" : {
+      "comment" : "Home: swipe action button that brings back the last card"
+    },
+    "Same price range as your saves" : {
+      "comment" : "Why this match: reason about price"
+    },
+    "Sardine pizza" : {
+      "comment" : "Dish name on the restaurant detail"
+    },
+    "sardines" : {
+      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
+    },
+    "Save" : {
+      "comment" : "Home card: VoiceOver action"
+    },
+    "SAVE" : {
+      "comment" : "Home card: stamp while dragging up"
+    },
+    "Save changes" : {
+      "comment" : "Edit profile: primary button that saves the profile"
+    },
+    "saved" : {
+      "comment" : "Profile: stat label under the number of places saved"
+    },
+    "Saved" : {
+      "comment" : "Saved tab: screen title"
+    },
+    "Saved changes" : {
+      "comment" : "Settings: toast after saving the edited profile"
+    },
+    "Saved for later" : {
+      "comment" : "Home: toast after saving a place from the deck"
+    },
+    "seafood" : {
+      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
+    },
+    "Seafood" : {
+      "comment" : "Food category name on filter and taste chips"
+    },
+    "Seafood by the river" : {
+      "comment" : "Onboarding craving step: option row for seafood"
+    },
+    "Seafood · Portuguese" : {
+      "comment" : "Restaurant cuisine line: food type · cuisine"
+    },
+    "Search saved places" : {
+      "comment" : "Saved tab: search field prompt"
+    },
+    "Send a new code" : {
+      "comment" : "Enter code: button that emails a fresh code"
+    },
+    "Send code" : {
+      "comment" : "Continue with email: primary button that emails the 6-digit code"
+    },
+    "Settings" : {
+      "comment" : "Profile: button that opens Settings\nSettings: screen title"
+    },
+    "Share your location and we’ll find the best bites within walking distance." : {
+      "comment" : "Onboarding location step: message under the title"
+    },
+    "Show %lld places" : {
+      "comment" : "Filters sheet: button that applies the filters"
+    },
+    "Shows why this place matches you" : {
+      "comment" : "Match screen: VoiceOver hint on the reasons"
+    },
+    "Shoyu ramen" : {
+      "comment" : "Dish name on the restaurant detail"
+    },
+    "Sign out" : {
+      "comment" : "Settings: button that signs out"
+    },
+    "Skip" : {
+      "comment" : "Home card: VoiceOver action"
+    },
+    "SKIP" : {
+      "comment" : "Home card: stamp while dragging left"
+    },
+    "Something cosy: ramen, stews" : {
+      "comment" : "Onboarding craving step: option row for cosy food"
+    },
+    "Something went wrong on our side. Your saved places are still here." : {
+      "comment" : "Home error state: message"
+    },
+    "Start swiping" : {
+      "comment" : "Saved tab empty state: button that switches to the Home tab"
+    },
+    "Stays on this phone until you make an account." : {
+      "comment" : "Name step: privacy note under the first-name field"
+    },
+    "Step %lld of 4" : {
+      "comment" : "Onboarding step indicator: accessibility label, such as Step 2 of 4"
+    },
+    "Swipe to decide where to eat" : {
+      "comment" : "Welcome: title"
+    },
+    "Swipe up or tap the bookmark on any place to keep it here for later." : {
+      "comment" : "Saved tab empty state: explains how to save a place"
+    },
+    "Swipe. Eat. Repeat." : {
+      "comment" : "Launch screen: tagline under the Matcha wordmark"
+    },
+    "Table booked!" : {
+      "comment" : "Booked: title after a table is booked"
+    },
+    "Thanks for the review! Your taste ring just got sharper." : {
+      "comment" : "Leaves earned: thank-you message after posting a review"
+    },
+    "That code doesn’t match. Check it or get a new one." : {
+      "comment" : "Enter code: error under the code boxes when the code is wrong or expired"
+    },
+    "That’s all of %@ for now. Widen your range or try another area." : {
+      "comment" : "Home empty state: message; the value is the area name"
+    },
+    "The margherita was perfect. Tiny place, book ahead." : {
+      "comment" : "Write a review: example text shown in the empty review field"
+    },
+    "Time" : {
+      "comment" : "Book a table: section label above the time chips"
+    },
+    "Today" : {
+      "comment" : "Book a table: day chip and booking summary for today"
+    },
+    "Tomorrow" : {
+      "comment" : "Book a table: day chip and booking summary for tomorrow"
+    },
+    "Tonight" : {
+      "comment" : "Restaurant detail: reserve bar kicker above the next free time"
+    },
+    "Tonight · %@" : {
+      "comment" : "Account prompt before booking: when the table is; the value is a time"
+    },
+    "Tonkotsu ramen" : {
+      "comment" : "Dish name on the restaurant detail"
+    },
+    "Top rated" : {
+      "comment" : "Home card: badge on a top-rated place"
+    },
+    "Try again" : {
+      "comment" : "Home error state: button that reloads the deck"
+    },
+    "Undo" : {
+      "comment" : "Home: toast button that undoes the save"
+    },
+    "Use my location" : {
+      "comment" : "Area picker sheet: row that picks the area nearest the user\nSettings: preferences toggle"
+    },
+    "Username" : {
+      "comment" : "Edit profile: username field label"
+    },
+    "Vegan" : {
+      "comment" : "Filters sheet: dietary toggle"
+    },
+    "Vegetarian" : {
+      "comment" : "Filters sheet: dietary toggle"
+    },
+    "Vegetarian options, like your filters" : {
+      "comment" : "Why this match: reason about dietary filters"
+    },
+    "We’ll send you a 6-digit code. New or returning, it’s the same step. No password to remember." : {
+      "comment" : "Continue with email: subtitle under the title"
+    },
+    "What are you craving?" : {
+      "comment" : "Onboarding craving step: title"
+    },
+    "What should we call you?" : {
+      "comment" : "Name step: title"
+    },
+    "What stood out?" : {
+      "comment" : "Write a review: heading above the tag chips"
+    },
+    "What’s your email?" : {
+      "comment" : "Continue with email: title"
+    },
+    "When" : {
+      "comment" : "Filters sheet: section title"
+    },
+    "Where are you eating?" : {
+      "comment" : "Area picker sheet: title"
+    },
+    "Where are you hungry?" : {
+      "comment" : "Onboarding location step: title"
+    },
+    "Why this match?" : {
+      "comment" : "Why this match sheet: title"
+    },
+    "Widen to 2 km" : {
+      "comment" : "Home empty state: button that widens the distance filter"
+    },
+    "You liked 3 pizza spots and often save places in Graça." : {
+      "comment" : "Restaurant detail: taste match summary"
+    },
+    "You liked 4 pizza spots this month" : {
+      "comment" : "Discover card: why it fits\nWhy this match: reason"
+    },
+    "You liked 4 ramen spots" : {
+      "comment" : "Discover card: why it fits"
+    },
+    "You liked 4 ramen spots and often pick cheaper places." : {
+      "comment" : "Restaurant detail: taste match summary"
+    },
+    "You liked 4 ramen spots and often save places in Alfama." : {
+      "comment" : "Restaurant detail: taste match summary"
+    },
+    "You liked 4 ramen spots this month" : {
+      "comment" : "Why this match: reason"
+    },
+    "You often save late-night places in Chiado." : {
+      "comment" : "Restaurant detail: taste match summary"
+    },
+    "You saved 3 seafood spots" : {
+      "comment" : "Discover card: why it fits"
+    },
+    "You saved 3 seafood spots and often eat near the river." : {
+      "comment" : "Restaurant detail: taste match summary"
+    },
+    "you@example.com" : {
+      "comment" : "Continue with email: email field placeholder, a sample email address"
+    },
+    "Your booking" : {
+      "comment" : "Your booking: screen title"
+    },
+    "Your saves and likes come with you" : {
+      "comment" : "Account prompt after the first save: first benefit of an account"
+    },
+    "Your saves, reviews, %@ leaves and passport stamps will be gone for good. Upcoming bookings are cancelled." : {
+      "comment" : "Delete account dialog: what is lost; the value is the leaves balance"
+    },
+    "your taste" : {
+      "comment" : "Taste ring (large): caption under the percentage"
+    },
+    "Your taste" : {
+      "comment" : "Profile: section title above the taste chips"
+    },
+    "Your taste profile keeps learning" : {
+      "comment" : "Account prompt after the first save: second benefit of an account"
+    },
+    "You’re at %@" : {
+      "comment" : "Check in: title; the value is a restaurant name"
+    },
+    "You’re offline, showing saved places" : {
+      "comment" : "Home: banner shown over the deck when offline"
+    },
+    "You’ve seen every spot nearby!" : {
+      "comment" : "Home empty state: title when the deck ran out"
+    }
+  },
+  "version" : "1.0"
+}

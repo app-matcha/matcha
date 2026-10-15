@@ -1,0 +1,36 @@
+{
+  "skill_name": "implement",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/implement add a 'Share' button to FeaturedRestaurantCard that shares the restaurant name",
+      "expected_output": "Sized small: one builder, then QA and the critic; string localized.",
+      "files": [],
+      "expectations": [
+        "Takes the small path (at most 3 files, no new service)",
+        "The button has text and an image",
+        "The new string is in Localizable.xcstrings with a comment"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/implement a restaurant details screen",
+      "expected_output": "Stops at Ready: no design frame, states or API given.",
+      "files": [],
+      "expectations": [
+        "Returns not-ready with drafted gaps",
+        "Does not invent UI or an API shape"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/implement filter saved eats by cuisine — the endpoint doesn't take a cuisine param yet",
+      "expected_output": "Raises a backend gap instead of filtering client-side.",
+      "files": [],
+      "expectations": [
+        "Names the backend gap",
+        "Plans no client-side filtering"
+      ]
+    }
+  ]
+}

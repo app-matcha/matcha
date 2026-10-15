@@ -1,0 +1,120 @@
+included:
+  - Matcha
+  - MatchaTests
+
+opt_in_rules:
+  - force_unwrapping
+
+# The AGENTS.md Swift and SwiftUI rules that a pattern can check. A real exception
+# carries `// swiftlint:disable:next <rule>` with the reason.
+custom_rules:
+  foreground_color:
+    regex: '\.foregroundColor\('
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use foregroundStyle() instead of foregroundColor()."
+    severity: error
+  corner_radius_modifier:
+    regex: '\.cornerRadius\('
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use clipShape(.rect(cornerRadius:)) instead of cornerRadius()."
+    severity: error
+  observable_object:
+    regex: '\bObservableObject\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use an @Observable @MainActor class instead of ObservableObject."
+    severity: error
+  grand_central_dispatch:
+    regex: '\bDispatchQueue\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use Swift concurrency instead of Grand Central Dispatch."
+    severity: error
+  on_tap_gesture:
+    regex: '\.onTapGesture\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use Button unless you need the tap location or count."
+    severity: error
+  navigation_view:
+    regex: '\bNavigationView\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use NavigationStack instead of NavigationView."
+    severity: error
+  navigation_link_destination:
+    regex: 'NavigationLink\(\s*destination:'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use NavigationLink(value:) with navigationDestination(for:)."
+    severity: error
+  tab_item:
+    regex: '\.tabItem\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use the Tab API instead of tabItem()."
+    severity: error
+  on_change_single_parameter:
+    regex: '\.onChange\(of:[^)]*\)\s*\{\s*[\w_]+\s+in\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use the onChange() variant with two parameters or none."
+    severity: error
+  task_sleep_nanoseconds:
+    regex: 'Task\.sleep\(\s*nanoseconds:'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use Task.sleep(for:) instead of Task.sleep(nanoseconds:)."
+    severity: error
+  uiscreen_main:
+    regex: '\bUIScreen\.main\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Don't read UIScreen.main; size from the layout (containerRelativeFrame, visualEffect)."
+    severity: error
+  string_format:
+    regex: '\bString\(\s*format:'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use FormatStyle, e.g. Text(value, format: .number.precision(.fractionLength(2)))."
+    severity: error
+  replacing_occurrences:
+    regex: '\.replacingOccurrences\(\s*of:'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use replacing(_:with:) instead of replacingOccurrences(of:with:)."
+    severity: error
+  font_weight_bold:
+    regex: '\.fontWeight\(\s*\.bold\s*\)'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use bold() instead of fontWeight(.bold)."
+    severity: error
+  fixed_font_size:
+    regex: '\.system\(\s*size:'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use a Dynamic Type text style instead of a fixed font size."
+    severity: error
+  shows_indicators:
+    regex: 'showsIndicators:\s*false'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use .scrollIndicators(.hidden) instead of showsIndicators: false."
+    severity: error
+  enumerated_array:
+    regex: 'ForEach\(\s*Array\([^)]*\.enumerated\(\)\s*\)'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use ForEach(x.enumerated(), id: \\.element.id) without converting to an Array."
+    severity: error
+  any_view:
+    regex: '\bAnyView\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Avoid AnyView unless it is absolutely required."
+    severity: warning
+  geometry_reader:
+    regex: '\bGeometryReader\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Prefer containerRelativeFrame() or visualEffect() over GeometryReader where they work."
+    severity: warning
+  uikit_color:
+    regex: '\bUIColor\b|Color\(\s*uiColor:'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use SwiftUI or asset catalog colours, not UIKit colours."
+    severity: error
+  ui_graphics_image_renderer:
+    regex: '\bUIGraphicsImageRenderer\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use ImageRenderer instead of UIGraphicsImageRenderer."
+    severity: error
+  attribute_unique:
+    regex: '@Attribute\(\s*\.unique'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "SwiftData syncs through CloudKit, which doesn't support @Attribute(.unique)."
+    severity: error

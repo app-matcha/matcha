@@ -84,3 +84,4 @@ design/
 # Xcode per-user state
 xcuserdata/
 *.xcuserstate
+buildServer.json

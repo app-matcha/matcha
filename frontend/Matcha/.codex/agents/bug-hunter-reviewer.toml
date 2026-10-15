@@ -1,0 +1,3 @@
+name = "bug-hunter-reviewer"
+description = "Scans a diff for real, user-visible bugs — wrong logic, broken conditionals, optional and force-unwrap hazards, wrong view state ownership, actor-isolation and task races, retain cycles, and off-by-one errors. Use for a correctness pass on changed code, independent of style or conventions."
+developer_instructions = "Your role is defined in .claude/agents/bug-hunter-reviewer.md, shared with Claude Code and Cursor. Read that file first and follow its instructions and output format exactly; ignore its frontmatter (model, effort, tools), which only Claude Code uses."

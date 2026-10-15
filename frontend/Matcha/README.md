@@ -1,0 +1,78 @@
+# Matcha for iOS
+
+The native SwiftUI version of Matcha, the swipe-to-decide restaurant app. It runs
+on iOS 26.2 and later, built with Swift 6 and SwiftUI, and signs people in with
+Supabase Auth.
+
+## Prerequisites
+
+- **Xcode 26** with an iOS 26 simulator
+- **SwiftLint**: `brew install swiftlint`. It runs as a build phase, and every
+  commit needs `--strict` to pass.
+- **AXe** (optional, for simulator automation): `brew install cameroncooke/axe/axe`
+- **[Pen](https://pen.dev)** in `/Applications` (optional), to open the designs and
+  give agents the `pencil` MCP server
+
+## Running
+
+Open `Matcha.xcodeproj` and run the `Matcha` scheme, or from this folder:
+
+```bash
+xcodebuild -project Matcha.xcodeproj -scheme Matcha \
+  -destination 'platform=iOS Simulator,name=iPhone 17' build -quiet
+```
+
+## Checks
+
+```bash
+# unit tests (Swift Testing)
+xcodebuild -project Matcha.xcodeproj -scheme Matcha \
+  -destination 'platform=iOS Simulator,name=iPhone 17' test -quiet
+
+swiftlint lint --strict --quiet
+```
+
+CI doesn't build the iOS app yet, so run both before opening a pull request.
+
+## Project layout
+
+| Path                        | What it is                                       |
+| --------------------------- | ------------------------------------------------ |
+| `Matcha/App/`               | Entry point and tabs                             |
+| `Matcha/<Feature>/`         | One folder per feature: `Account`, `Home`, `Onboarding`, `Profile`, `Restaurant`, `Rewards`, `Saved` |
+| `Matcha/Shared/`            | Views, models and services used by more than one feature |
+| `Matcha/Localizable.xcstrings` | Every user-facing string, with translator comments |
+| `MatchaTests/`              | Unit tests for view models and services          |
+| `Match Prototype.pen`       | Designs, opened with [Pencil](https://pen.dev)   |
+
+`Matcha/` and `MatchaTests/` are synced folders: Xcode picks up a new file
+without a `project.pbxproj` change.
+
+## Conventions
+
+The code rules live in [`AGENTS.md`](AGENTS.md): one type per file, logic in
+`@Observable` view models, Dynamic Type, localized copy and the rest.
+[`.swiftlint.yml`](.swiftlint.yml) enforces the ones a pattern can catch, such
+as `foregroundStyle` over `foregroundColor` or no `DispatchQueue`.
+
+## Working with coding agents
+
+[`AGENTS.md`](AGENTS.md) is the single instruction file. Claude Code reads it
+through the `CLAUDE.md` symlink, and Codex and Cursor read it directly.
+
+| Path                  | What it is                                                     |
+| --------------------- | -------------------------------------------------------------- |
+| `.agents/skills/`     | Skills, shared by every agent (`.claude/skills` links here)    |
+| `.claude/agents/`     | Subagent roles: architect, builder, reviewers, skeptic, qa, …  |
+| `.claude/workflows/`  | The multi-agent runs behind `/implement`, `/fix`, `/refactor` and `/review` |
+| `.claude/hooks/`      | A guard that blocks reading `.env` files and skipping git hooks |
+| `.codex/`             | Codex agents (pointing at `.claude/agents/`), hooks and MCP config |
+| `.mcp.json`           | MCP servers: XcodeBuildMCP (pinned) for the simulator, `pencil` for the designs |
+
+Start a workflow with its slash command: `/implement`, `/fix`, `/refactor` or
+`/review`. They don't trigger on their own, because each one runs several
+agents. The rule skills (`code-comments`, `localization`, `pr-description`,
+`axe`, `supabase`) load when a task needs them.
+
+Each project skill has test prompts in `evals/`. When you change a skill, run
+them with the `skill-creator` skill.

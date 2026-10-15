@@ -1,0 +1,197 @@
+//
+//  HomeView.swift
+//  Matcha
+//
+
+import SwiftUI
+
+struct HomeView: View {
+    @Environment(SavedStore.self) private var savedStore
+    @Environment(AccountStore.self) private var account
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var viewModel = DiscoverViewModel()
+    @State private var path: [RestaurantRoute] = []
+    @State private var accountGate: AccountGate?
+    @ScaledMetric(relativeTo: .largeTitle) private var illustrationHeight = 180.0
+
+    private var isOnPhoto: Bool {
+        viewModel.state == .loading || viewModel.state == .loaded
+    }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            Group {
+                switch viewModel.state {
+                case .loading:
+                    SwipeDeck(cards: Array(SampleData.restaurants.prefix(1)), onSwipe: { _, _ in }, onOpen: { _ in })
+                        .safeAreaInset(edge: .bottom) {
+                            SwipeActionBar(canRewind: true, onRewind: {}, onSwipe: { _ in })
+                        }
+                        .redacted(reason: .placeholder)
+                        .disabled(true)
+                case .loaded:
+                    SwipeDeck(cards: viewModel.cards) { action, restaurantID in
+                        viewModel.swipe(action, restaurantID: restaurantID, savedStore: savedStore)
+                    } onOpen: { restaurant in
+                        path.append(RestaurantRoute(restaurantID: restaurant.id))
+                    }
+                    .overlay(alignment: .top) {
+                        if viewModel.isOffline {
+                            OfflineBanner()
+                                .padding(.horizontal, 24)
+                        }
+                    }
+                    .safeAreaInset(edge: .bottom) {
+                        VStack(spacing: 12) {
+                            if viewModel.undoRestaurant != nil {
+                                ToastView(
+                                    message: LocalizedStringResource(
+                                        "Saved for later",
+                                        comment: "Home: toast after saving a place from the deck"
+                                    ),
+                                    actionTitle: LocalizedStringResource(
+                                        "Undo",
+                                        comment: "Home: toast button that undoes the save"
+                                    )
+                                ) {
+                                    withAnimation { viewModel.undoSave(savedStore: savedStore) }
+                                }
+                                .padding(.horizontal, 24)
+                                .transition(.opacity)
+                            }
+                            SwipeActionBar(canRewind: viewModel.canRewind) {
+                                withAnimation { viewModel.rewind(savedStore: savedStore) }
+                            } onSwipe: { action in
+                                guard let restaurantID = viewModel.cards.first?.id else { return }
+                                withAnimation {
+                                    viewModel.swipe(action, restaurantID: restaurantID, savedStore: savedStore)
+                                }
+                            }
+                        }
+                    }
+                    .task(id: viewModel.undoRestaurant?.id) {
+                        guard viewModel.undoRestaurant != nil,
+                              (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+                        withAnimation { viewModel.dismissUndo() }
+                    }
+                case .empty:
+                    ContentUnavailableView {
+                        Image(.spotEmpty)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxHeight: illustrationHeight)
+                            .accessibilityHidden(true)
+                        Text("You’ve seen every spot nearby!", comment: "Home empty state: title when the deck ran out")
+                            .font(.matchaHeadline)
+                            .foregroundStyle(.v2Text)
+                    } description: {
+                        let area = viewModel.selectedArea.name
+                        Text(
+                            "That’s all of \(area) for now. Widen your range or try another area.",
+                            comment: "Home empty state: message; the value is the area name"
+                        )
+                        .font(.matchaBody)
+                        .foregroundStyle(.v2Text2)
+                    } actions: {
+                        VStack {
+                            Button(action: viewModel.widenRange) {
+                                Text(
+                                    "Widen to 2 km",
+                                    comment: "Home empty state: button that widens the distance filter"
+                                )
+                            }
+                            .buttonStyle(.matchaPrimary)
+                            Button(action: viewModel.pickAnotherArea) {
+                                Text(
+                                    "Pick another area",
+                                    comment: "Home empty state: button that opens the area picker"
+                                )
+                            }
+                            .buttonStyle(.matchaSecondary)
+                        }
+                        .containerRelativeFrame(.horizontal) { width, _ in width - 48 }
+                    }
+                    .background(.v2Bg)
+                case .failed:
+                    ContentUnavailableView {
+                        Image(.spotError)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxHeight: illustrationHeight)
+                            .accessibilityHidden(true)
+                        Text("Couldn’t load places", comment: "Home error state: title when the deck fails to load")
+                            .font(.matchaHeadline)
+                            .foregroundStyle(.v2Text)
+                    } description: {
+                        Text(
+                            "Something went wrong on our side. Your saved places are still here.",
+                            comment: "Home error state: message"
+                        )
+                        .font(.matchaBody)
+                        .foregroundStyle(.v2Text2)
+                    } actions: {
+                        Button {
+                            Task { await viewModel.retry() }
+                        } label: {
+                            Text("Try again", comment: "Home error state: button that reloads the deck")
+                        }
+                        .buttonStyle(.matchaPrimary)
+                        .containerRelativeFrame(.horizontal) { width, _ in width - 48 }
+                    }
+                    .background(.v2Bg)
+                }
+            }
+            .toolbar {
+                DiscoverToolbar(
+                    areaName: viewModel.selectedArea.name,
+                    cups: viewModel.balance.cupsThisMonth,
+                    leaves: viewModel.balance.leaves,
+                    onPhoto: isOnPhoto,
+                    onPickArea: viewModel.pickAnotherArea
+                )
+            }
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            // NOTE: nil kept the loading scheme, leaving the status bar white on the empty and error states.
+            .toolbarColorScheme(isOnPhoto ? .dark : colorScheme, for: .navigationBar)
+            .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
+            .sheet(isPresented: $viewModel.isFiltersPresented) {
+                FiltersSheet(viewModel: viewModel)
+            }
+            .sheet(isPresented: $viewModel.isAreaPickerPresented) {
+                AreaPickerSheet(viewModel: viewModel)
+            }
+            .sheet(item: $accountGate) { gate in
+                AccountPromptSheet(gate: gate) { accountGate = nil }
+            }
+            .onChange(of: viewModel.undoRestaurant?.id) { _, savedID in
+                guard let saved = viewModel.undoRestaurant, savedID != nil, account.claimSavePrompt() else { return }
+                accountGate = .keepSaves(restaurantName: saved.name)
+            }
+            .fullScreenCover(item: $viewModel.match) { restaurant in
+                MatchView(viewModel: viewModel, restaurant: restaurant) {
+                    viewModel.match = nil
+                    path.append(RestaurantRoute(restaurantID: restaurant.id, startsBooking: true))
+                }
+            }
+        }
+        .task {
+            // NOTE: the task reruns each time Home reappears; only a deck that never finished loading reloads.
+            if viewModel.state == .loading {
+                await viewModel.load()
+            }
+        }
+    }
+}
+
+#Preview("Light") {
+    HomeView()
+        .environment(SavedStore())
+        .environment(AccountStore())
+}
+
+#Preview("Dark") {
+    HomeView()
+        .environment(SavedStore())
+        .environment(AccountStore())
+        .preferredColorScheme(.dark)
+}

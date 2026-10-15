@@ -1,0 +1,3 @@
+name = "architect"
+description = "Checks a request is ready, then turns it and its research into a plan of slices on disjoint named files, with the contract between slices, done criteria, backend gaps, which slices are hard, and the reviewers that apply. Also advises when a builder is stuck, returning a concrete fix plan from the slice, the error and the attempts. Use before any code is written for a change touching more than one file or builder, and when a slice fails the same way twice."
+developer_instructions = "Your role is defined in .claude/agents/architect.md, shared with Claude Code and Cursor. Read that file first and follow its instructions and output format exactly; ignore its frontmatter (model, effort, tools), which only Claude Code uses."

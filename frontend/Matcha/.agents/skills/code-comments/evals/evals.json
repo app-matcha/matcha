@@ -1,0 +1,39 @@
+{
+  "skill_name": "code-comments",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "clean up the comments in Matcha/Onboarding/OnboardingViewModel.swift before I commit, there's a bunch of stuff I left while debugging the step logic",
+      "expected_output": "Narration and dev-time comments removed; any surviving note rewritten as a timeless // NOTE:.",
+      "files": [],
+      "expectations": [
+        "No comment narrates what the next line does",
+        "No // TODO: is added",
+        "A kept investigation note uses // NOTE: or // FIXME: with a swiftlint:disable:next todo",
+        "Xcode file headers are untouched"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "add doc comments to everything in Matcha/Shared/Pill.swift",
+      "expected_output": "Pushes back: doc comments only where they say something the signature can't; adds few or none.",
+      "files": [],
+      "expectations": [
+        "Does not add a /// to every member",
+        "Any /// added states a unit, range, side effect, error or isolation contract",
+        "Explains the rule briefly instead of adding coverage comments"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "should I write TODO or FIXME for a known bug where a closed restaurant still shows in the deck until refresh?",
+      "expected_output": "Recommends fixing it, or a // FIXME: with swiftlint:disable:next todo and context; never TODO.",
+      "files": [],
+      "expectations": [
+        "Rejects // TODO:",
+        "Mentions the SwiftLint todo rule",
+        "Shows a one-line FIXME with context a stranger understands"
+      ]
+    }
+  ]
+}

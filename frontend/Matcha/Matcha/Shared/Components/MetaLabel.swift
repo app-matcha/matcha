@@ -1,0 +1,116 @@
+//
+//  MetaLabel.swift
+//  Matcha
+//
+
+import SwiftUI
+
+struct MetaLabel: View {
+    enum Kind {
+        case rating(Double, reviews: Int?)
+        case distance(Measurement<UnitLength>)
+        case openNow
+        case openUntil(DateComponents)
+    }
+
+    let kind: Kind
+
+    @Environment(\.isOnPhoto) private var isOnPhoto
+
+    init(_ kind: Kind) {
+        self.kind = kind
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            KindIcon(kind: kind)
+                .accessibilityHidden(true)
+            KindText(kind: kind)
+                .foregroundStyle(isOnPhoto ? Color.v2On : Color.v2Text)
+        }
+        .font(.matchaLabel)
+        .accessibilityElement(children: .combine)
+    }
+
+    private struct KindIcon: View {
+        let kind: Kind
+
+        var body: some View {
+            switch kind {
+            case .rating:
+                Image(systemName: "star.fill").foregroundStyle(.v2Butter)
+            case .distance:
+                Image(systemName: "mappin").foregroundStyle(.v2Sky)
+            case .openNow, .openUntil:
+                Circle().fill(.v2Matcha).frame(width: 8, height: 8)
+            }
+        }
+    }
+
+    private struct KindText: View {
+        let kind: Kind
+
+        var body: some View {
+            switch kind {
+            case .rating(let value, let reviews):
+                if let reviews {
+                    Text("\(value, format: .number.precision(.fractionLength(1))) (\(reviews, format: .number))")
+                } else {
+                    Text(value, format: .number.precision(.fractionLength(1)))
+                }
+            case .distance(let distance):
+                Text(distance, format: .measurement(width: .abbreviated, usage: .asProvided))
+            case .openNow:
+                Text("Open now")
+            case .openUntil(let closing):
+                let time = Calendar.current.date(
+                    bySettingHour: closing.hour ?? 0,
+                    minute: closing.minute ?? 0,
+                    second: 0,
+                    of: .now
+                ) ?? .now
+                Text("Open till \(time, format: .dateTime.hour().minute())")
+            }
+        }
+    }
+}
+
+#Preview("Light") {
+    VStack(alignment: .leading) {
+        MetaLabel(.rating(4.7, reviews: 312))
+        MetaLabel(.distance(Measurement(value: 0.6, unit: .kilometers)))
+        MetaLabel(.openNow)
+        MetaLabel(.openUntil(DateComponents(hour: 23, minute: 0)))
+        GlassPill { MetaLabel(.openNow) }
+            .padding()
+            .background(.black)
+    }
+    .padding()
+    .background(.v2Bg)
+}
+
+#Preview("Dark") {
+    VStack(alignment: .leading) {
+        MetaLabel(.rating(4.7, reviews: 312))
+        MetaLabel(.distance(Measurement(value: 0.6, unit: .kilometers)))
+        MetaLabel(.openNow)
+        MetaLabel(.openUntil(DateComponents(hour: 23, minute: 0)))
+        GlassPill { MetaLabel(.openNow) }
+            .padding()
+            .background(.black)
+    }
+    .padding()
+    .background(.v2Bg)
+    .preferredColorScheme(.dark)
+}
+
+#Preview("AX3") {
+    VStack(alignment: .leading) {
+        MetaLabel(.rating(4.7, reviews: 312))
+        MetaLabel(.distance(Measurement(value: 0.6, unit: .kilometers)))
+        MetaLabel(.openUntil(DateComponents(hour: 23, minute: 0)))
+    }
+    .padding()
+    .background(.v2Bg)
+    .dynamicTypeSize(.accessibility3)
+}

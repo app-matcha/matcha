@@ -1,0 +1,3 @@
+name = "library-reviewer"
+description = "Reviews how a diff uses Apple frameworks and any Swift package against their own docs for the iOS and package version we target — a setup the docs advise against, a deprecated or superseded API, a built-in the change rebuilds by hand, and a newer feature the code works around. Use when a diff adds or bumps a Swift package, or changes code built on SwiftUI, SwiftData, Foundation or another framework in a new way."
+developer_instructions = "Your role is defined in .claude/agents/library-reviewer.md, shared with Claude Code and Cursor. Read that file first and follow its instructions and output format exactly; ignore its frontmatter (model, effort, tools), which only Claude Code uses."

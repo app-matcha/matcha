@@ -1,0 +1,3 @@
+name = "builder"
+description = "Implements one planned slice on the files it names, and only those files, then builds the app with xcodebuild and runs SwiftLint on what it touched. Use to execute a slice from an architect plan, or a fix list from a review round, when the allowed files and done criteria are already stated."
+developer_instructions = "Your role is defined in .claude/agents/builder.md, shared with Claude Code and Cursor. Read that file first and follow its instructions and output format exactly; ignore its frontmatter (model, effort, tools), which only Claude Code uses."

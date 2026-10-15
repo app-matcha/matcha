@@ -1,0 +1,66 @@
+[
+  {
+    "query": "strip the debug comments I left in HomeView.swift before i commit",
+    "should_trigger": true
+  },
+  {
+    "query": "is this comment worth keeping? // reset in task(id:) because onAppear fires after sheet dismiss",
+    "should_trigger": true
+  },
+  {
+    "query": "add /// docs to the OnboardingViewModel public API",
+    "should_trigger": true
+  },
+  {
+    "query": "what marker should I use for a known bug I'm shipping on purpose, TODO or FIXME?",
+    "should_trigger": true
+  },
+  {
+    "query": "review my diff for comment noise, there's a lot of '// now we do X' lines",
+    "should_trigger": true
+  },
+  {
+    "query": "swiftlint keeps warning on my TODO in SwipeActionBar, how do I handle that",
+    "should_trigger": true
+  },
+  {
+    "query": "I commented out the old card animation, should I delete it or leave it",
+    "should_trigger": true
+  },
+  {
+    "query": "rewrite this comment so it explains why, not what: // loop over pages and set index",
+    "should_trigger": true
+  },
+  {
+    "query": "add a 'Comments' section to the restaurant details screen where users can post reviews",
+    "should_trigger": false
+  },
+  {
+    "query": "write the PR description for the comments cleanup branch",
+    "should_trigger": false
+  },
+  {
+    "query": "rename `vm` to `viewModel` across the Onboarding folder",
+    "should_trigger": false
+  },
+  {
+    "query": "fix the swiftlint line_length warnings in RewardsView.swift",
+    "should_trigger": false
+  },
+  {
+    "query": "translate the onboarding strings to Portuguese",
+    "should_trigger": false
+  },
+  {
+    "query": "the backend comment endpoint returns 500 when the body is empty",
+    "should_trigger": false
+  },
+  {
+    "query": "explain what FlowLayout.swift does",
+    "should_trigger": false
+  },
+  {
+    "query": "add MARK sections... actually no, just reorder the properties in ProfileView alphabetically",
+    "should_trigger": false
+  }
+]

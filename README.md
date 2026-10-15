@@ -8,6 +8,7 @@ Lisbon first.
 | Path        | What it is                                                       |
 | ----------- | ---------------------------------------------------------------- |
 | `frontend/` | Expo / React Native app (SDK 57, Expo Router, TypeScript)         |
+| `frontend/Matcha/` | Native SwiftUI app (iOS 26.2+) — see [frontend/Matcha/README.md](frontend/Matcha/README.md) |
 | `backend/`  | FastAPI service (Python 3.13, uv) — see [backend/README.md](backend/README.md) |
 | `supabase/` | Database schema and RLS policies (Supabase CLI migrations)        |
 | `design/`   | Design source files (not tracked in git)                          |
