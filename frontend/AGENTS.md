@@ -1,4 +1,4 @@
-Matcha iOS app: Swift 6.2 and SwiftUI, targeting iOS 26.2 or later, with Supabase Auth. The backend lives in `../../backend` (see its `AGENTS.md`). Follow Apple's Human Interface Guidelines and App Review Guidelines.
+Matcha iOS app: Swift 6.2 and SwiftUI, targeting iOS 26.2 or later, with Supabase Auth. The backend lives in `../backend` (see its `AGENTS.md`). Follow Apple's Human Interface Guidelines and App Review Guidelines.
 
 ## Commands
 

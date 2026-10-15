@@ -38,7 +38,7 @@ Write the steps, what happens and what should happen. Reproduce through the chea
 
 The report names a symptom. Trace it to the code that is actually wrong, then grep every caller of the type, method or view you would change. The bug usually lives in the shared piece, and the other callers are broken too.
 
-If the backend (`../../backend`, FastAPI + Supabase) is the real source (a missing field, a wrong shape, a status it shouldn't return), the fix is a backend gap, not a client patch: raise it, don't work around it.
+If the backend (`../backend`, FastAPI + Supabase) is the real source (a missing field, a wrong shape, a status it shouldn't return), the fix is a backend gap, not a client patch: raise it, don't work around it.
 
 ## 3. Fix
 

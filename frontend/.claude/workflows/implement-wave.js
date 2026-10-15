@@ -362,7 +362,7 @@ const recheck = async findings => {
 
 phase('Ready');
 const ready = await agent(
-  `Ready-check mode: do not plan yet. Decide whether this request is buildable.\nA feature needs: definition (who, behaviour, every state, copy), design (a Pencil frame node ID in "Match Prototype.pen" or a named existing pattern), API (endpoints and their request/response shapes, checked against the FastAPI backend in ../../backend), and done (checkable outcomes, each with its verification). A small change (copy fix, a prop) skips PRD and design but still needs done. A bug needs repro steps, where, evidence and done.\nFor each missing piece, draft it for the human to approve; never invent UI, data or contract. List every backend gap and whether it blocks.\nSize it: small when one builder can finish it on at most 3 files you can name now, with no new screen, view model, service or API call, and nothing touching auth, permissions, redirects or user data; then list those files and the done checks. Otherwise full, with files and done empty (the plan writes them). Done holds only checks that editing code can make pass; put side effects and risks in notes.\n\n${context}`,
+  `Ready-check mode: do not plan yet. Decide whether this request is buildable.\nA feature needs: definition (who, behaviour, every state, copy), design (a Pencil frame node ID in "Match Prototype.pen" or a named existing pattern), API (endpoints and their request/response shapes, checked against the FastAPI backend in ../backend), and done (checkable outcomes, each with its verification). A small change (copy fix, a prop) skips PRD and design but still needs done. A bug needs repro steps, where, evidence and done.\nFor each missing piece, draft it for the human to approve; never invent UI, data or contract. List every backend gap and whether it blocks.\nSize it: small when one builder can finish it on at most 3 files you can name now, with no new screen, view model, service or API call, and nothing touching auth, permissions, redirects or user data; then list those files and the done checks. Otherwise full, with files and done empty (the plan writes them). Done holds only checks that editing code can make pass; put side effects and risks in notes.\n\n${context}`,
   {agentType: 'architect', schema: READY, label: 'ready check'},
 );
 if (!ready) throw new Error('ready check failed');
@@ -410,7 +410,7 @@ if (small) {
   const SCOUT_AREAS = [
     'views: existing SwiftUI views and screens under Matcha/<Feature>/ and Matcha/Shared/ this touches or could reuse',
     'state: existing @Observable view models, services and SwiftData models for this data',
-    'API: the network or API client code and models for the endpoints this needs, and the matching FastAPI routes in ../../backend',
+    'API: the network or API client code and models for the endpoints this needs, and the matching FastAPI routes in ../backend',
     'tests: existing Swift Testing suites in MatchaTests/ covering this area',
   ];
   const scouts = await parallel(

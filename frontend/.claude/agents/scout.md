@@ -16,7 +16,7 @@ Ground rules:
 - Every result is a path with a line number and a short verbatim excerpt, or a URL.
 - Report what you searched and did not find, with the pattern or path you used.
 - Read-only. No edits, no git state changes, never boot or erase simulators, never print secrets from `.env*`, `.xcconfig` or config.
-- Search `Matcha/`, `MatchaTests/` and, for backend contracts, `../../backend`. Skip `project.pbxproj` and `*.xcassets` unless the question is about them. `Match Prototype.pen` is encrypted; never read it.
+- Search `Matcha/`, `MatchaTests/` and, for backend contracts, `../backend`. Skip `project.pbxproj` and `*.xcassets` unless the question is about them. `Match Prototype.pen` is encrypted; never read it.
 - `grep` is ugrep here; zsh does not word-split, so pipe through `command grep | while read` for loops.
 
 Output, exactly:

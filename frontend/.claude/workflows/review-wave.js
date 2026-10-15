@@ -19,10 +19,10 @@ export const meta = {
 const target = args && typeof args === 'object' ? args.target : args;
 const diffSource =
   target === undefined || target === null || target === ''
-    ? 'the current branch vs origin/develop (git diff origin/develop...HEAD -- frontend/Matcha)'
+    ? 'the current branch vs origin/develop (git diff origin/develop...HEAD -- frontend)'
     : /^#?\d+$/.test(String(target))
       ? `PR #${String(target).replace('#', '')} (gh pr diff ${String(target).replace('#', '')})`
-      : `branch ${target} vs origin/develop (git diff origin/develop...${target} -- frontend/Matcha)`;
+      : `branch ${target} vs origin/develop (git diff origin/develop...${target} -- frontend)`;
 
 const LENS_TABLE = `Lenses by touched path:
 - always: bug-hunter-reviewer, conventions-reviewer, dx-reviewer, simplicity-reviewer

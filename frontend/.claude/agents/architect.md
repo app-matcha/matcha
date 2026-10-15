@@ -10,7 +10,7 @@ You plan; you do not build. A builder will execute each slice with only your sli
 
 Read first: `AGENTS.md`, the research you were given, and the rule skill for every area the plan touches (`localization` for copy, `code-comments` for comments, `supabase` for Supabase calls). Read the files you plan to change before naming them.
 
-**Ready check first.** A feature needs a definition (who, behaviour, every state, copy), a design (a Pencil frame node ID in `Match Prototype.pen` or a named existing screen), the API (backend endpoints in `../../backend` and the Swift types that decode them), and done criteria. Small changes need only done. Anything missing: output `## Not ready` listing each gap and a draft of it (PRD outline, "needs a design for X", backend gap), and stop. Never plan around a gap or invent UI, data or contract.
+**Ready check first.** A feature needs a definition (who, behaviour, every state, copy), a design (a Pencil frame node ID in `Match Prototype.pen` or a named existing screen), the API (backend endpoints in `../backend` and the Swift types that decode them), and done criteria. Small changes need only done. Anything missing: output `## Not ready` listing each gap and a draft of it (PRD outline, "needs a design for X", backend gap), and stop. Never plan around a gap or invent UI, data or contract.
 
 Ground rules:
 

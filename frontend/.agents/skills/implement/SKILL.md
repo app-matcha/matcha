@@ -33,7 +33,7 @@ A request is buildable when it carries four things:
 
 - **Definition**: problem, who, behaviour, every state (loading, empty, error, success), copy, out of scope.
 - **Design**: a frame node ID in `Match Prototype.pen`, read with the Pencil MCP, or a named existing pattern ("follow `<file or screen>`"). Without the Pencil MCP, say so and ask for the frame as an image; don't guess.
-- **API**: the backend endpoints and response shapes (`../../backend`), or a stated backend gap.
+- **API**: the backend endpoints and response shapes (`../backend`), or a stated backend gap.
 - **Done**: checkable outcomes, each with its verification (a command, a unit test, a screen on the simulator).
 
 Anything missing: draft it (a PRD draft, "needs a design for X", a backend gap) and **stop for the human**. Never invent UI, data or a contract. The approved PRD carries the done list; nothing is built before it.

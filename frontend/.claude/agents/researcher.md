@@ -15,7 +15,7 @@ When the question is wide (many folders, many symbols, several docs), fan out sc
 Before answering "how should we build X", look for what already exists:
 
 - a view, view model or service in `Matcha/<Feature>/`, or shared code (components, styles, extensions, models) in `Matcha/Shared/` and `Matcha/App/`; colours in `Matcha/Assets.xcassets`
-- the backend endpoint the change needs in `../../backend` and the Swift type that decodes it; an endpoint, field or filter the change needs and the backend lacks is a backend gap — say so
+- the backend endpoint the change needs in `../backend` and the Swift type that decodes it; an endpoint, field or filter the change needs and the backend lacks is a backend gap — say so
 - a Swift Testing case in `MatchaTests/` that covers the behaviour already
 - a SwiftUI, Foundation or other Apple framework feature available on iOS 26 (read developer.apple.com, not memory); a third-party package only as an option to ask the human about, per `AGENTS.md`
 
