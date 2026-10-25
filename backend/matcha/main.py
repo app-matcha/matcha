@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from loguru import logger
 
 from matcha.db.database import reset_database_manager
+from matcha.exceptions import AuthServiceUnavailableError
 from matcha.exceptions import ProfileNotFoundError
 from matcha.routers import health
 from matcha.routers import users
@@ -39,6 +40,10 @@ def create_app() -> FastAPI:
     @app.exception_handler(ProfileNotFoundError)
     async def _profile_not_found(_request: Request, exc: ProfileNotFoundError) -> JSONResponse:
         return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"detail": str(exc)})
+
+    @app.exception_handler(AuthServiceUnavailableError)
+    async def _auth_unavailable(_request: Request, exc: AuthServiceUnavailableError) -> JSONResponse:
+        return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content={"detail": str(exc)})
 
     app.include_router(health.router)
     app.include_router(users.router)

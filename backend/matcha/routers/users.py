@@ -11,6 +11,8 @@ from matcha.db.repositories.user_profile import UserProfileRepository
 from matcha.schemas.user import UserProfileResponse
 from matcha.schemas.user import UserProfileUpdate
 from matcha.services.user_service import UserService
+from matcha.settings import Settings
+from matcha.settings import get_settings
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -47,3 +49,17 @@ async def update_profile(payload: UserProfileUpdate, user: CurrentUserDep, servi
 )
 async def delete_profile(user: CurrentUserDep, service: UserServiceDep) -> None:
     await service.delete_profile(user)
+
+
+@router.delete(
+    "/me",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete the current user's account",
+    responses={**UNAUTHORIZED, 503: {"description": "Authentication service unavailable"}},
+)
+async def delete_account(
+    user: CurrentUserDep,
+    service: UserServiceDep,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> None:
+    await service.delete_account(user, settings)

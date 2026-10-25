@@ -11,3 +11,8 @@ class ProfileNotFoundError(MatchaError):
     def __init__(self, supabase_id: str) -> None:
         super().__init__(f"No profile for user {supabase_id}")
         self.supabase_id = supabase_id
+
+
+class AuthServiceUnavailableError(MatchaError):
+    def __init__(self) -> None:
+        super().__init__("Authentication service unavailable")
