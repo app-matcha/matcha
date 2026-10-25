@@ -39,6 +39,11 @@ updates:
       semver-major-days: 7
       semver-minor-days: 5
       semver-patch-days: 3
+    ignore:
+      # supabase-swift caps swift-crypto below 5.0.0; drop when it allows 5.x.
+      - dependency-name: "github.com/apple/swift-crypto"
+        update-types:
+          - "version-update:semver-major"
     groups:
       ios:
         update-types:
