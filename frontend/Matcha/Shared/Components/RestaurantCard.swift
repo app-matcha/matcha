@@ -1,0 +1,74 @@
+//
+//  RestaurantCard.swift
+//  Matcha
+//
+
+import SwiftUI
+
+struct RestaurantCard: View {
+    let restaurant: Restaurant
+    var subtitle: Text?
+
+    private var defaultSubtitle: Text {
+        let price = String(repeating: "€", count: restaurant.priceLevel)
+        return Text(verbatim: "\(String(localized: restaurant.cuisine)) · \(price)")
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let photo = restaurant.photos.first {
+                Image(photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 64, height: 64)
+                    .clipShape(.rect(cornerRadius: 12))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: restaurant.name)
+                    .font(.matchaTitleSmall)
+                    .foregroundStyle(.v2Text)
+                (subtitle ?? defaultSubtitle)
+                    .font(.matchaLabel)
+                    .foregroundStyle(.v2Text2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(14)
+        .background(.v2Surface, in: .rect(cornerRadius: 20))
+        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(.v2Line, lineWidth: 2) }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#Preview("Light") {
+    if let restaurant = SampleData.restaurants.first {
+        VStack {
+            RestaurantCard(restaurant: restaurant)
+            RestaurantCard(restaurant: restaurant, subtitle: Text("Today · 20:30 · 2 people"))
+        }
+        .padding()
+        .background(.v2Bg)
+    }
+}
+
+#Preview("Dark") {
+    if let restaurant = SampleData.restaurants.first {
+        VStack {
+            RestaurantCard(restaurant: restaurant)
+            RestaurantCard(restaurant: restaurant, subtitle: Text("Today · 20:30 · 2 people"))
+        }
+        .padding()
+        .background(.v2Bg)
+        .preferredColorScheme(.dark)
+    }
+}
+
+#Preview("AX3") {
+    if let restaurant = SampleData.restaurants.first {
+        RestaurantCard(restaurant: restaurant, subtitle: Text("Today · 20:30 · 2 people"))
+            .padding()
+            .background(.v2Bg)
+            .dynamicTypeSize(.accessibility3)
+    }
+}

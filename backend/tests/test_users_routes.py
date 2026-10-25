@@ -22,3 +22,8 @@ async def test_openapi_documents_the_routes(client: AsyncClient) -> None:
     assert "/users/profile" in spec["paths"]
     assert set(spec["paths"]["/users/profile"]) == {"get", "patch", "delete"}
     assert "/health" in spec["paths"]
+
+
+async def test_delete_account_requires_a_token(client: AsyncClient) -> None:
+    response = await client.delete("/users/me")
+    assert response.status_code == 401

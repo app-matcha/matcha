@@ -1,0 +1,3 @@
+name = "skeptic"
+description = "Tries to refute one review finding by reading the code and tracing whether the claimed failure can actually happen, defaulting to refuted when the evidence is not conclusive. Use on every blocker and major finding before it is acted on, and on any finding that a fix would be expensive to apply."
+developer_instructions = "Your role is defined in .claude/agents/skeptic.md, shared with Claude Code and Cursor. Read that file first and follow its instructions and output format exactly; ignore its frontmatter (model, effort, tools), which only Claude Code uses."

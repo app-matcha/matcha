@@ -1,0 +1,33 @@
+//
+//  Restaurant.swift
+//  Matcha
+//
+
+import DeveloperToolsSupport
+import Foundation
+
+nonisolated struct Restaurant: Identifiable, Sendable {
+    let id: String
+    let name: String
+    let category: FoodCategory
+    let cuisine: LocalizedStringResource
+    /// 1...3, shown as that many € signs.
+    let priceLevel: Int
+    let neighbourhood: String
+    let rating: Double
+    let reviewCount: Int
+    let distance: Measurement<UnitLength>
+    let closesAt: DateComponents
+    /// Percent, 0...100.
+    let tasteFit: Int
+    let isTopRated: Bool
+    let highlight: LocalizedStringResource
+    let summary: LocalizedStringResource
+    /// Lowercase food word that completes "Enjoy the …!".
+    let craving: LocalizedStringResource
+    let matchReasons: [MatchReason]
+    let dishes: [Dish]
+    let photos: [ImageResource]
+    let address: String
+    let phone: String
+}

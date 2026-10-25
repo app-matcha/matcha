@@ -1,0 +1,37 @@
+{
+  "skill_name": "localization",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "add an empty state to SavedEatsView that says 'No saved eats yet' with a button 'Start swiping'",
+      "expected_output": "Both strings appear as SwiftUI literals and land in Localizable.xcstrings with translator comments.",
+      "files": [],
+      "expectations": [
+        "Each new string has a comment naming the screen and control",
+        "No Text(verbatim:) for user-facing copy",
+        "Every shipped language in the catalog gets a translation"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "PointsBalanceCard builds the label with \"\\(points)\" + \" pts\" — make it localizable properly",
+      "expected_output": "Replaces concatenation with one interpolated localized string, with a plural variant if the count matters.",
+      "files": [],
+      "expectations": [
+        "Uses interpolation, not concatenation",
+        "Formats the number with format: rather than by hand",
+        "Mentions or adds plural variants in the catalog"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I deleted the old swipe tutorial page, anything else to clean up?",
+      "expected_output": "Removes the stale catalog entries whose code was deleted.",
+      "files": [],
+      "expectations": [
+        "Checks Localizable.xcstrings for keys only the deleted page used",
+        "Removes stale entries in the same change"
+      ]
+    }
+  ]
+}

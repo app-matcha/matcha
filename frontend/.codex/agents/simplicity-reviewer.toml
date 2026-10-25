@@ -1,0 +1,3 @@
+name = "simplicity-reviewer"
+description = "Reviews a diff for what can be deleted — code that already exists elsewhere, abstractions with one user, protocols with one conformer, logic moved into a helper just to have one, options and fallbacks nobody needs, and hand-rolled things SwiftUI, Foundation or the platform already does. One line per finding, ending with how many lines could go. Use on every implementation, refactor and PR review, alongside the correctness and conventions reviewers."
+developer_instructions = "Your role is defined in .claude/agents/simplicity-reviewer.md, shared with Claude Code and Cursor. Read that file first and follow its instructions and output format exactly; ignore its frontmatter (model, effort, tools), which only Claude Code uses."

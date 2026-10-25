@@ -1,0 +1,3 @@
+name = "debugger"
+description = "Reproduces a reported bug, finds its root cause, checks every caller of the code it would change, and proposes the fix at the shared point all callers route through, with how to prove it fixed. Use when a bug report, failing check or unexpected behaviour needs a cause found before anyone edits code."
+developer_instructions = "Your role is defined in .claude/agents/debugger.md, shared with Claude Code and Cursor. Read that file first and follow its instructions and output format exactly; ignore its frontmatter (model, effort, tools), which only Claude Code uses."

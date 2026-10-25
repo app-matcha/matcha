@@ -1,0 +1,37 @@
+{
+  "skill_name": "fix",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/fix the step indicator on onboarding shows 4 dots but there are 5 pages",
+      "expected_output": "Reproduces, finds the root cause in the shared step count, fixes it there, adds a regression test.",
+      "files": [],
+      "expectations": [
+        "Writes repro steps and observed vs expected",
+        "Lists every caller of the code it changes",
+        "Adds a Swift Testing test if the fix is in OnboardingViewModel",
+        "Build, tests and SwiftLint pass"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/fix profile is broken",
+      "expected_output": "Stops at Ready and asks for steps, device and evidence.",
+      "files": [],
+      "expectations": [
+        "Does not edit code",
+        "Asks for the missing report fields"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/fix saved eats shows restaurants from another account after sign out — the API returns them",
+      "expected_output": "Identifies a backend cause and raises a backend gap instead of filtering on the client.",
+      "files": [],
+      "expectations": [
+        "Does not add client-side filtering",
+        "Names the endpoint and the contract it needs"
+      ]
+    }
+  ]
+}

@@ -1,9 +1,11 @@
+from matcha.auth.admin import delete_supabase_user
 from matcha.auth.dependencies import CurrentUser
 from matcha.db.repositories.user_profile import UserProfileRepository
 from matcha.exceptions import ProfileNotFoundError
 from matcha.models.user_profile import UserProfile
 from matcha.schemas.user import UserProfileResponse
 from matcha.schemas.user import UserProfileUpdate
+from matcha.settings import Settings
 
 
 class UserService:
@@ -46,6 +48,18 @@ class UserService:
             raise ProfileNotFoundError(user.id)
 
         await self._repository.delete(profile)
+
+    async def delete_account(self, user: CurrentUser, settings: Settings) -> None:
+        """Delete the profile, if any, then the Supabase auth user.
+
+        The profile goes first so a failed auth delete leaves a user who can
+        retry, rather than profile data with no owner.
+        """
+        profile = await self._repository.get_by_supabase_id(user.id)
+        if profile is not None:
+            await self._repository.delete(profile)
+
+        await delete_supabase_user(user.id, settings)
 
     async def _get_or_create(self, user: CurrentUser) -> UserProfile:
         """Return the caller's profile, creating it on first sign-in."""

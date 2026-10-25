@@ -1,0 +1,66 @@
+[
+  {
+    "query": "write a PR description",
+    "should_trigger": true
+  },
+  {
+    "query": "open a pr for this branch",
+    "should_trigger": true
+  },
+  {
+    "query": "can you update the PR body? I added the dark mode fixes",
+    "should_trigger": true
+  },
+  {
+    "query": "gh pr create for onboarding-location, fill the template",
+    "should_trigger": true
+  },
+  {
+    "query": "summarize what changed on this branch for the reviewer",
+    "should_trigger": true
+  },
+  {
+    "query": "I'm ready to ship the rewards screen, make the pull request",
+    "should_trigger": true
+  },
+  {
+    "query": "the PR template has a testing section, fill it in from my diff",
+    "should_trigger": true
+  },
+  {
+    "query": "redo the description on PR 57, it's out of date",
+    "should_trigger": true
+  },
+  {
+    "query": "review PR 57",
+    "should_trigger": false
+  },
+  {
+    "query": "commit my changes split by feature",
+    "should_trigger": false
+  },
+  {
+    "query": "what's the diff between my branch and develop in HomeView?",
+    "should_trigger": false
+  },
+  {
+    "query": "write release notes for the App Store update",
+    "should_trigger": false
+  },
+  {
+    "query": "reply to the review comments on my PR",
+    "should_trigger": false
+  },
+  {
+    "query": "rebase my branch onto develop",
+    "should_trigger": false
+  },
+  {
+    "query": "edit .github/PULL_REQUEST_TEMPLATE.md to add a screenshots section",
+    "should_trigger": false
+  },
+  {
+    "query": "why did CI fail on my PR",
+    "should_trigger": false
+  }
+]

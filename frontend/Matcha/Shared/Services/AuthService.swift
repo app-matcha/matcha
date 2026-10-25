@@ -1,0 +1,132 @@
+//
+//  AuthService.swift
+//  Matcha
+//
+
+import Auth
+import Foundation
+
+/// Supabase Auth. Everyone has a session: an anonymous guest from first launch, upgraded
+/// in place when they add an email or Apple, so their user id never changes.
+@MainActor
+final class AuthService: Authenticator {
+    static let client: AuthClient = {
+        guard let url = URL(string: Constants.supabaseURL)?.appending(path: "auth/v1") else {
+            // Unrecoverable: a typo in Constants.
+            fatalError("Constants.supabaseURL is not a valid URL")
+        }
+        return AuthClient(
+            url: url,
+            headers: ["apikey": Constants.supabasePublishableKey],
+            localStorage: KeychainLocalStorage(),
+            emitLocalSessionAsInitialSession: true
+        )
+    }()
+
+    private let client: AuthClient
+
+    init(client: AuthClient = AuthService.client) {
+        self.client = client
+    }
+
+    /// Shared so the launch observer and a code request racing after a sign-out make one guest, not two.
+    private static var pendingGuest: Task<Void, any Error>?
+
+    func sessionChanges() -> AsyncStream<AccountSession?> {
+        let changes = client.authStateChanges
+        return AsyncStream { continuation in
+            let task = Task {
+                for await change in changes {
+                    continuation.yield(change.session.map {
+                        AccountSession(userID: $0.user.id, isGuest: $0.user.isAnonymous, email: $0.user.email)
+                    })
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    func startGuestSession() async throws {
+        if let pending = Self.pendingGuest { return try await pending.value }
+        guard client.currentSession == nil else { return }
+        let client = client
+        let guest = Task { _ = try await client.signInAnonymously() }
+        Self.pendingGuest = guest
+        defer { Self.pendingGuest = nil }
+        try await guest.value
+    }
+
+    func sendCode(to email: String) async throws -> EmailCodeRequest {
+        do {
+            return try await requestCode(for: email)
+        } catch let error as AuthError where Self.rejectedSessionCodes.contains(error.errorCode) {
+            // The server no longer accepts the stored session (deleted user, retired signing key):
+            // start over as a fresh guest instead of failing every time.
+            try? await client.signOut(scope: .local)
+            try await startGuestSession()
+            return try await requestCode(for: email)
+        }
+    }
+
+    private static let rejectedSessionCodes: [ErrorCode] = [.badJWT, .sessionNotFound, .userNotFound]
+
+    private func requestCode(for email: String) async throws -> EmailCodeRequest {
+        if client.currentSession == nil { try await startGuestSession() }
+        // NOTE: a real account can survive a reinstall in the Keychain; updating its email would change it.
+        guard client.currentUser?.isAnonymous == true else {
+            try await client.signInWithOTP(email: email)
+            return EmailCodeRequest(email: email, linksGuest: false)
+        }
+        do {
+            try await client.update(user: UserAttributes(email: email))
+            return EmailCodeRequest(email: email, linksGuest: true)
+        } catch let error as AuthError where error.errorCode == .emailExists {
+            try await client.signInWithOTP(email: email, shouldCreateUser: false)
+            return EmailCodeRequest(email: email, linksGuest: false)
+        }
+    }
+
+    func resendCode(for request: EmailCodeRequest) async throws {
+        if request.linksGuest {
+            // NOTE: resend(type: .emailChange) finds the user by their current email, which a guest
+            // doesn't have, so it silently sends nothing; asking for the change again sends a new code.
+            try await client.update(user: UserAttributes(email: request.email))
+        } else {
+            try await client.signInWithOTP(email: request.email)
+        }
+    }
+
+    func verifyCode(_ code: String, for request: EmailCodeRequest) async throws {
+        try await client.verifyOTP(email: request.email, token: code, type: request.linksGuest ? .emailChange : .email)
+    }
+
+    /// Links Apple to the guest; if that Apple ID or its email already has an account, signs into it.
+    func continueWithApple(idToken: String, nonce: String) async throws {
+        let credentials = OpenIDConnectCredentials(provider: .apple, idToken: idToken, nonce: nonce)
+        if client.currentUser?.isAnonymous == true {
+            do {
+                try await client.linkIdentityWithIdToken(credentials: credentials)
+                return
+            } catch let error as AuthError where [.identityAlreadyExists, .emailExists].contains(error.errorCode) {}
+        }
+        try await client.signInWithIdToken(credentials: credentials)
+    }
+
+    /// Signs out this phone only, so the person's other devices stay signed in.
+    func signOut() async throws {
+        try await client.signOut(scope: .local)
+    }
+
+    /// Only the backend holds the key that can delete a Supabase user.
+    func deleteAccount() async throws {
+        guard let url = URL(string: Constants.backendURL)?.appending(path: "users/me") else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
+        request.httpMethod = "DELETE"
+        request.setValue("Bearer \(try await client.session.accessToken)", forHTTPHeaderField: "Authorization")
+        let (_, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 204 else { throw URLError(.badServerResponse) }
+        // The account is gone; clearing the local session can't fail the delete.
+        try? await client.signOut(scope: .local)
+    }
+}

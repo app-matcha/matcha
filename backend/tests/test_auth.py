@@ -13,6 +13,7 @@ def _settings() -> Settings:
     return Settings(
         supabase_url="https://test-project.supabase.co",
         supabase_anon_key="test-anon-key",
+        supabase_service_role_key="test-service-role-key",
         database_url="postgresql://test:test@localhost:5432/test",
     )
 

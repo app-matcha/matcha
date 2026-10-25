@@ -1,0 +1,52 @@
+//
+//  SectionHeader.swift
+//  Matcha
+//
+
+import SwiftUI
+
+struct SectionHeader: View {
+    let title: LocalizedStringResource
+    var trailing: Text?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.matchaSection)
+                .foregroundStyle(.v2Text)
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let trailing {
+                trailing
+                    .font(.matchaLabel)
+                    .foregroundStyle(.v2Text2)
+            }
+        }
+    }
+}
+
+#Preview("Light") {
+    VStack {
+        SectionHeader(title: "Popular dishes")
+        SectionHeader(title: "Lisbon passport", trailing: Text("3 / 12"))
+    }
+    .padding()
+    .background(.v2Bg)
+}
+
+#Preview("Dark") {
+    VStack {
+        SectionHeader(title: "Popular dishes")
+        SectionHeader(title: "Lisbon passport", trailing: Text("3 / 12"))
+    }
+    .padding()
+    .background(.v2Bg)
+    .preferredColorScheme(.dark)
+}
+
+#Preview("AX3") {
+    SectionHeader(title: "Lisbon passport", trailing: Text("3 / 12"))
+        .padding()
+        .background(.v2Bg)
+        .dynamicTypeSize(.accessibility3)
+}

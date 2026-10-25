@@ -22,6 +22,9 @@ uv sync
 cp .env.example .env   # then fill in the values
 ```
 
+`SUPABASE_SERVICE_ROLE_KEY` (Dashboard → Project Settings → API) is a
+server-only secret used to delete auth users. Never ship it to the app.
+
 `uv` installs Python 3.13 itself if it isn't present — see `.python-version`.
 
 ## Commands
@@ -50,6 +53,7 @@ matcha/
   db/repositories/         data access — returns SQLModel rows
   services/                business logic — returns Pydantic DTOs
   auth/dependencies.py     get_current_user — Supabase token validation
+  auth/admin.py            delete_supabase_user — service-role auth user deletion
   models/                  SQLModel tables
   schemas/                 request/response models
   routers/                 APIRouter modules
@@ -90,6 +94,14 @@ bottleneck, the replacement is JWKS-based local verification against
 Failure modes are deliberately distinguished: a rejected token is `401`, but an
 unreachable or erroring Supabase is `503`. Returning `401` for an outage would
 send clients into a pointless re-login loop.
+
+### Account deletion
+
+`DELETE /users/me` (204) deletes the caller's `user_profiles` row, if any, then
+the Supabase auth user via `DELETE /auth/v1/admin/users/{id}` with the
+service-role key. Guests and email users alike can call it. A `404` from the
+admin API counts as already deleted; an unreachable or erroring Supabase is
+`503`. `DELETE /users/profile` still deletes only the profile.
 
 ## Migrations
 
