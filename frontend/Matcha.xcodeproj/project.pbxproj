@@ -499,7 +499,7 @@
 			repositoryURL = "https://github.com/supabase/supabase-swift";
 			requirement = {
 				kind = exactVersion;
-				version = 2.55.4;
+				version = 2.55.5;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
