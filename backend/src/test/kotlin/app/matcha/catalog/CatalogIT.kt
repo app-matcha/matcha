@@ -523,6 +523,63 @@ class CatalogIT(
     }
 
     @Test
+    fun `a deck for an area holds only its live restaurants`() {
+        val (_, live) = importDraft("Deck Belém", ScrapeRows.BELEM_TOWER)
+        publishReady(live)
+        val (_, draft) = importDraft("Deck Draft", ScrapeRows.BELEM_TOWER)
+        val (_, elsewhere) = importDraft("Deck Rossio", ScrapeRows.ROSSIO)
+        publishReady(elsewhere)
+
+        mvc
+            .get("/v1/deck") {
+                header("Authorization", token)
+                param("area_id", "belem")
+                param("limit", "50")
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.deck_id") { isString() }
+                jsonPath("$.cards[?(@.id == '$live')].name") { value("Deck Belém") }
+                jsonPath("$.cards[?(@.id == '$live')].area") { value("Belém") }
+                jsonPath("$.cards[?(@.id == '$live')].hero_photo_url") { value("https://photos.matcha.test/$live.jpg") }
+                jsonPath("$.cards[?(@.id == '$draft')]") { isEmpty() }
+                jsonPath("$.cards[?(@.id == '$elsewhere')]") { isEmpty() }
+                jsonPath("$.cards[0].taste_fit") { doesNotExist() }
+            }.matchesContract()
+    }
+
+    @Test
+    fun `a deck around a point is nearest first and kept within the distance`() {
+        val (_, near) = importDraft("Deck Near", ScrapeRows.BELEM_TOWER)
+        publishReady(near)
+        val (_, far) = importDraft("Deck Far", ScrapeRows.ROSSIO)
+        publishReady(far)
+
+        mvc
+            .get("/v1/deck") {
+                header("Authorization", token)
+                param("lat", ScrapeRows.BELEM_TOWER.first.toString())
+                param("lng", ScrapeRows.BELEM_TOWER.second.toString())
+                param("distance_km", "1")
+                param("limit", "50")
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.cards[0].distance_m") { value(0) }
+                jsonPath("$.cards[?(@.id == '$near')].distance_m") { value(0) }
+                jsonPath("$.cards[?(@.id == '$far')]") { isEmpty() }
+            }.matchesContract()
+    }
+
+    @Test
+    fun `a deck needs an area or a location`() {
+        mvc
+            .get("/v1/deck") { header("Authorization", token) }
+            .andExpect {
+                status { isBadRequest() }
+                jsonPath("$.code") { value("invalid_request") }
+            }.matchesContract()
+    }
+
+    @Test
     fun `areas need both coordinates or neither`() {
         mvc
             .get("/v1/areas") {

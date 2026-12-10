@@ -263,6 +263,8 @@ paths:
       - Discovery
       operationId: getDeck
       summary: A ranked deck of restaurant cards
+      description: Live restaurants in an area, or nearest first around lat and lng. Give area_id, or lat and lng.
+        Ranking, taste fit, match reasons and the filters other than distance_km are not applied yet.
       parameters:
       - name: area_id
         in: query
@@ -337,6 +339,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Deck'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/swipes:
@@ -1147,10 +1151,10 @@ components:
           additionalProperties: true
     RestaurantCard:
       type: object
+      description: taste_fit is absent until the user's taste is known.
       required:
       - id
       - name
-      - taste_fit
       properties:
         id:
           type: string
@@ -1198,6 +1202,10 @@ components:
         is_sponsored:
           type: boolean
           default: false
+        match_reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchReason'
     RestaurantDetail:
       type: object
       description: A restaurant card's fields plus detail. taste_fit is optional here.
@@ -1325,15 +1333,7 @@ components:
         cards:
           type: array
           items:
-            allOf:
-            - $ref: '#/components/schemas/RestaurantCard'
-            - type: object
-              required: []
-              properties:
-                match_reasons:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/MatchReason'
+            $ref: '#/components/schemas/RestaurantCard'
     SwipeInput:
       type: object
       required:

@@ -4,6 +4,8 @@ import app.matcha.catalog.domain.AreaBoundary
 import app.matcha.catalog.domain.AreaSummary
 import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.City
+import app.matcha.catalog.domain.DeckEntry
+import app.matcha.catalog.domain.DeckQuery
 import app.matcha.catalog.domain.Dish
 import app.matcha.catalog.domain.GeoPoint
 import app.matcha.catalog.domain.NewRestaurant
@@ -91,6 +93,29 @@ class JdbcCatalogRepository(
                     distanceM = rs.getObject("distance_m") as Int?,
                 )
             }.list()
+
+    override fun deck(query: DeckQuery): List<DeckEntry> =
+        jdbc
+            .sql(
+                """
+                select r.id,
+                       case when cast(:lat as double precision) is null then null
+                            else round(ST_Distance(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography))::int end as distance_m
+                from catalog_restaurant r
+                where r.status = 'live'
+                  and (cast(:areaId as text) is null or r.area_id = :areaId)
+                  and (cast(:radius as double precision) is null
+                       or ST_DWithin(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography, :radius))
+                order by distance_m nulls last, random()
+                limit :limit
+                """.trimIndent(),
+            ).param("lat", query.near?.lat, java.sql.Types.DOUBLE)
+            .param("lng", query.near?.lng, java.sql.Types.DOUBLE)
+            .param("areaId", query.areaId, java.sql.Types.VARCHAR)
+            .param("radius", query.radiusM, java.sql.Types.DOUBLE)
+            .param("limit", query.limit)
+            .query { rs, _ -> DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject("distance_m") as Int?) }
+            .list()
 
     override fun tags(): List<Tag> =
         jdbc

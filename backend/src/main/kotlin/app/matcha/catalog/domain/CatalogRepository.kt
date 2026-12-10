@@ -11,6 +11,18 @@ data class NewRestaurant(
     val externalId: String,
 )
 
+data class DeckQuery(
+    val areaId: String?,
+    val near: GeoPoint?,
+    val radiusM: Double?,
+    val limit: Int,
+)
+
+data class DeckEntry(
+    val id: UUID,
+    val distanceM: Int?,
+)
+
 interface CatalogRepository {
     fun upsertCity(city: City)
 
@@ -21,6 +33,8 @@ interface CatalogRepository {
     fun areas(near: GeoPoint?): List<AreaSummary>
 
     fun tags(): List<Tag>
+
+    fun deck(query: DeckQuery): List<DeckEntry>
 
     fun tagsBySlug(slugs: Collection<String>): List<Tag>
 
