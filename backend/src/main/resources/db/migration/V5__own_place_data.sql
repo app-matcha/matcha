@@ -1,3 +1,5 @@
+set local lock_timeout = '5s';
+
 alter table catalog_restaurant
     drop column rating,
     drop column review_count;

@@ -105,6 +105,14 @@ class Curation(
         val restaurant = locked(id)
         require(hours.none { it.opensMinute == it.closesMinute }) { "An opening interval cannot open and close at the same minute" }
         require(hours.distinctBy { it.weekday to it.opensMinute }.size == hours.size) { "Opening intervals must not repeat" }
+        val order = compareBy<OpeningInterval>({ it.weekday }, { it.opensMinute })
+        val current =
+            catalog
+                .details(id)
+                ?.hours
+                ?.intervals
+                .orEmpty()
+        if (hours.sortedWith(order) == current.sortedWith(order)) return
         catalog.replaceHours(id, hours)
         announce(restaurant, listOf("hours"))
     }

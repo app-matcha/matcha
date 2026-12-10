@@ -9,6 +9,7 @@ import app.matcha.catalog.RestaurantUpdated
 import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.GeoPoint
 import app.matcha.catalog.domain.NewRestaurant
+import app.matcha.catalog.domain.PublishRules
 import app.matcha.catalog.domain.Restaurant
 import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.Slugs
@@ -76,23 +77,27 @@ class ImportService(
         val applied = apply(restaurant, place, changed).toMutableList()
         val status = if (ImportedField.TEMPORARILY_CLOSED in changed) nextStatus(restaurant, place.temporarilyClosed) else null
         if (status != null) {
-            catalog.setStatus(restaurant.id, status, TEMPORARILY_CLOSED_AT_SOURCE.takeIf { status == RestaurantStatus.PAUSED })
+            catalog.setStatus(restaurant.id, status.first, status.second)
             applied += "status"
         }
         if (applied.isEmpty()) return ImportOutcome.Unchanged(restaurant.id)
         catalog.recordChange(restaurant.id, place.source, applied)
         if (restaurant.isAnnounced) events.publishEvent(RestaurantUpdated(restaurant.id, applied))
-        return ImportOutcome.Updated(restaurant.id, applied, status == RestaurantStatus.PAUSED)
+        return ImportOutcome.Updated(restaurant.id, applied, status?.second == TEMPORARILY_CLOSED_AT_SOURCE)
     }
 
     private fun nextStatus(
         restaurant: Restaurant,
         temporarilyClosed: Boolean,
-    ): RestaurantStatus? =
+    ): Pair<RestaurantStatus, String?>? =
         when {
-            temporarilyClosed && restaurant.status != RestaurantStatus.PAUSED -> RestaurantStatus.PAUSED
+            temporarilyClosed && restaurant.status != RestaurantStatus.PAUSED -> RestaurantStatus.PAUSED to TEMPORARILY_CLOSED_AT_SOURCE
             !temporarilyClosed && restaurant.status == RestaurantStatus.PAUSED && restaurant.statusReason == TEMPORARILY_CLOSED_AT_SOURCE ->
-                if (restaurant.publishedAt != null) RestaurantStatus.LIVE else RestaurantStatus.DRAFT
+                when {
+                    restaurant.publishedAt == null -> RestaurantStatus.DRAFT to null
+                    PublishRules.missing(requireNotNull(catalog.details(restaurant.id))).isEmpty() -> RestaurantStatus.LIVE to null
+                    else -> RestaurantStatus.PAUSED to INCOMPLETE
+                }
             else -> null
         }
 
@@ -130,5 +135,6 @@ class ImportService(
     private companion object {
         const val CLOSED_AT_SOURCE = "closed_at_source"
         const val TEMPORARILY_CLOSED_AT_SOURCE = "temporarily_closed_at_source"
+        const val INCOMPLETE = "incomplete"
     }
 }

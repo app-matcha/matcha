@@ -344,6 +344,57 @@ class CatalogIT(
     }
 
     @Test
+    fun `a reopened place missing publish fields stays paused, and a permanent closure wins over a temporary one`() {
+        val (incomplete, incompleteId) = importDraft("Incompleto")
+        val (both, bothId) = importDraft("Fechado de Vez")
+        publishReady(incompleteId)
+        publishReady(bothId)
+        run(
+            ScrapeRows.placeFormat(
+                incomplete,
+                "Incompleto",
+                scrapedAt = "2026-09-10T11:00:00.000Z",
+                extra =
+                    mapOf(
+                        "temporarilyClosed" to "True",
+                    ),
+            ),
+            ScrapeRows.placeFormat(
+                both,
+                "Fechado de Vez",
+                scrapedAt = "2026-09-10T11:00:00.000Z",
+                extra = mapOf("temporarilyClosed" to "True", "permanentlyClosed" to "True"),
+            ),
+        )
+        curation.setInfo(incompleteId, RestaurantInfo(null, null, null, 2))
+        run(
+            ScrapeRows.placeFormat(
+                incomplete,
+                "Incompleto",
+                scrapedAt = "2026-09-20T11:00:00.000Z",
+                extra =
+                    mapOf(
+                        "temporarilyClosed" to "False",
+                    ),
+            ),
+        )
+        assertThat(jdbc.queryForMap("select status, status_reason from catalog_restaurant where id = ?", incompleteId))
+            .containsEntry("status", "paused")
+            .containsEntry("status_reason", "incomplete")
+        assertThat(status(bothId)).isEqualTo("closed")
+    }
+
+    @Test
+    fun `setting the same hours again records nothing`() {
+        val (_, id) = importDraft()
+        val hours = (1..7).map { OpeningInterval(it, 720, 900) }
+        curation.setHours(id, hours)
+        val before = changes(id).size
+        curation.setHours(id, hours.reversed())
+        assertThat(changes(id)).hasSize(before)
+    }
+
+    @Test
     fun `a curator's change survives a re-import of an unchanged source record`() {
         val (externalId, id) = importDraft()
         jdbc.update("update catalog_restaurant set name = 'Forno Rossio by Ana' where id = ?", id)
