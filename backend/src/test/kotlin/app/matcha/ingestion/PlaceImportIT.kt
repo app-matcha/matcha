@@ -45,7 +45,7 @@ class PlaceImportIT(
         assertThat(row)
             .containsEntry("phone", "+351213420607")
             .containsEntry("website", "https://example.pt/")
-            .containsEntry("price_level", 3)
+            .containsEntry("price_level", 2)
             .containsEntry("review_count", 812)
             .containsEntry("status", "draft")
         val tags =
@@ -90,6 +90,22 @@ class PlaceImportIT(
         assertThat(
             jdbc.queryForObject("select name from catalog_restaurant where external_id = ?", String::class.java, id),
         ).isEqualTo("Nome Novo")
+    }
+
+    @Test
+    fun `a later scrape that lacks a field keeps the stored value, and an undated scrape never wins`() {
+        val id = ScrapeRows.newId()
+        run(listOf(ScrapeRows.placeFormat(id, "Completo")))
+        val later = run(listOf(ScrapeRows.listFormat(id, "Completo", scrapedAt = "2026-09-15T00:00:00.000Z")))
+        assertThat(later.changedPlaces).isOne
+        run(listOf(ScrapeRows.placeFormat(id, "Sem data", scrapedAt = "")))
+
+        val row = jdbc.queryForMap("select name, price_level, review_count, phone from catalog_restaurant where external_id = ?", id)
+        assertThat(row)
+            .containsEntry("name", "Completo")
+            .containsEntry("price_level", 2)
+            .containsEntry("review_count", 812)
+            .containsEntry("phone", "+351213420607")
     }
 
     @Test

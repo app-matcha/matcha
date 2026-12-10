@@ -30,12 +30,13 @@ class CleaningTest {
         assertThat(Cleaning.hours(withClosedMonday)?.map { it.weekday }).containsExactly(2, 3, 4, 5, 6, 7)
         assertThat(Cleaning.hours(listOf("Monday" to listOf("7:30–11\u202FPM")))).isNull()
         assertThat(Cleaning.hours(everyDay("whenever"))).isNull()
+        assertThat(Cleaning.hours(everyDay("12 to 12\u202FPM, 7 to 11\u202FPM"))?.first()).isEqualTo(SourceHours(1, 1140, 1380))
     }
 
     @Test
     fun `price ranges become a level from 1 to 4`() {
         assertThat(listOf("€5–10", "€10–15", "€15–20", "€20–40", "€25–50", "€50+", "€100+").map(Cleaning::priceLevel))
-            .containsExactly(1, 1, 2, 3, 3, 4, 4)
+            .containsExactly(1, 1, 2, 2, 3, 4, 4)
         assertThat(Cleaning.priceLevel("$222")).isNull()
         assertThat(Cleaning.priceLevel(null)).isNull()
     }
@@ -94,5 +95,30 @@ class CleaningTest {
         assertThat(merged.phone).isEqualTo("+351213420607")
         assertThat(merged.priceLevel).isEqualTo(2)
         assertThat(merged.tagSlugs).containsExactly("italian", "pizza")
+    }
+
+    @Test
+    fun `the newest known closure flag wins`() {
+        val place =
+            SourcePlace(
+                externalId = "ChIJy",
+                name = "Reaberto",
+                address = null,
+                phone = null,
+                website = null,
+                lat = 38.7,
+                lng = -9.1,
+                countryCode = "PT",
+                priceLevel = null,
+                rating = null,
+                reviewCount = null,
+                hours = null,
+                tagSlugs = emptyList(),
+                permanentlyClosed = true,
+                scrapedAt = Instant.parse("2026-09-01T00:00:00Z"),
+            )
+        val reopened = place.copy(permanentlyClosed = false, scrapedAt = Instant.parse("2026-09-07T00:00:00Z"))
+        val unknown = place.copy(permanentlyClosed = null, scrapedAt = Instant.parse("2026-09-08T00:00:00Z"))
+        assertThat(Merging.merge(listOf(place, reopened, unknown)).permanentlyClosed).isFalse
     }
 }

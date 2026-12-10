@@ -4,7 +4,10 @@ object Merging {
     fun merge(places: List<SourcePlace>): SourcePlace {
         require(places.isNotEmpty())
         if (places.size == 1) return places.single()
-        val ordered = places.sortedWith(compareByDescending<SourcePlace> { it.scrapedAt }.thenByDescending { completeness(it) })
+        val ordered =
+            places.sortedWith(
+                compareByDescending<SourcePlace, java.time.Instant?>(nullsFirst()) { it.scrapedAt }.thenByDescending { completeness(it) },
+            )
         val first = ordered.first()
         return first.copy(
             address = ordered.firstNotNullOfOrNull { it.address },
@@ -16,7 +19,7 @@ object Merging {
             reviewCount = ordered.firstNotNullOfOrNull { it.reviewCount },
             hours = ordered.firstNotNullOfOrNull { it.hours },
             tagSlugs = ordered.flatMap { it.tagSlugs }.distinct().sorted(),
-            permanentlyClosed = ordered.any { it.permanentlyClosed },
+            permanentlyClosed = ordered.firstNotNullOfOrNull { it.permanentlyClosed },
         )
     }
 

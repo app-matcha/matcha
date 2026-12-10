@@ -31,7 +31,11 @@ class Curation(
         val missing = PublishRules.missing(details)
         if (missing.isNotEmpty()) throw NotPublishableException(missing)
         catalog.setStatus(id, RestaurantStatus.LIVE)
-        events.publishEvent(RestaurantPublished(id, requireNotNull(restaurant.areaId), details.tags.map { it.id }))
+        if (restaurant.status == RestaurantStatus.PAUSED) {
+            events.publishEvent(RestaurantUpdated(id, listOf("status")))
+        } else {
+            events.publishEvent(RestaurantPublished(id, requireNotNull(restaurant.areaId), details.tags.map { it.id }))
+        }
     }
 
     fun pause(id: UUID) {

@@ -32,7 +32,9 @@ object Cleaning {
 
     fun website(value: String?): String? = text(value)?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
 
-    fun rating(value: String?): Double? = text(value)?.toDoubleOrNull()?.takeIf { it in 0.0..5.0 }
+    fun rating(value: String?): Double? = text(value)?.toDoubleOrNull()?.takeIf { it in 0.0..5.0 }?.let { Math.round(it * 10) / 10.0 }
+
+    fun coordinate(value: Double): Double = Math.round(value * 1e7) / 1e7
 
     fun count(value: String?): Int? = text(value)?.toDoubleOrNull()?.toInt()?.takeIf { it >= 0 }
 
@@ -41,12 +43,12 @@ object Cleaning {
         val low = match.groupValues[1].toInt()
         val high = match.groupValues[2].toIntOrNull()
         val plus = match.groupValues[3].isNotEmpty()
-        val bound = if (plus || high == null) low else high
+        val typical = if (plus || high == null) low.toDouble() else (low + high) / 2.0
         return when {
             plus && low >= 50 -> 4
-            bound <= 15 -> 1
-            bound <= 30 -> 2
-            bound <= 60 -> 3
+            typical <= 15 -> 1
+            typical <= 30 -> 2
+            typical <= 50 -> 3
             else -> 4
         }
     }
@@ -59,7 +61,7 @@ object Cleaning {
                 .flatMap { it.split(",") }
                 .map { normalise(it) }
                 .filter { it.isNotEmpty() && it != "closed" }
-                .map { interval(weekday, it) ?: return null }
+                .mapNotNull { text -> if (isEmptyRange(text)) null else interval(weekday, text) ?: return null }
         }
     }
 
@@ -82,6 +84,12 @@ object Cleaning {
         val end = if (closes == 0) DAY else closes
         if (opens == end) return null
         return SourceHours(weekday, opens, end)
+    }
+
+    private fun isEmptyRange(text: String): Boolean {
+        val match = range.matchEntire(text) ?: return false
+        val (h1, m1, ap1, h2, m2, ap2) = match.destructured
+        return h1 == h2 && m1 == m2 && (ap1 == ap2 || ap1.isEmpty())
     }
 
     private fun minute(

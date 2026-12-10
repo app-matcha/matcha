@@ -27,7 +27,7 @@ create table catalog_tag
     kind  text not null check (kind in ('cuisine', 'category', 'vibe', 'dietary', 'occasion', 'review')),
     slug  text not null check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
     label text not null,
-    unique (kind, slug)
+    unique (slug)
 );
 
 create table catalog_restaurant

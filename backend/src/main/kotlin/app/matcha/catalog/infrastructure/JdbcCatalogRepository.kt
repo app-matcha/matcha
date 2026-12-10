@@ -229,7 +229,8 @@ class JdbcCatalogRepository(
             .sql(
                 """
                 update catalog_restaurant r
-                set area_id = (select a.id from catalog_area a where ST_Covers(a.boundary, r.location::geometry) order by a.id limit 1)
+                set area_id = (select a.id from catalog_area a where ST_Covers(a.boundary, r.location::geometry) order by a.id limit 1),
+                    updated_at = now()
                 where r.id = ?
                 returning r.area_id
                 """.trimIndent(),

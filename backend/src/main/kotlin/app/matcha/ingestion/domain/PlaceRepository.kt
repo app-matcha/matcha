@@ -9,6 +9,11 @@ data class StoredPlace(
 )
 
 interface PlaceRepository {
+    fun lockKey(
+        source: String,
+        externalId: String,
+    )
+
     fun lock(
         source: String,
         externalId: String,

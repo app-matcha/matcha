@@ -3,7 +3,7 @@ package app.matcha.catalog.application
 import app.matcha.catalog.domain.AreaSource
 import app.matcha.catalog.domain.CatalogRepository
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.event.ApplicationReadyEvent
+import org.springframework.boot.context.event.ApplicationStartedEvent
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -15,7 +15,7 @@ class ReferenceData(
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    @EventListener(ApplicationReadyEvent::class)
+    @EventListener(ApplicationStartedEvent::class)
     @Transactional
     fun syncAreas() {
         var changed = 0

@@ -25,7 +25,7 @@ data class SourcePlace(
     val reviewCount: Int?,
     val hours: List<SourceHours>?,
     val tagSlugs: List<String>,
-    val permanentlyClosed: Boolean,
+    val permanentlyClosed: Boolean?,
     val scrapedAt: Instant?,
 ) {
     fun changedSince(previous: SourcePlace): Set<ImportedField> =
@@ -40,7 +40,7 @@ data class SourcePlace(
             if (reviewCount != previous.reviewCount) add(ImportedField.REVIEW_COUNT)
             if (hours != previous.hours) add(ImportedField.HOURS)
             if (tagSlugs.toSet() != previous.tagSlugs.toSet()) add(ImportedField.TAGS)
-            if (permanentlyClosed != previous.permanentlyClosed) add(ImportedField.PERMANENTLY_CLOSED)
+            if ((permanentlyClosed == true) != (previous.permanentlyClosed == true)) add(ImportedField.PERMANENTLY_CLOSED)
         }
 
     fun toImported(
@@ -60,7 +60,7 @@ data class SourcePlace(
         reviewCount = reviewCount,
         hours = hours?.map { ImportedHours(it.weekday, it.opensMinute, it.closesMinute) },
         tagSlugs = tagSlugs,
-        permanentlyClosed = permanentlyClosed,
+        permanentlyClosed = permanentlyClosed == true,
         seenAt = seenAt,
     )
 }

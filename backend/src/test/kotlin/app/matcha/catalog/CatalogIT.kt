@@ -115,7 +115,7 @@ class CatalogIT(
                 jsonPath("$.name") { value("Forno Rossio") }
                 jsonPath("$.cuisine_line") { value("Pizza") }
                 jsonPath("$.area") { value("Santa Maria Maior") }
-                jsonPath("$.price_level") { value(3) }
+                jsonPath("$.price_level") { value(2) }
                 jsonPath("$.hours[0].weekday") { value(1) }
                 jsonPath("$.hours[0].opens") { value("12:00") }
                 jsonPath("$.hours[0].closes") { value("15:00") }

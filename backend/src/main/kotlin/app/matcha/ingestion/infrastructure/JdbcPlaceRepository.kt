@@ -15,6 +15,17 @@ class JdbcPlaceRepository(
     private val jdbc: JdbcClient,
     private val json: JsonMapper,
 ) : PlaceRepository {
+    override fun lockKey(
+        source: String,
+        externalId: String,
+    ) {
+        jdbc
+            .sql("select pg_advisory_xact_lock(hashtextextended(?, 0))")
+            .param("ingestion:$source:$externalId")
+            .query { _, _ -> }
+            .list()
+    }
+
     override fun lock(
         source: String,
         externalId: String,

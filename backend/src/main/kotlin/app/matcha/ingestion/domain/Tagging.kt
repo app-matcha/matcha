@@ -70,6 +70,8 @@ object Tagging {
             "steak" to "steakhouse",
             "bakery" to "bakery",
             "michelin" to "fine-dining",
+            "breakfast" to "brunch",
+            "tascas" to "portuguese",
         )
 
     fun suggest(
