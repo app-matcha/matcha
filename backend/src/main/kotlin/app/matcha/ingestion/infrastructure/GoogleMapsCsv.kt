@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.dataformat.csv.CsvMapper
-import tools.jackson.dataformat.csv.CsvReadFeature
 import java.io.Reader
 import java.time.Instant
 
@@ -18,7 +17,7 @@ import java.time.Instant
 class GoogleMapsCsv(
     private val json: JsonMapper,
 ) : PlaceFormat {
-    private val csv = CsvMapper.builder().enable(CsvReadFeature.WRAP_AS_ARRAY).build()
+    private val csv = CsvMapper.builder().build()
 
     override fun read(reader: Reader): List<SourceRecord> {
         val text = reader.readText().removePrefix("\uFEFF")

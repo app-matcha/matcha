@@ -142,6 +142,17 @@ class CatalogIT(
     }
 
     @Test
+    fun `photo URLs must be absolute https URLs`() {
+        val (_, id) = importDraft()
+        val bad = listOf("http://photos.matcha.test/a.jpg", "https://", "javascript:alert(1)", "https://user@photos.matcha.test/a.jpg")
+        bad.forEach { url ->
+            assertThatThrownBy { curation.setHeroPhoto(id, url) }.isInstanceOf(IllegalArgumentException::class.java)
+        }
+        assertThatThrownBy { curation.setDishes(id, listOf(Dish("Bacalhau", 1800, "http://photos.matcha.test/b.jpg"))) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+    }
+
+    @Test
     fun `a restaurant outside every area can be imported but not published`() {
         val (_, id) = importDraft("Francesinha Porto", ScrapeRows.PORTO)
         curation.setHeroPhoto(id, "https://photos.matcha.test/porto.jpg")

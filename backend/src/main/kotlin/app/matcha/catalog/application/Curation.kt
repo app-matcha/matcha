@@ -14,6 +14,7 @@ import app.matcha.platform.web.NotFoundException
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.net.URI
 import java.util.UUID
 
 @Service
@@ -72,7 +73,7 @@ class Curation(
         url: String,
     ) {
         val restaurant = locked(id)
-        require(url.startsWith("https://")) { "Photo URLs must use https" }
+        requireHttps(url)
         catalog.save(restaurant.copy(heroPhotoUrl = url))
         announce(restaurant, "hero_photo")
     }
@@ -82,7 +83,7 @@ class Curation(
         urls: List<String>,
     ) {
         val restaurant = locked(id)
-        require(urls.all { it.startsWith("https://") }) { "Photo URLs must use https" }
+        urls.forEach(::requireHttps)
         catalog.replacePhotos(id, urls)
         announce(restaurant, "photos")
     }
@@ -93,6 +94,7 @@ class Curation(
     ) {
         val restaurant = locked(id)
         require(dishes.all { it.name.isNotBlank() && (it.priceCents ?: 0) >= 0 }) { "Dishes need a name and a price of 0 or more" }
+        dishes.mapNotNull { it.photoUrl }.forEach(::requireHttps)
         catalog.replaceDishes(id, dishes)
         announce(restaurant, "dishes")
     }
@@ -103,6 +105,13 @@ class Curation(
     ) {
         catalog.recordChange(restaurant.id, "curator", listOf(field))
         if (restaurant.status in VISIBLE) events.publishEvent(RestaurantUpdated(restaurant.id, listOf(field)))
+    }
+
+    private fun requireHttps(url: String) {
+        val uri = runCatching { URI(url) }.getOrNull()
+        require(uri != null && uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null) {
+            "Photo URLs must be absolute https URLs"
+        }
     }
 
     private fun locked(id: UUID) = catalog.lock(id) ?: throw NotFoundException("No such restaurant")

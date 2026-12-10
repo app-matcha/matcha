@@ -167,6 +167,7 @@ $$
                     execute format('revoke all on table catalog_city, catalog_area, catalog_tag, catalog_restaurant, ' ||
                                    'catalog_restaurant_tag, catalog_opening_hours, catalog_photo, catalog_dish, ' ||
                                    'catalog_restaurant_change from %I', api_role);
+                    execute format('revoke all on sequence catalog_restaurant_change_id_seq from %I', api_role);
                 end if;
             end loop;
     end
