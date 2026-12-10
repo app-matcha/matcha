@@ -21,8 +21,9 @@ iOS app ──HTTPS──> Caddy :443 ──> api:3000
 
 Memory limits on the app server: API 2 GB (heap 1.25 GB), consumers 1.5 GB
 (heap 1 GB), Prometheus 512 MB, Caddy 128 MB, node exporter 64 MB. Kafka gets
-a 2 GB heap in a 3 GB container, and each partition keeps at most 512 MB
-(about 30 GB for 10 topics of 6 partitions).
+a 2 GB heap in a 3 GB container. Each partition keeps 512 MB of closed
+segments plus the open one (128 MB), so 10 topics of 6 partitions use at most
+about 38 GB of the Kafka server's 80 GB disk.
 
 Files:
 
@@ -43,6 +44,8 @@ Files:
   (Dashboard, Database settings, SSL configuration, Download certificate).
 - A domain for the API, for example `api.matcha.app`, with DNS you can edit.
 - An email address for Let's Encrypt.
+- Docker Engine 27 or later with the Compose plugin on both servers (IPv6
+  NAT for containers and `start_interval` in health checks depend on it).
 - The app server must be a Hetzner Cloud server (private networks only join
   Cloud servers) and must have a public IPv6 address, because the Supabase
   database is reached over IPv6 unless the project buys the IPv4 add-on.
@@ -55,13 +58,13 @@ With the `hcloud` CLI, or the same steps in the Cloud Console:
 hcloud network create --name matcha --ip-range 10.0.0.0/16
 hcloud network add-subnet matcha --network-zone eu-central --type cloud --ip-range 10.0.0.0/24
 hcloud server attach-to-network <app-server> --network matcha --ip 10.0.0.2
-hcloud server create --name matcha-kafka --type cx33 --image ubuntu-24.04 --location fsn1 --ssh-key <key> --network matcha
+hcloud server create --name matcha-kafka --type cx33 --image ubuntu-24.04 --location fsn1 --ssh-key <key>
 hcloud server attach-to-network matcha-kafka --network matcha --ip 10.0.0.3
 ```
 
-If `server create --network` already gave the Kafka server an address, detach
-it and attach again with `--ip 10.0.0.3`. The IPs are fixed in the compose
-files and `prometheus.yml`.
+The IPs are fixed in the compose files and `prometheus.yml`. On each server,
+`ip -4 addr` must show its private address before the stacks start; Kafka and
+the node exporters bind to it.
 
 Cloud Firewalls filter public traffic only. Hetzner does not filter the private
 network, so Kafka listens on the private IP only and the Kafka server also runs
@@ -86,6 +89,10 @@ Port 22 on the app server stays open to everyone because GitHub's runners have
 no fixed addresses. Password login is off (step 2) and the CI key can only run
 the deploy command (step 3).
 
+Kafka has no authentication or TLS on the private network. Only the two
+servers are on it and ufw on the Kafka server admits only the app server.
+Add SASL before putting any other server on the network.
+
 Docker's published ports skip ufw, so on the app server the Cloud Firewall is
 what protects them. Prometheus is published on `127.0.0.1` only.
 
@@ -106,7 +113,10 @@ passwords:
 ```bash
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/10-matcha.conf
 systemctl reload ssh
+sshd -T | grep -Ei 'passwordauthentication|kbdinteractiveauthentication|permitrootlogin'
 ```
+
+The last command must print `no`, `no` and `without-password`.
 
 ## 3. App server
 
@@ -115,28 +125,35 @@ Create the deploy user and the folder:
 ```bash
 useradd --create-home --shell /bin/bash deploy
 usermod -aG docker deploy
-install -d -o deploy -g deploy -m 750 /opt/matcha /opt/matcha/bin
-install -d -o root -g root -m 755 /opt/matcha/secrets
+install -d -o deploy -g deploy -m 750 /opt/matcha
+install -d -o root -g root -m 755 /opt/matcha/bin /opt/matcha/secrets
+install -d -o deploy -g deploy -m 700 /home/deploy/.ssh
 ```
 
-Membership of the `docker` group is equivalent to root on this server, which
-is why the key below is locked to one command.
+Copy `deploy/bin/matcha-deploy` and `deploy/app/.env.example` from a checkout
+of this repo to the server (for example with `scp`), then:
 
-Copy `bin/matcha-deploy` to `/opt/matcha/bin/matcha-deploy`, owned by root,
-mode 755. Make an SSH key for CI on your laptop
+```bash
+install -o root -g root -m 755 matcha-deploy /opt/matcha/bin/matcha-deploy
+install -o deploy -g deploy -m 600 .env.example /opt/matcha/.env
+```
+
+Make an SSH key for CI on your laptop
 (`ssh-keygen -t ed25519 -f matcha-deploy -C github-actions`) and put the public
-key in `/home/deploy/.ssh/authorized_keys` like this:
+key in `/home/deploy/.ssh/authorized_keys` (mode 600, owned by `deploy`):
 
 ```
 restrict,command="/opt/matcha/bin/matcha-deploy" ssh-ed25519 AAAA... github-actions
 ```
 
-Settings, from `app/.env.example`:
-
-```bash
-cp .env.example /opt/matcha/.env
-chown deploy:deploy /opt/matcha/.env && chmod 600 /opt/matcha/.env
-```
+With that key, CI can only ask for `deploy sha-<commit>`. The script checks
+with GitHub that the commit is on `develop`, downloads that commit's
+`deploy/app` files itself and runs them. It needs `curl` and `python3`, which
+Ubuntu has. Two limits remain: the `deploy` user is in the `docker` group,
+which is equivalent to root, so whoever can log in as `deploy` some other way
+owns the server; and the image is trusted by its tag, so anyone who can push
+to the repository's GHCR package can replace an image. Keep write access to
+the repository small.
 
 Fill in `API_DOMAIN`, `ACME_EMAIL` and `SUPABASE_PROJECT_REF`. Leave
 `IMAGE_TAG` empty; the deploy script sets it. `COMPOSE_PROFILES=consumers`
@@ -160,14 +177,25 @@ Copy the Supabase certificate to `/opt/matcha/supabase-ca.crt` (mode 644).
 JDBC checks the server certificate and hostname against it
 (`sslmode=verify-full`).
 
-Check IPv6 from the host and from a container before the first deploy:
+Check IPv6, TLS and the pooler from the host and from a container before the
+first deploy:
 
 ```bash
 curl -6 -sS -o /dev/null -w '%{http_code}\n' https://ipv6.google.com
 docker network create --ipv6 ipv6-check
 docker run --rm --network ipv6-check alpine nc -z -w 5 db.<project-ref>.supabase.co 6543 && echo ok
 docker network rm ipv6-check
+for port in 5432 6543; do
+  docker run --rm -v /opt/matcha/supabase-ca.crt:/ca.crt:ro postgres:17-alpine \
+    psql "host=db.<project-ref>.supabase.co port=$port dbname=postgres user=postgres sslmode=verify-full sslrootcert=/ca.crt" \
+    -c 'select version()'
+done
 ```
+
+After the first deploy, look for `prepared statement "S_1" does not exist` or
+`already exists` in `docker compose logs api`. The dedicated pooler supports
+prepared statements on PgBouncer 1.21 and later; if those errors appear, add
+`&prepareThreshold=0` to `DATABASE_URL` in `compose.yaml`.
 
 The compose network has IPv6 on with a private ULA range; Docker translates it
 to the server's public IPv6 address on the way out.
@@ -178,15 +206,8 @@ to the server's public IPv6 address on the way out.
 install -d -m 750 /opt/matcha-kafka && cd /opt/matcha-kafka
 ```
 
-Copy `kafka/compose.yaml` here. Make the cluster id once and keep it:
-
-```bash
-printf 'KAFKA_CLUSTER_ID=%s\n' "$(docker run --rm apache/kafka:4.3.2 /opt/kafka/bin/kafka-storage.sh random-uuid)" > .env
-chmod 600 .env
-docker compose up -d --wait
-```
-
-Allow only the app server to reach Kafka and the node exporter:
+First allow only the app server to reach Kafka and the node exporter. Kafka
+uses host networking here, so ufw does apply:
 
 ```bash
 ufw default deny incoming
@@ -196,7 +217,14 @@ ufw allow from 10.0.0.2 to 10.0.0.3 port 9100 proto tcp
 ufw enable
 ```
 
-Kafka uses host networking here, so ufw does apply. The API creates its topics
+Copy `deploy/kafka/compose.yaml` here. Make the cluster id once and keep it:
+
+```bash
+printf 'KAFKA_CLUSTER_ID=%s\n' "$(docker run --rm apache/kafka:4.3.2 /opt/kafka/bin/kafka-storage.sh random-uuid)" > .env
+chmod 600 .env
+docker compose up -d --wait
+```
+ The API creates its topics
 on start (6 partitions, 30 days retention); automatic topic creation is off.
 
 From the app server, check the broker answers:
@@ -207,9 +235,12 @@ docker run --rm apache/kafka:4.3.2 /opt/kafka/bin/kafka-broker-api-versions.sh -
 
 ## 5. DNS
 
-Point an `A` record and an `AAAA` record for `API_DOMAIN` at the app server's
-public addresses. Caddy gets the certificate on first start; ports 80 and 443
-must be open by then.
+Point an `A` record at the app server's IPv4 address and an `AAAA` record at
+its IPv6 address (Hetzner gives a `/64`; the server uses `<prefix>::1`, shown
+by `ip -6 addr`). Caddy gets the certificate on first start, and Let's Encrypt
+may connect over IPv6, so check from another machine that both
+`curl -4 http://<domain>` and `curl -6 http://<domain>` reach the server
+before then.
 
 ## 6. GitHub
 
@@ -219,11 +250,14 @@ In the repository settings:
 | --- | --- | --- |
 | Environments, `production`, secrets | `DEPLOY_SSH_KEY` | the private key from step 3 |
 | Environments, `production`, secrets | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <app-server-ip>`, checked against the server's own key |
-| Environments, `production`, variables | `DEPLOY_HOST` | the app server's IP or name |
+| Environments, `production`, variables | `DEPLOY_HOST` | the same IP or name you passed to `ssh-keyscan` |
+| Environments, `production`, deployment branches | | `develop` only |
 | Actions, variables (repository) | `DEPLOY_ENABLED` | `true` once steps 1 to 5 are done |
 
-Until `DEPLOY_ENABLED` is `true`, the workflow only pushes images to GHCR. The
-`production` environment can require a reviewer before each deploy.
+Until `DEPLOY_ENABLED` is `true`, the workflow only pushes images to GHCR.
+Limiting the environment to `develop` stops a manual run from another branch
+from reaching the server. Add a required reviewer too if every deploy should
+wait for a person. Protect `develop` so only reviewed pull requests reach it.
 
 The image is `ghcr.io/app-matcha/matcha-backend`, private, linked to this
 repository. The server never stores a registry password: each deploy passes
@@ -232,17 +266,25 @@ the job's short-lived `GITHUB_TOKEN`, used once and logged out.
 ## Deploying
 
 Every push to `develop` whose CI passes builds `ghcr.io/app-matcha/matcha-backend:sha-<commit>`
-and deploys it. The workflow sends `app/compose.yaml`, `Caddyfile` and
-`prometheus.yml` from that commit and runs `matcha-deploy`, which:
+and deploys it. The workflow asks the server to run `matcha-deploy` for that
+commit, which:
 
-1. installs the files in `/opt/matcha` and sets `IMAGE_TAG`,
+1. checks the commit is on `develop`, downloads `deploy/app/compose.yaml`,
+   `Caddyfile` and `prometheus.yml` from it, installs them in `/opt/matcha`
+   and sets `IMAGE_TAG`,
 2. pulls and runs `docker compose up -d --wait`,
 3. if the pull fails or a container is not healthy within 5 minutes, puts back
-   the previous files and tag, starts them again and fails the job.
+   the previous files and tag, starts them again and fails the job,
+4. removes old images, keeping the current and previous release.
 
-The API container is replaced in place. Caddy holds requests for up to 30
-seconds while the new one starts, so clients see a slow request, not an error.
-A commit that changes only the iOS app also redeploys, with the same pause.
+The API container is replaced in place. Caddy holds requests for up to 60
+seconds while the new one starts, so clients normally see a slow request. If
+a start takes longer, they get 502s until it is up, and a deploy that fails
+its health check means several minutes of errors before the rollback is up.
+Measure the start time on the server after the first deploy. A commit that
+changes only the iOS app also redeploys, with the same pause. If the very
+first deploy fails there is nothing to roll back to and the stack is left as
+it is.
 
 The API runs Flyway on start over the direct connection (`:5432`); the
 dedicated pooler is transaction mode only. A rollback does not undo a
@@ -274,10 +316,13 @@ seconds and keeps 15 days (2 GB at most). Open it through SSH:
 ssh -L 9090:127.0.0.1:9090 <you>@<app-server>
 ```
 
-then <http://localhost:9090>. Useful queries: `up`,
+then <http://localhost:9090>. While the consumers are off, Prometheus logs
+that it cannot resolve `consumers`; that is expected. Useful queries: `up`,
 `jvm_memory_used_bytes{area="heap"}`, `hikaricp_connections_active`,
 `kafka_consumer_fetch_manager_records_lag_max`,
-`node_filesystem_avail_bytes{mountpoint="/"}`. There is no alerting yet.
+`node_filesystem_avail_bytes{mountpoint="/"}`. There is no alerting yet; the
+first alerts to add are disk space on both servers (Kafka data lives on `/`
+of the Kafka server), API down, and consumer lag.
 
 Resize triggers from decision 6: memory above 80% for days, Kafka disk above
 70%, consumer lag that does not recover.
@@ -291,9 +336,15 @@ the same code as the API). Turn it on with `COMPOSE_PROFILES=consumers` in
 
 ## Connection budget
 
-API 10 and consumers 5 connections through the dedicated pooler, plus one
-short Flyway connection on each deploy. Keep the total under half the plan's
-direct connection limit (decision 5).
+The API holds 10 and the consumers 5 client connections to the dedicated
+pooler. Pooler clients are limited separately (200 on Micro, 400 on Small).
+What counts against Postgres `max_connections` (60 on Micro, 90 on Small) is
+the pooler's pool size, set in the Supabase dashboard (Database settings,
+Connection pooling) and shared with Auth, Storage and the Data API. Set it to
+at least 15 so the app's connections never queue inside the pooler, and keep
+it at or below 40% of `max_connections` if the Data API is busy, otherwise at
+or below 80%. Flyway opens one more direct connection on each deploy. See
+<https://supabase.com/docs/guides/database/connection-management>.
 
 ## Moving Kafka to Confluent Cloud
 

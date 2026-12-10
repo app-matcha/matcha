@@ -31,7 +31,7 @@ x-backend: &backend
     start_interval: 3s
 
 x-backend-env: &backend-env
-  SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
+  SPRING_CONFIG_IMPORT: configtree:/run/secrets/
   DATABASE_URL: jdbc:postgresql://db.${SUPABASE_PROJECT_REF:?}.supabase.co:6543/postgres?sslmode=verify-full&sslrootcert=/etc/matcha/supabase-ca.crt
   DATABASE_USER: ${DATABASE_USER:-postgres}
   SUPABASE_URL: https://${SUPABASE_PROJECT_REF}.supabase.co
@@ -69,7 +69,7 @@ services:
     <<: *backend
     environment:
       <<: *backend-env
-      JAVA_TOOL_OPTIONS: -Xms1280m -Xmx1280m -XX:+ExitOnOutOfMemoryError
+      JAVA_TOOL_OPTIONS: -Xms1280m -Xmx1280m -XX:MaxMetaspaceSize=256m -XX:ReservedCodeCacheSize=128m -XX:MaxDirectMemorySize=128m -XX:+ExitOnOutOfMemoryError
       DATABASE_POOL_SIZE: "10"
       SPRING_FLYWAY_URL: jdbc:postgresql://db.${SUPABASE_PROJECT_REF}.supabase.co:5432/postgres?sslmode=verify-full&sslrootcert=/etc/matcha/supabase-ca.crt
       SPRING_FLYWAY_USER: $${DATABASE_USER}
@@ -82,9 +82,12 @@ services:
   consumers:
     <<: *backend
     profiles: [consumers]
+    depends_on:
+      api:
+        condition: service_healthy
     environment:
       <<: *backend-env
-      JAVA_TOOL_OPTIONS: -Xms1g -Xmx1g -XX:+ExitOnOutOfMemoryError
+      JAVA_TOOL_OPTIONS: -Xms1g -Xmx1g -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=96m -XX:MaxDirectMemorySize=96m -XX:+ExitOnOutOfMemoryError
       DATABASE_POOL_SIZE: "5"
       SPRING_FLYWAY_ENABLED: "false"
     deploy:
