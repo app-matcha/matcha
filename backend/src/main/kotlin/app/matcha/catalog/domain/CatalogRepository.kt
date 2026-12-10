@@ -1,0 +1,88 @@
+package app.matcha.catalog.domain
+
+import java.time.Instant
+import java.util.UUID
+
+data class NewRestaurant(
+    val id: UUID,
+    val slug: String,
+    val name: String,
+    val source: String,
+    val externalId: String,
+)
+
+interface CatalogRepository {
+    fun upsertCity(city: City)
+
+    fun upsertArea(area: AreaBoundary): Boolean
+
+    fun assignMissingAreas(): Int
+
+    fun areas(near: GeoPoint?): List<AreaSummary>
+
+    fun tags(): List<Tag>
+
+    fun tagsBySlug(slugs: Collection<String>): List<Tag>
+
+    fun findBySource(
+        source: String,
+        externalId: String,
+    ): Restaurant?
+
+    fun lock(id: UUID): Restaurant?
+
+    fun details(id: UUID): RestaurantDetails?
+
+    fun slugTaken(slug: String): Boolean
+
+    fun insert(restaurant: NewRestaurant)
+
+    fun save(restaurant: Restaurant)
+
+    fun assignArea(id: UUID): String?
+
+    fun setStatus(
+        id: UUID,
+        status: RestaurantStatus,
+        closedReason: String? = null,
+    )
+
+    fun replaceHours(
+        id: UUID,
+        hours: List<OpeningInterval>,
+    )
+
+    fun addTags(
+        id: UUID,
+        tagIds: Collection<UUID>,
+    )
+
+    fun replaceTags(
+        id: UUID,
+        tagIds: Collection<UUID>,
+    )
+
+    fun replacePhotos(
+        id: UUID,
+        urls: List<String>,
+    )
+
+    fun replaceDishes(
+        id: UUID,
+        dishes: List<Dish>,
+    )
+
+    fun recordChange(
+        id: UUID,
+        source: String,
+        fields: List<String>,
+    )
+
+    fun markVerified(
+        id: UUID,
+        at: Instant,
+        staleBefore: Instant,
+    )
+
+    fun flagUnverifiedSince(cutoff: Instant): Int
+}

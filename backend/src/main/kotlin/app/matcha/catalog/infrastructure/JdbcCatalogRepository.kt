@@ -1,0 +1,386 @@
+package app.matcha.catalog.infrastructure
+
+import app.matcha.catalog.domain.AreaBoundary
+import app.matcha.catalog.domain.AreaSummary
+import app.matcha.catalog.domain.CatalogRepository
+import app.matcha.catalog.domain.City
+import app.matcha.catalog.domain.Dish
+import app.matcha.catalog.domain.GeoPoint
+import app.matcha.catalog.domain.NewRestaurant
+import app.matcha.catalog.domain.OpeningHours
+import app.matcha.catalog.domain.OpeningInterval
+import app.matcha.catalog.domain.Restaurant
+import app.matcha.catalog.domain.RestaurantDetails
+import app.matcha.catalog.domain.RestaurantStatus
+import app.matcha.catalog.domain.Tag
+import app.matcha.catalog.domain.TagKind
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Repository
+import java.sql.ResultSet
+import java.sql.Timestamp
+import java.time.Instant
+import java.util.UUID
+
+@Repository
+class JdbcCatalogRepository(
+    private val jdbc: JdbcClient,
+) : CatalogRepository {
+    override fun upsertCity(city: City) {
+        jdbc
+            .sql(
+                "insert into catalog_city (id, name, country_code, timezone) values (?, ?, ?, ?) " +
+                    "on conflict (id) do update set name = excluded.name, country_code = excluded.country_code, timezone = excluded.timezone",
+            ).params(city.id, city.name, city.countryCode, city.timezone)
+            .update()
+    }
+
+    override fun upsertArea(area: AreaBoundary): Boolean =
+        jdbc
+            .sql(
+                """
+                insert into catalog_area (id, city_id, name, code, boundary)
+                values (:id, :cityId, :name, :code, ST_Multi(ST_SetSRID(ST_GeomFromGeoJSON(:geoJson), 4326)))
+                on conflict (id) do update
+                    set city_id = excluded.city_id, name = excluded.name, code = excluded.code,
+                        boundary = excluded.boundary, updated_at = now()
+                    where catalog_area.city_id is distinct from excluded.city_id
+                       or catalog_area.name is distinct from excluded.name
+                       or catalog_area.code is distinct from excluded.code
+                       or ST_AsBinary(catalog_area.boundary) is distinct from ST_AsBinary(excluded.boundary)
+                """.trimIndent(),
+            ).param("id", area.id)
+            .param("cityId", area.cityId)
+            .param("name", area.name)
+            .param("code", area.code)
+            .param("geoJson", area.geoJson)
+            .update() > 0
+
+    override fun assignMissingAreas(): Int =
+        jdbc
+            .sql(
+                """
+                update catalog_restaurant r
+                set area_id = (select a.id from catalog_area a where ST_Covers(a.boundary, r.location::geometry) order by a.id limit 1),
+                    updated_at = now()
+                where r.area_id is null and r.location is not null
+                  and exists (select 1 from catalog_area a where ST_Covers(a.boundary, r.location::geometry))
+                """.trimIndent(),
+            ).update()
+
+    override fun areas(near: GeoPoint?): List<AreaSummary> =
+        jdbc
+            .sql(
+                """
+                select a.id, a.name, c.name as city,
+                       (select count(*) from catalog_restaurant r where r.area_id = a.id and r.status = 'live') as place_count,
+                       case when cast(:lat as double precision) is null then null
+                            else round(ST_Distance(a.boundary::geography,
+                                 ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography))::int end as distance_m
+                from catalog_area a
+                join catalog_city c on c.id = a.city_id
+                order by distance_m nulls last, a.name
+                """.trimIndent(),
+            ).param("lat", near?.lat, java.sql.Types.DOUBLE)
+            .param("lng", near?.lng, java.sql.Types.DOUBLE)
+            .query { rs, _ ->
+                AreaSummary(
+                    id = rs.getString("id"),
+                    name = rs.getString("name"),
+                    city = rs.getString("city"),
+                    placeCount = rs.getInt("place_count"),
+                    distanceM = rs.getObject("distance_m") as Int?,
+                )
+            }.list()
+
+    override fun tags(): List<Tag> =
+        jdbc
+            .sql("select id, kind, slug, label from catalog_tag order by kind, label")
+            .query { rs, _ -> rs.toTag() }
+            .list()
+
+    override fun tagsBySlug(slugs: Collection<String>): List<Tag> {
+        if (slugs.isEmpty()) return emptyList()
+        return jdbc
+            .sql("select id, kind, slug, label from catalog_tag where slug in (:slugs) order by kind, label")
+            .param("slugs", slugs)
+            .query { rs, _ -> rs.toTag() }
+            .list()
+    }
+
+    override fun findBySource(
+        source: String,
+        externalId: String,
+    ): Restaurant? =
+        jdbc
+            .sql("$SELECT_RESTAURANT where source = ? and external_id = ? for update")
+            .params(source, externalId)
+            .query { rs, _ -> rs.toRestaurant() }
+            .optional()
+            .orElse(null)
+
+    override fun lock(id: UUID): Restaurant? =
+        jdbc
+            .sql("$SELECT_RESTAURANT where id = ? for update")
+            .param(id)
+            .query { rs, _ -> rs.toRestaurant() }
+            .optional()
+            .orElse(null)
+
+    override fun details(id: UUID): RestaurantDetails? {
+        val row =
+            jdbc
+                .sql(
+                    """
+                    select r.id, r.slug, r.status, r.name, r.address, r.phone, r.website,
+                           ST_Y(r.location::geometry) as lat, ST_X(r.location::geometry) as lng,
+                           r.area_id, r.price_level, r.rating, r.review_count, r.hero_photo_url,
+                           r.source, r.external_id, r.verified_at, a.name as area_name, c.timezone
+                    from catalog_restaurant r
+                    left join catalog_area a on a.id = r.area_id
+                    left join catalog_city c on c.id = a.city_id
+                    where r.id = ?
+                    """.trimIndent(),
+                ).param(id)
+                .query { rs, _ -> Triple(rs.toRestaurant(), rs.getString("area_name"), rs.getString("timezone")) }
+                .optional()
+                .orElse(null) ?: return null
+        val tags =
+            jdbc
+                .sql(
+                    "select t.id, t.kind, t.slug, t.label from catalog_restaurant_tag rt " +
+                        "join catalog_tag t on t.id = rt.tag_id where rt.restaurant_id = ? order by t.kind, t.label",
+                ).param(id)
+                .query { rs, _ -> rs.toTag() }
+                .list()
+        val hours =
+            jdbc
+                .sql(
+                    "select weekday, opens_minute, closes_minute from catalog_opening_hours " +
+                        "where restaurant_id = ? order by weekday, opens_minute",
+                ).param(id)
+                .query { rs, _ -> OpeningInterval(rs.getInt("weekday"), rs.getInt("opens_minute"), rs.getInt("closes_minute")) }
+                .list()
+        val photos =
+            jdbc
+                .sql("select url from catalog_photo where restaurant_id = ? order by position")
+                .param(id)
+                .query(String::class.java)
+                .list()
+                .filterNotNull()
+        val dishes =
+            jdbc
+                .sql("select name, price_cents, photo_url from catalog_dish where restaurant_id = ? order by position")
+                .param(id)
+                .query { rs, _ -> Dish(rs.getString("name"), rs.getObject("price_cents") as Int?, rs.getString("photo_url")) }
+                .list()
+        return RestaurantDetails(
+            restaurant = row.first,
+            areaName = row.second,
+            timezone = row.third,
+            tags = tags,
+            hours = OpeningHours(hours),
+            photoUrls = photos,
+            dishes = dishes,
+        )
+    }
+
+    override fun slugTaken(slug: String) =
+        jdbc
+            .sql("select exists (select 1 from catalog_restaurant where slug = ?)")
+            .param(slug)
+            .query(Boolean::class.java)
+            .single()
+
+    override fun insert(restaurant: NewRestaurant) {
+        jdbc
+            .sql("insert into catalog_restaurant (id, slug, name, source, external_id) values (?, ?, ?, ?, ?)")
+            .params(restaurant.id, restaurant.slug, restaurant.name, restaurant.source, restaurant.externalId)
+            .update()
+    }
+
+    override fun save(restaurant: Restaurant) {
+        jdbc
+            .sql(
+                """
+                update catalog_restaurant
+                set name = :name, address = :address, phone = :phone, website = :website,
+                    location = case when cast(:lat as double precision) is null then null
+                                    else ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography end,
+                    price_level = :priceLevel, rating = :rating, review_count = :reviewCount,
+                    hero_photo_url = :heroPhotoUrl, updated_at = now()
+                where id = :id
+                """.trimIndent(),
+            ).param("name", restaurant.name)
+            .param("address", restaurant.address)
+            .param("phone", restaurant.phone)
+            .param("website", restaurant.website)
+            .param("lat", restaurant.location?.lat, java.sql.Types.DOUBLE)
+            .param("lng", restaurant.location?.lng, java.sql.Types.DOUBLE)
+            .param("priceLevel", restaurant.priceLevel, java.sql.Types.SMALLINT)
+            .param("rating", restaurant.rating, java.sql.Types.NUMERIC)
+            .param("reviewCount", restaurant.reviewCount, java.sql.Types.INTEGER)
+            .param("heroPhotoUrl", restaurant.heroPhotoUrl)
+            .param("id", restaurant.id)
+            .update()
+    }
+
+    override fun assignArea(id: UUID): String? =
+        jdbc
+            .sql(
+                """
+                update catalog_restaurant r
+                set area_id = (select a.id from catalog_area a where ST_Covers(a.boundary, r.location::geometry) order by a.id limit 1),
+                    updated_at = now()
+                where r.id = ?
+                returning r.area_id
+                """.trimIndent(),
+            ).param(id)
+            .query(String::class.java)
+            .optional()
+            .orElse(null)
+
+    override fun setStatus(
+        id: UUID,
+        status: RestaurantStatus,
+        closedReason: String?,
+    ) {
+        jdbc
+            .sql(
+                """
+                update catalog_restaurant
+                set status = :status, closed_reason = :closedReason, updated_at = now(),
+                    published_at = case when :status = 'live' then coalesce(published_at, now()) else published_at end
+                where id = :id
+                """.trimIndent(),
+            ).param("status", status.value)
+            .param("closedReason", closedReason)
+            .param("id", id)
+            .update()
+    }
+
+    override fun replaceHours(
+        id: UUID,
+        hours: List<OpeningInterval>,
+    ) {
+        jdbc.sql("delete from catalog_opening_hours where restaurant_id = ?").param(id).update()
+        hours.distinctBy { it.weekday to it.opensMinute }.forEach {
+            jdbc
+                .sql("insert into catalog_opening_hours (restaurant_id, weekday, opens_minute, closes_minute) values (?, ?, ?, ?)")
+                .params(id, it.weekday, it.opensMinute, it.closesMinute)
+                .update()
+        }
+    }
+
+    override fun addTags(
+        id: UUID,
+        tagIds: Collection<UUID>,
+    ) {
+        tagIds.forEach {
+            jdbc
+                .sql("insert into catalog_restaurant_tag (restaurant_id, tag_id) values (?, ?) on conflict do nothing")
+                .params(id, it)
+                .update()
+        }
+    }
+
+    override fun replaceTags(
+        id: UUID,
+        tagIds: Collection<UUID>,
+    ) {
+        jdbc.sql("delete from catalog_restaurant_tag where restaurant_id = ?").param(id).update()
+        addTags(id, tagIds)
+    }
+
+    override fun replacePhotos(
+        id: UUID,
+        urls: List<String>,
+    ) {
+        jdbc.sql("delete from catalog_photo where restaurant_id = ?").param(id).update()
+        urls.forEachIndexed { position, url ->
+            jdbc
+                .sql("insert into catalog_photo (restaurant_id, position, url) values (?, ?, ?)")
+                .params(id, position, url)
+                .update()
+        }
+    }
+
+    override fun replaceDishes(
+        id: UUID,
+        dishes: List<Dish>,
+    ) {
+        jdbc.sql("delete from catalog_dish where restaurant_id = ?").param(id).update()
+        dishes.forEachIndexed { position, dish ->
+            jdbc
+                .sql("insert into catalog_dish (restaurant_id, position, name, price_cents, photo_url) values (?, ?, ?, ?, ?)")
+                .params(listOf(id, position, dish.name, dish.priceCents, dish.photoUrl))
+                .update()
+        }
+    }
+
+    override fun recordChange(
+        id: UUID,
+        source: String,
+        fields: List<String>,
+    ) {
+        jdbc
+            .sql("insert into catalog_restaurant_change (restaurant_id, source, fields) values (?, ?, ?)")
+            .params(id, source, fields.toTypedArray())
+            .update()
+    }
+
+    override fun markVerified(
+        id: UUID,
+        at: Instant,
+        staleBefore: Instant,
+    ) {
+        jdbc
+            .sql(
+                "update catalog_restaurant set verified_at = greatest(verified_at, :at), " +
+                    "review_due = review_due and greatest(verified_at, :at) < :staleBefore where id = :id",
+            ).param("at", Timestamp.from(at))
+            .param("staleBefore", Timestamp.from(staleBefore))
+            .param("id", id)
+            .update()
+    }
+
+    override fun flagUnverifiedSince(cutoff: Instant): Int =
+        jdbc
+            .sql(
+                "update catalog_restaurant set review_due = true " +
+                    "where status = 'live' and not review_due and (verified_at is null or verified_at < ?)",
+            ).param(Timestamp.from(cutoff))
+            .update()
+
+    private fun ResultSet.toTag() =
+        Tag(getObject("id", UUID::class.java), TagKind.of(getString("kind")), getString("slug"), getString("label"))
+
+    private fun ResultSet.toRestaurant(): Restaurant {
+        val lat = getObject("lat") as Double?
+        val lng = getObject("lng") as Double?
+        return Restaurant(
+            id = getObject("id", UUID::class.java),
+            slug = getString("slug"),
+            status = RestaurantStatus.of(getString("status")),
+            name = getString("name"),
+            address = getString("address"),
+            phone = getString("phone"),
+            website = getString("website"),
+            location = if (lat != null && lng != null) GeoPoint(lat, lng) else null,
+            areaId = getString("area_id"),
+            priceLevel = (getObject("price_level") as Number?)?.toInt(),
+            rating = getBigDecimal("rating")?.toDouble(),
+            reviewCount = getObject("review_count") as Int?,
+            heroPhotoUrl = getString("hero_photo_url"),
+            source = getString("source"),
+            externalId = getString("external_id"),
+            verifiedAt = getTimestamp("verified_at")?.toInstant(),
+        )
+    }
+
+    private companion object {
+        const val SELECT_RESTAURANT =
+            "select id, slug, status, name, address, phone, website, " +
+                "ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng, area_id, price_level, rating, " +
+                "review_count, hero_photo_url, source, external_id, verified_at from catalog_restaurant"
+    }
+}

@@ -113,7 +113,7 @@ channels:
         $ref: '#/components/messages/NotificationSent'
   ingestion:
     address: matcha.ingestion.v1
-    description: 'Events published by the Ingestion module. Message key: place id.'
+    description: 'Events published by the Ingestion module. Message key: source and place id, as source:id (for example google:ChIJ...).'
     messages:
       PlaceImported:
         $ref: '#/components/messages/PlaceImported'

@@ -68,6 +68,29 @@ docker build .         # production image
 Integration tests start Postgres and Kafka in Docker through Testcontainers,
 so Docker must be running. The first run pulls the images.
 
+## Importing places
+
+The Ingestion module loads a Google Maps scrape (the CSV in `app-matcha/dataset`)
+into raw places and Catalog drafts. It is safe to run again: unchanged rows do
+nothing, changed rows update the draft and record what changed, and an older
+scrape never overwrites a newer one.
+
+```bash
+./gradlew bootJar
+java -jar build/libs/matcha.jar --spring.main.web-application-type=none \
+  --matcha.ingestion.import-file=../../dataset/maps.csv
+```
+
+It logs a report (rows, rejected rows, merged duplicates, new, changed and
+closed places) and stores it in `ingestion_run`. Only places in Portugal become
+drafts; the rest stay as raw records. Drafts are hidden from the app until a
+curator publishes them, which needs a hero photo, name, address, location,
+area, cuisine tag, price level and opening hours.
+
+Areas come from `src/main/resources/catalog/areas-lisbon.geojson`: Lisbon's 24
+parishes from CAOP 2025 (Direção-Geral do Território), loaded at startup.
+Restaurants are assigned to the area that contains them.
+
 ## Layout
 
 ```
