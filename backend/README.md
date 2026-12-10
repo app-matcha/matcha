@@ -73,6 +73,10 @@ src/main/kotlin/app/matcha/
   MatchaApplication.kt
   platform/            shared kernel: events and outbox, security, errors
   <module>/            one package per domain module (identity, catalog, ...)
+    api/               controllers and request/response types
+    application/       use cases: transactions, events, calls to other modules
+    domain/            entities, value objects, domain rules
+    infrastructure/    repositories and external clients
 src/main/resources/db/migration/   Flyway migrations, V<n>__<what>.sql
 src/test/kotlin/app/matcha/
   ModularityTest.kt    fails when a module reaches into another
@@ -87,6 +91,11 @@ module. Other modules may only use its top-level package (its API) and any
 sub-package marked `@NamedInterface`; the rest is internal. `platform` exposes
 `events`, `security` and `web` that way. A module never touches another module's tables. `ModularityTest`
 enforces this.
+
+**Layers.** Inside a module, `api` calls `application`, which uses `domain`
+and `infrastructure`; `infrastructure` may use `domain`. Nothing calls back up.
+The module's public types (its services and events) sit in its top-level
+package. `LayeringTest` enforces this.
 
 **Events.** A domain event is a Kotlin data class that implements
 `DomainEvent` and carries `@EventType(name, topic)`, named exactly as in
