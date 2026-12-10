@@ -1,11 +1,15 @@
-Matcha backend: FastAPI on Python 3.13 with SQLModel over async SQLAlchemy and Supabase for auth, Postgres and migrations. Setup and every command are in `README.md`; `make check` and `make test` must pass before a commit.
+Matcha backend: Kotlin and Spring Boot modular monolith with Spring Modulith, Postgres (Supabase) and Kafka through a transactional outbox. Setup, commands and how the pieces fit are in `README.md`. `./gradlew check` must pass before a commit; it needs Docker for the integration tests.
 
-## Architecture
+## Rules
 
-- **Services** (`matcha/services/`) hold all business logic. They orchestrate repository calls, external API calls and domain rules.
-- **Routers** (`matcha/routers/`) are thin HTTP adapters: decode the request, call one service method, encode the response. No business logic.
-- **Repositories** (`matcha/db/repositories/`) do database operations only. No business logic.
-- **Dependencies** (`matcha/auth/`, FastAPI `Depends`) handle cross-cutting concerns such as authentication.
+- Contract first: change `contracts/openapi.yaml` or `contracts/asyncapi.yaml` before the code, in the same pull request.
+- Follow the feature spec in Notion (MatchaOS, Specs). Each acceptance scenario gets at least one test. Integration tests use `@IntegrationTest` (real Postgres and Kafka).
+- Inside a module, use the layers `api`, `application`, `domain`, `infrastructure` (see README); `LayeringTest` enforces them.
+- One package per domain module under `app.matcha`. Only a module's top-level package is visible to others. Never read or write another module's tables; call its public service or react to its events.
+- State change and event commit together: publish `DomainEvent`s with `ApplicationEventPublisher` inside the transaction. Side effects (taste, rewards, notifications, analytics) run in event listeners, never in the request.
+- Event payloads carry ids only, no personal data. Every module handles `user.deleted`.
+- Schema changes are Flyway migrations in `src/main/resources/db/migration`; never edit one that has been merged. New tables in `public` enable row level security.
+- Do not decide open product questions (marked as open in the specs or Proposed in Decisions); ask.
 
 ## Git
 

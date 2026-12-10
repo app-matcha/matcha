@@ -1,144 +1,126 @@
-# Matcha Backend
+# Matcha backend
 
-FastAPI service for Matcha. Replaces the previous NestJS + Drizzle implementation
-(still in git history before this commit).
+Kotlin and Spring Boot modular monolith. Postgres on Supabase is the source of
+truth; domain events go through a transactional outbox to Kafka. The design is
+in MatchaOS in Notion (System Architecture, Specs, Decisions); the API and
+event contracts are in [`contracts/`](../contracts).
 
 ## Stack
 
 | | |
 | --- | --- |
-| Runtime | Python 3.13, managed by [uv](https://docs.astral.sh/uv/) |
-| Framework | FastAPI + Uvicorn |
-| ORM | SQLModel over async SQLAlchemy (psycopg 3) |
-| Migrations | Supabase CLI (`supabase/migrations/` at the repo root) |
-| Auth | Supabase access tokens, validated against the Auth API |
-| Tooling | ruff, pytest |
+| Runtime | Java 25, Kotlin 2.4 |
+| Framework | Spring Boot 4.2, Spring Modulith 2.2 (module boundaries, event registry) |
+| Database | Postgres with PostGIS on Supabase, Flyway migrations in `src/main/resources/db/migration` |
+| Events | Kafka, through Spring Modulith's event publication registry (the outbox) |
+| Auth | Supabase access tokens, verified locally against the project's JWKS |
+| Tests | JUnit 5, Testcontainers (real Postgres and Kafka), OpenAPI and AsyncAPI contract checks |
+| Lint | ktlint |
 
 ## Setup
 
+You need Java 25 (`brew install --cask temurin@25`) and Docker (Docker
+Desktop or OrbStack). Gradle comes with the wrapper.
+
+Local Supabase must sign tokens with an asymmetric key, because the API only
+trusts keys published in JWKS. Once, from the repo root:
+
 ```bash
-cd backend
-uv sync
-cp .env.example .env   # then fill in the values
+supabase gen signing-key --algorithm ES256 --append   # writes supabase/signing_keys.json (gitignored)
 ```
 
-`SUPABASE_SERVICE_ROLE_KEY` (Dashboard → Project Settings → API) is a
-server-only secret used to delete auth users. Never ship it to the app.
+Then:
 
-`uv` installs Python 3.13 itself if it isn't present — see `.python-version`.
+```bash
+supabase start                     # Postgres on :54332 and Auth on :54331, from the repo root
+docker compose -f backend/compose.yaml up -d   # Kafka on :9092
+cd backend && ./gradlew bootRun    # API on :3000, management on :8081
+```
+
+The defaults in `application.yaml` point at those local services. For any
+other environment, set:
+
+| Variable | Example |
+| --- | --- |
+| `DATABASE_URL` | `jdbc:postgresql://db.<ref>.supabase.co:5432/postgres` (dedicated pooler or direct, not the shared pooler) |
+| `DATABASE_USER`, `DATABASE_PASSWORD` | |
+| `DATABASE_POOL_SIZE` | `10` for the API, `5` for a consumer process |
+| `SUPABASE_URL` | `https://<ref>.supabase.co` |
+| `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` |
+| `MANAGEMENT_ADDRESS` | `0.0.0.0` inside the internal Docker network; defaults to `127.0.0.1` |
+
+Run Flyway over the direct connection (`db.<ref>.supabase.co:5432`). The
+dedicated pooler (`:6543`) is transaction mode only. Both need IPv6 unless the
+project has the IPv4 add-on.
 
 ## Commands
 
 ```bash
-make run        # dev server with reload, on $PORT (default 3000)
-make lint       # ruff format + check --fix
-make check      # format --check + lint, no writes (what CI runs)
-make test       # pytest with coverage
-make migrate    # supabase db push — apply pending migrations
-make migration m="add restaurants"   # new empty migration file
-make db-reset   # rebuild the LOCAL database from scratch (needs Docker)
+./gradlew check        # ktlint, then every test; what CI runs
+./gradlew test         # tests only
+./gradlew ktlintFormat # fix formatting
+./gradlew bootJar      # build/libs/matcha.jar
+docker build .         # production image
 ```
 
-API docs are at `/docs` (Swagger) and `/redoc`, with the schema at `/openapi.json`.
+Integration tests start Postgres and Kafka in Docker through Testcontainers,
+so Docker must be running. The first run pulls the images.
 
 ## Layout
 
 ```
-main.py                    dev entrypoint (uvicorn runner)
-matcha/
-  main.py                  create_app(), routers, lifespan, error handlers
-  settings.py              pydantic-settings config, get_settings()
-  exceptions.py            domain errors (mapped to status codes in main.py)
-  db/database.py           async engine, session dependency
-  db/repositories/         data access — returns SQLModel rows
-  services/                business logic — returns Pydantic DTOs
-  auth/dependencies.py     get_current_user — Supabase token validation
-  auth/admin.py            delete_supabase_user — service-role auth user deletion
-  models/                  SQLModel tables
-  schemas/                 request/response models
-  routers/                 APIRouter modules
-tests/
-
-../supabase/migrations/    schema — shared with the mobile app
+src/main/kotlin/app/matcha/
+  MatchaApplication.kt
+  platform/            shared kernel: events and outbox, security, errors
+  <module>/            one package per domain module (identity, catalog, ...)
+    api/               controllers and request/response types
+    application/       use cases: transactions, events, calls to other modules
+    domain/            entities, value objects, domain rules
+    infrastructure/    repositories and external clients
+src/main/resources/db/migration/   Flyway migrations, V<n>__<what>.sql
+src/test/kotlin/app/matcha/
+  ModularityTest.kt    fails when a module reaches into another
+  contracts/           OpenAPI and AsyncAPI checks
+  support/             Testcontainers, test tokens, @IntegrationTest
 ```
 
-## Layering
+## How things fit
 
-`router → service → repository`, one direction only.
+**Modules.** Each top-level package under `app.matcha` is a Spring Modulith
+module. Other modules may only use its top-level package (its API) and any
+sub-package marked `@NamedInterface`; the rest is internal. `platform` exposes
+`events`, `security` and `web` that way. A module never touches another module's tables. `ModularityTest`
+enforces this.
 
-- **Routers** validate input, call a service, return its DTO. They never touch
-  a repository or a session.
-- **Services** hold business rules, take a repository (not a session), return
-  Pydantic DTOs, and raise domain errors from `exceptions.py` rather than
-  `HTTPException` — so they are testable without a request.
-- **Repositories** run queries and return SQLModel rows. No business rules, and
-  never raw dicts.
+**Layers.** Inside a module, `api` calls `application`, which uses `domain`
+and `infrastructure`; `infrastructure` may use `domain`. Nothing calls back up.
+The module's public types (its services and events) sit in its top-level
+package. `LayeringTest` enforces this.
 
-Status-code mapping for domain errors lives in one place, in `create_app()`.
+**Events.** A domain event is a Kotlin data class that implements
+`DomainEvent` and carries `@EventType(name, topic)`, named exactly as in
+`contracts/asyncapi.yaml`. Publish it with `ApplicationEventPublisher` inside
+the transaction that changes state. Spring Modulith stores it in
+`event_publication` in that transaction and sends it to the module's topic
+after commit, wrapped in the shared envelope and keyed by `messageKey()`.
+If Kafka is down the event stays in the table and is retried every 15 seconds
+in batches of 100, by one app instance at a time. An event stuck mid-send after
+a crash is marked failed after 2 minutes and retried. Delivery is at least once
+and not ordered, so consumers skip duplicates by envelope `id` and order by
+`occurred_at` where it matters. Sent events move to `event_publication_archive`, which is
+partitioned by month; partitions older than 30 days are dropped.
 
-Because services depend on the repository interface rather than a session,
-`tests/test_user_service.py` covers the business logic with a fake repository —
-no database, no engine, no event-loop plumbing.
+**Auth.** Every endpoint needs a Supabase access token, guest sessions
+included, unless `SecurityConfig` opens it. Take a `CurrentUser` parameter in a
+controller; call `user.requireAccount()` for actions the designs close to
+guests, which answers 403 with code `account_required`.
 
-## Authentication
+**Errors.** Errors are problem documents (`application/problem+json`) with a
+`code` the app can act on. Throw `NotFoundException` for 404; add new codes in
+`platform/web/Problems.kt`.
 
-Tokens are validated by calling Supabase's `GET /auth/v1/user` rather than
-verifying a JWT signature locally. The project has migrated to asymmetric JWT
-signing keys, so there is no shared secret to verify against, and asking
-Supabase is authoritative about revocation in a way local verification is not.
-
-The cost is a network call per authenticated request. If that becomes a
-bottleneck, the replacement is JWKS-based local verification against
-`/auth/v1/.well-known/jwks.json` — not a shared secret.
-
-Failure modes are deliberately distinguished: a rejected token is `401`, but an
-unreachable or erroring Supabase is `503`. Returning `401` for an outage would
-send clients into a pointless re-login loop.
-
-### Account deletion
-
-`DELETE /users/me` (204) deletes the caller's `user_profiles` row, if any, then
-the Supabase auth user via `DELETE /auth/v1/admin/users/{id}` with the
-service-role key. Guests and email users alike can call it. A `404` from the
-admin API counts as already deleted; an unreachable or erroring Supabase is
-`503`. `DELETE /users/profile` still deletes only the profile.
-
-## Migrations
-
-Schema lives in `supabase/migrations/` at the **repo root**, not in this
-directory, because the mobile app reads the same database directly through
-PostgREST. One source of truth covers tables, RLS policies, triggers and
-functions — things Alembic cannot express or autogenerate.
-
-The SQLModel classes in `matcha/models/` mirror those migrations; they do not
-generate them. **Changing a model does not change the database.** Write the
-migration, then update the model to match.
-
-```bash
-make migration m="add restaurants"   # creates supabase/migrations/<ts>_add_restaurants.sql
-# write the SQL, then:
-make migrate                         # supabase db push
-```
-
-Run `supabase db push --dry-run` first to see what would be applied.
-
-### Row Level Security
-
-Every table the mobile app can reach needs RLS. The app holds the anon key and
-queries PostgREST directly, so a table without policies is readable and
-writable by any authenticated user. `user_profiles` restricts every operation
-to `supabase_id = auth.uid()::text`.
-
-This service is unaffected by those policies: it connects as the table owner
-over a direct Postgres connection, and RLS does not apply to the owner unless
-`FORCE ROW LEVEL SECURITY` is set.
-
-## Notes
-
-- `DATABASE_URL` is rewritten to the `postgresql+psycopg://` async driver in
-  settings, so the URL copied straight from the Supabase dashboard works as-is.
-  Without that, SQLAlchemy picks sync psycopg2 and `create_async_engine` fails.
-- Use the Supabase **pooler** host (`aws-0-<region>.pooler.supabase.com`). The
-  direct host `db.<ref>.supabase.co` is IPv6-only.
-- `pool_pre_ping` is on because the pooler drops idle connections; without it the
-  first query after an idle period fails on a dead connection.
+**Contracts.** Change `contracts/openapi.yaml` or `asyncapi.yaml` first, in the
+same pull request as the code. `OpenApiContractIT` fails when the app serves an
+endpoint that is not in the contract, and validates responses against it; use
+its `validator` in feature tests the same way. `AsyncApiContractTest` fails when
+an event or topic is not in the AsyncAPI file.

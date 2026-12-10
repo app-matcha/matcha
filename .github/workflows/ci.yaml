@@ -6,6 +6,9 @@ on:
     branches:
       - develop
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -21,22 +24,31 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
+      - name: Set up Java
+        uses: actions/setup-java@v6
         with:
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
+          distribution: temurin
+          java-version: "25"
 
-      - name: Install dependencies
-        run: uv sync --frozen
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
 
-      - name: Lint, format and type check
-        run: make check
+      - name: Check
+        run: ./gradlew check --no-daemon
 
-      - name: Test
-        run: make test
-        env:
-          ENVIRONMENT: test
-          SUPABASE_URL: https://test-project.supabase.co
-          SUPABASE_ANON_KEY: test-anon-key
-          DATABASE_URL: postgresql://test:test@localhost:5432/test
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-reports
+          path: backend/build/reports/tests
+
+  backend-image:
+    name: Backend (Docker image builds)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build backend

@@ -1,11 +1,6 @@
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-.ruff_cache/
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
 .env
-.env.*
-!.env.example
-tests/
-.git/
-.DS_Store

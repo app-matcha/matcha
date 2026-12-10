@@ -85,3 +85,6 @@ design/
 xcuserdata/
 *.xcuserstate
 buildServer.json
+
+# Local Supabase JWT signing key
+supabase/signing_keys.json
