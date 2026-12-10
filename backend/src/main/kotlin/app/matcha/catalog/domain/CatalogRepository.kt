@@ -44,7 +44,7 @@ interface CatalogRepository {
     fun setStatus(
         id: UUID,
         status: RestaurantStatus,
-        closedReason: String? = null,
+        reason: String? = null,
     )
 
     fun replaceHours(

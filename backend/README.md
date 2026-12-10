@@ -71,7 +71,10 @@ so Docker must be running. The first run pulls the images.
 ## Importing places
 
 The Ingestion module loads a Google Maps scrape (the CSV in `app-matcha/dataset`)
-into raw places and Catalog drafts. It is safe to run again: unchanged rows do
+into places and Catalog drafts. From Google it keeps only the place id, name,
+location, closure flags and the tags we derive from its categories. It does not
+keep the raw rows, ratings, phone numbers, websites, addresses, prices or
+opening hours; curators set those. It is safe to run again: unchanged rows do
 nothing, changed rows update the draft and record what changed, and an older
 scrape never overwrites a newer one.
 
@@ -81,9 +84,11 @@ java -jar build/libs/matcha.jar --spring.main.web-application-type=none \
   --matcha.ingestion.import-file=../../dataset/maps.csv
 ```
 
-It logs a report (rows, rejected rows, merged duplicates, new, changed and
-closed places) and stores it in `ingestion_run`. Only places in Portugal become
-drafts; the rest stay as raw records. Drafts are hidden from the app until a
+It logs a report (rows, rejected rows, merged duplicates, new, changed, paused
+and closed places) and stores it in `ingestion_run`. Only places in Portugal
+become drafts; the rest stay as ingestion records. A place Google marks as
+temporarily closed is paused, and goes back to live (or draft, if it was never
+published) when it reopens, unless a curator paused it. Drafts are hidden from the app until a
 curator publishes them, which needs a hero photo, name, address, location,
 area, cuisine tag, price level and opening hours.
 

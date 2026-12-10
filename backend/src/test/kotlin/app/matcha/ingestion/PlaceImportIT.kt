@@ -23,7 +23,7 @@ class PlaceImportIT(
     private fun run(rows: List<Map<String, String>>) = import.run("google", "test", format.read(StringReader(ScrapeRows.csv(rows))))
 
     @Test
-    fun `the same place from both scraper formats becomes one restaurant with merged fields`() {
+    fun `the same place from both scraper formats becomes one restaurant`() {
         val id = ScrapeRows.newId()
         val report =
             run(
@@ -37,17 +37,8 @@ class PlaceImportIT(
         assertThat(report.duplicatesMerged).isEqualTo(2)
         assertThat(report.restaurantsCreated).isEqualTo(1)
 
-        val row =
-            jdbc.queryForMap(
-                "select phone, website, price_level, review_count, status from catalog_restaurant where external_id = ?",
-                id,
-            )
-        assertThat(row)
-            .containsEntry("phone", "+351213420607")
-            .containsEntry("website", "https://example.pt/")
-            .containsEntry("price_level", 2)
-            .containsEntry("review_count", 812)
-            .containsEntry("status", "draft")
+        assertThat(jdbc.queryForObject("select status from catalog_restaurant where external_id = ?", String::class.java, id))
+            .isEqualTo("draft")
         val tags =
             jdbc.queryForList(
                 "select t.slug from catalog_restaurant_tag rt join catalog_tag t on t.id = rt.tag_id " +
@@ -56,8 +47,6 @@ class PlaceImportIT(
                 id,
             )
         assertThat(tags).containsExactly("italian", "pizza", "seafood")
-        assertThat(jdbc.queryForObject("select jsonb_array_length(record) from ingestion_place where external_id = ?", Int::class.java, id))
-            .isEqualTo(3)
     }
 
     @Test
@@ -93,19 +82,15 @@ class PlaceImportIT(
     }
 
     @Test
-    fun `a later scrape that lacks a field keeps the stored value, and an undated scrape never wins`() {
+    fun `a later scrape that lacks a closure flag keeps the stored one, and an undated scrape never wins`() {
         val id = ScrapeRows.newId()
-        run(listOf(ScrapeRows.placeFormat(id, "Completo")))
-        val later = run(listOf(ScrapeRows.listFormat(id, "Completo", scrapedAt = "2026-09-15T00:00:00.000Z")))
-        assertThat(later.changedPlaces).isOne
-        run(listOf(ScrapeRows.placeFormat(id, "Sem data", scrapedAt = "")))
+        run(listOf(ScrapeRows.placeFormat(id, "Em Obras", extra = mapOf("temporarilyClosed" to "True"))))
+        val later = run(listOf(ScrapeRows.listFormat(id, "Em Obras", scrapedAt = "2026-09-15T00:00:00.000Z")))
+        assertThat(later.restaurantsPaused).isZero
+        run(listOf(ScrapeRows.placeFormat(id, "Sem data", scrapedAt = "", extra = mapOf("temporarilyClosed" to "False"))))
 
-        val row = jdbc.queryForMap("select name, price_level, review_count, phone from catalog_restaurant where external_id = ?", id)
-        assertThat(row)
-            .containsEntry("name", "Completo")
-            .containsEntry("price_level", 2)
-            .containsEntry("review_count", 812)
-            .containsEntry("phone", "+351213420607")
+        val row = jdbc.queryForMap("select name, status from catalog_restaurant where external_id = ?", id)
+        assertThat(row).containsEntry("name", "Em Obras").containsEntry("status", "paused")
     }
 
     @Test
@@ -137,14 +122,14 @@ class PlaceImportIT(
     fun `new and changed places are announced on the ingestion topic`() {
         val id = ScrapeRows.newId()
         run(listOf(ScrapeRows.placeFormat(id, "Anunciado")))
-        run(listOf(ScrapeRows.placeFormat(id, "Anunciado", scrapedAt = "2026-09-20T00:00:00.000Z", extra = mapOf("price" to "€50+"))))
+        run(listOf(ScrapeRows.placeFormat(id, "Anunciado de Novo", scrapedAt = "2026-09-20T00:00:00.000Z")))
 
         val key = "google:$id"
         val imported = records.awaitEvent(Topic.INGESTION.address, key, "place.imported")
         val changed = records.awaitEvent(Topic.INGESTION.address, key, "place.changed")
         assertThat(Contracts.validateEvent(imported)).isEmpty()
         assertThat(Contracts.validateEvent(changed)).isEmpty()
-        assertThat(changed).contains("\"changed\":[\"price_level\"]", "\"external_id\":\"$id\"", "\"source\":\"google\"")
+        assertThat(changed).contains("\"changed\":[\"name\"]", "\"external_id\":\"$id\"", "\"source\":\"google\"")
         assertThat(records.find(Topic.CATALOG.address, Duration.ofSeconds(2)) { it.value().contains(id) }).isNull()
     }
 }

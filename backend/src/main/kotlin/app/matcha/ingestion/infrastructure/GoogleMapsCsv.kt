@@ -41,21 +41,14 @@ class GoogleMapsCsv(
             SourcePlace(
                 externalId = externalId,
                 name = name,
-                address = Cleaning.address(f["address"]),
-                phone = Cleaning.phone(f["phoneUnformatted"], f["phone"]),
-                website = Cleaning.website(f["website"]),
                 lat = Cleaning.coordinate(lat),
                 lng = Cleaning.coordinate(lng),
                 countryCode = Cleaning.text(f["countryCode"])?.uppercase(),
-                priceLevel = Cleaning.priceLevel(f["price"]),
-                rating = Cleaning.rating(f["totalScore"]) ?: Cleaning.rating(f["rating"]),
-                reviewCount = Cleaning.count(f["reviewsCount"]),
-                hours = hours(f["openingHours"]) ?: hours(f["businessHours"]),
                 tagSlugs = Tagging.suggest(categories, f["category"]),
-                permanentlyClosed = f["permanentlyClosed"]?.trim()?.lowercase()?.let { it == "true" },
+                permanentlyClosed = Cleaning.flag(f["permanentlyClosed"]),
+                temporarilyClosed = Cleaning.flag(f["temporarilyClosed"]),
                 scrapedAt = Cleaning.text(f["scrapedAt"])?.let { runCatching { Instant.parse(it) }.getOrNull() },
             ),
-            record,
         )
     }
 
@@ -66,15 +59,6 @@ class GoogleMapsCsv(
         if (lat == null || lng == null || lat !in -90.0..90.0 || lng !in -180.0..180.0 || (lat == 0.0 && lng == 0.0)) return null
         return lat to lng
     }
-
-    private fun hours(value: String?) =
-        array(value)
-            .mapNotNull { day ->
-                val name = day.get("day")?.asString() ?: return@mapNotNull null
-                val hours = day.get("hours") ?: return@mapNotNull null
-                name to if (hours.isArray) hours.values().map { it.asString() } else listOf(hours.asString())
-            }.takeIf { it.isNotEmpty() }
-            ?.let(Cleaning::hours)
 
     private fun array(value: String?): List<JsonNode> {
         val node = value?.let { runCatching { json.readTree(it) }.getOrNull() } ?: return emptyList()

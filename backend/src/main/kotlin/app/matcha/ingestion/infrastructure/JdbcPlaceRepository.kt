@@ -2,7 +2,6 @@ package app.matcha.ingestion.infrastructure
 
 import app.matcha.ingestion.domain.PlaceRepository
 import app.matcha.ingestion.domain.SourcePlace
-import app.matcha.ingestion.domain.SourceRecord
 import app.matcha.ingestion.domain.StoredPlace
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
@@ -41,30 +40,25 @@ class JdbcPlaceRepository(
     override fun insert(
         source: String,
         place: SourcePlace,
-        records: List<SourceRecord>,
     ) {
         jdbc
             .sql(
-                "insert into ingestion_place (source, external_id, record, place, scraped_at) " +
-                    "values (?, ?, cast(? as jsonb), cast(? as jsonb), ?)",
-            ).params(
-                listOf(source, place.externalId, records(records), json.writeValueAsString(place), place.scrapedAt?.let(Timestamp::from)),
-            ).update()
+                "insert into ingestion_place (source, external_id, place, scraped_at) values (?, ?, cast(? as jsonb), ?)",
+            ).params(listOf(source, place.externalId, json.writeValueAsString(place), place.scrapedAt?.let(Timestamp::from)))
+            .update()
     }
 
     override fun update(
         source: String,
         place: SourcePlace,
-        records: List<SourceRecord>,
         changed: Boolean,
     ) {
         jdbc
             .sql(
-                "update ingestion_place set record = cast(:record as jsonb), place = cast(:place as jsonb), scraped_at = :scrapedAt, " +
+                "update ingestion_place set place = cast(:place as jsonb), scraped_at = :scrapedAt, " +
                     "last_seen_at = now(), last_changed_at = case when :changed then now() else last_changed_at end " +
                     "where source = :source and external_id = :externalId",
-            ).param("record", records(records))
-            .param("place", json.writeValueAsString(place))
+            ).param("place", json.writeValueAsString(place))
             .param("scrapedAt", place.scrapedAt?.let(Timestamp::from))
             .param("changed", changed)
             .param("source", source)
@@ -99,6 +93,4 @@ class JdbcPlaceRepository(
             .params(json.writeValueAsString(report), id)
             .update()
     }
-
-    private fun records(records: List<SourceRecord>) = json.writeValueAsString(records.map { it.fields })
 }

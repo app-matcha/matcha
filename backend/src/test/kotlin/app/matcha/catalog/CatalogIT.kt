@@ -4,6 +4,8 @@ import app.matcha.catalog.application.Curation
 import app.matcha.catalog.application.FreshnessCheck
 import app.matcha.catalog.domain.Dish
 import app.matcha.catalog.domain.NotPublishableException
+import app.matcha.catalog.domain.OpeningInterval
+import app.matcha.catalog.domain.RestaurantInfo
 import app.matcha.contracts.OpenApiContractIT
 import app.matcha.ingestion.ScrapeRows
 import app.matcha.ingestion.application.ImportReport
@@ -58,10 +60,23 @@ class CatalogIT(
         return externalId to restaurantId(externalId)
     }
 
-    private fun publishReady(id: UUID) {
+    private fun complete(id: UUID) {
+        curation.setInfo(id, RestaurantInfo("Praça Dom Pedro IV 1, 1100-200 Lisboa", "+351213420607", null, 2))
+        curation.setHours(id, (1..7).map { OpeningInterval(it, 720, 900) })
         curation.setHeroPhoto(id, "https://photos.matcha.test/$id.jpg")
+    }
+
+    private fun publishReady(id: UUID) {
+        complete(id)
         curation.publish(id)
     }
+
+    private fun changes(id: UUID) =
+        jdbc.queryForList(
+            "select array_to_string(fields, ',') from catalog_restaurant_change where restaurant_id = ? order by id",
+            String::class.java,
+            id,
+        )
 
     private fun event(
         id: UUID,
@@ -116,6 +131,9 @@ class CatalogIT(
                 jsonPath("$.cuisine_line") { value("Pizza") }
                 jsonPath("$.area") { value("Santa Maria Maior") }
                 jsonPath("$.price_level") { value(2) }
+                jsonPath("$.address") { value("Praça Dom Pedro IV 1, 1100-200 Lisboa") }
+                jsonPath("$.phone") { value("+351213420607") }
+                jsonPath("$.rating") { doesNotExist() }
                 jsonPath("$.hours[0].weekday") { value(1) }
                 jsonPath("$.hours[0].opens") { value("12:00") }
                 jsonPath("$.hours[0].closes") { value("15:00") }
@@ -136,7 +154,7 @@ class CatalogIT(
             .satisfies({
                 assertThat(
                     (it as NotPublishableException).missing,
-                ).containsExactly("hero_photo", "cuisine_tags", "price_level", "opening_hours")
+                ).containsExactly("hero_photo", "address", "cuisine_tags", "price_level", "opening_hours")
             })
         assertThat(status(id)).isEqualTo("draft")
     }
@@ -155,7 +173,7 @@ class CatalogIT(
     @Test
     fun `a restaurant outside every area can be imported but not published`() {
         val (_, id) = importDraft("Francesinha Porto", ScrapeRows.PORTO)
-        curation.setHeroPhoto(id, "https://photos.matcha.test/porto.jpg")
+        complete(id)
         assertThatThrownBy { curation.publish(id) }
             .isInstanceOf(NotPublishableException::class.java)
             .satisfies({ assertThat((it as NotPublishableException).missing).containsExactly("area") })
@@ -185,7 +203,7 @@ class CatalogIT(
     }
 
     @Test
-    fun `a source change of name or address is applied, recorded and announced`() {
+    fun `a source change of name or location is applied, recorded and announced`() {
         val (externalId, id) = importDraft()
         publishReady(id)
 
@@ -194,12 +212,12 @@ class CatalogIT(
                 ScrapeRows.placeFormat(
                     externalId,
                     "Forno do Rossio",
+                    at = 38.714 to -9.1395,
                     scrapedAt = "2026-09-09T11:00:00.000Z",
-                    extra = mapOf("address" to "Praça Dom Pedro IV 2, 1100-200 Lisboa, Portugal"),
                 ),
             )
         assertThat(report.changedPlaces).isEqualTo(1)
-        assertThat(event(id, "restaurant.updated")).contains("\"changed\":[\"name\",\"address\"]")
+        assertThat(event(id, "restaurant.updated")).contains("\"changed\":[\"name\",\"location\"]")
         assertThat(
             jdbc.queryForObject("select name from catalog_restaurant where id = ?", String::class.java, id),
         ).isEqualTo("Forno do Rossio")
@@ -209,7 +227,120 @@ class CatalogIT(
                 String::class.java,
                 id,
             ),
-        ).isEqualTo("name,address")
+        ).isEqualTo("name,location")
+    }
+
+    @Test
+    fun `google's address, phone, website, price, rating and hours are not kept`() {
+        val (externalId, id) = importDraft()
+        val row = jdbc.queryForMap("select address, phone, website, price_level from catalog_restaurant where id = ?", id)
+        assertThat(row.values).containsOnlyNulls()
+        assertThat(jdbc.queryForObject("select count(*) from catalog_opening_hours where restaurant_id = ?", Int::class.java, id)).isZero
+        val place = jdbc.queryForObject("select place::text from ingestion_place where external_id = ?", String::class.java, externalId)!!
+        assertThat(place).doesNotContain("address", "phone", "website", "price", "rating", "review", "hours", "Praça")
+        assertThat(
+            jdbc.queryForObject(
+                "select count(*) from information_schema.columns where table_name = 'ingestion_place' and column_name = 'record'",
+                Int::class.java,
+            ),
+        ).isZero
+    }
+
+    @Test
+    fun `curators set address, contact, price and hours`() {
+        val (_, id) = importDraft()
+        listOf(
+            RestaurantInfo(null, null, null, 5),
+            RestaurantInfo(null, null, "ftp://forno.pt", null),
+            RestaurantInfo(null, null, "https://user@forno.pt", null),
+        ).forEach { info ->
+            assertThatThrownBy { curation.setInfo(id, info) }.isInstanceOf(IllegalArgumentException::class.java)
+        }
+        assertThatThrownBy { curation.setHours(id, listOf(OpeningInterval(1, 720, 720))) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+        curation.setInfo(id, RestaurantInfo("  Rua Augusta 1  ", "", "https://forno.pt", 3))
+        val row = jdbc.queryForMap("select address, phone, website, price_level from catalog_restaurant where id = ?", id)
+        assertThat(row)
+            .containsEntry("address", "Rua Augusta 1")
+            .containsEntry("phone", null)
+            .containsEntry("website", "https://forno.pt")
+            .containsEntry("price_level", 3)
+        assertThat(changes(id).last()).isEqualTo("address,website,price_level")
+    }
+
+    @Test
+    fun `a live restaurant temporarily closed at the source is paused, hidden and back live when it reopens`() {
+        val (externalId, id) = importDraft()
+        publishReady(id)
+
+        val closed =
+            run(
+                ScrapeRows.placeFormat(
+                    externalId,
+                    "Forno Rossio",
+                    scrapedAt = "2026-09-10T11:00:00.000Z",
+                    extra =
+                        mapOf(
+                            "temporarilyClosed" to "True",
+                        ),
+                ),
+            )
+        assertThat(closed.restaurantsPaused).isOne
+        assertThat(status(id)).isEqualTo("paused")
+        mvc.get("/v1/restaurants/$id") { header("Authorization", token) }.andExpect { status { isNotFound() } }
+
+        run(
+            ScrapeRows.placeFormat(
+                externalId,
+                "Forno Rossio",
+                scrapedAt = "2026-09-20T11:00:00.000Z",
+                extra =
+                    mapOf(
+                        "temporarilyClosed" to "False",
+                    ),
+            ),
+        )
+        assertThat(status(id)).isEqualTo("live")
+        assertThat(changes(id).takeLast(2)).containsExactly("status", "status")
+        assertThat(event(id, "restaurant.updated")).contains("\"changed\":[\"status\"]")
+    }
+
+    @Test
+    fun `a draft temporarily closed at the source is paused quietly and announced as published when a curator publishes it`() {
+        val externalId = ScrapeRows.newId()
+        val report = run(ScrapeRows.placeFormat(externalId, "Em Obras", extra = mapOf("temporarilyClosed" to "True")))
+        val id = restaurantId(externalId)
+        assertThat(report.restaurantsCreated).isOne
+        assertThat(report.restaurantsPaused).isOne
+        assertThat(status(id)).isEqualTo("paused")
+
+        publishReady(id)
+        assertThat(status(id)).isEqualTo("live")
+        assertThat(event(id, "restaurant.published")).contains("\"area_id\":\"santa-maria-maior\"")
+    }
+
+    @Test
+    fun `a draft paused at the source goes back to draft when it reopens, and a curator's pause is kept`() {
+        val draft = ScrapeRows.newId()
+        val live = ScrapeRows.newId()
+        run(
+            ScrapeRows.placeFormat(draft, "Em Obras", extra = mapOf("temporarilyClosed" to "True")),
+            ScrapeRows.placeFormat(live, "Pausado"),
+        )
+        val liveId = restaurantId(live)
+        publishReady(liveId)
+        curation.pause(liveId)
+        run(
+            ScrapeRows.placeFormat(
+                draft,
+                "Em Obras",
+                scrapedAt = "2026-09-20T11:00:00.000Z",
+                extra = mapOf("temporarilyClosed" to "False"),
+            ),
+            ScrapeRows.placeFormat(live, "Pausado", scrapedAt = "2026-09-20T11:00:00.000Z", extra = mapOf("temporarilyClosed" to "False")),
+        )
+        assertThat(status(restaurantId(draft))).isEqualTo("draft")
+        assertThat(status(liveId)).isEqualTo("paused")
     }
 
     @Test

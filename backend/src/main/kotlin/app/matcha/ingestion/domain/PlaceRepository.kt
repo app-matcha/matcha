@@ -22,13 +22,11 @@ interface PlaceRepository {
     fun insert(
         source: String,
         place: SourcePlace,
-        records: List<SourceRecord>,
     )
 
     fun update(
         source: String,
         place: SourcePlace,
-        records: List<SourceRecord>,
         changed: Boolean,
     )
 

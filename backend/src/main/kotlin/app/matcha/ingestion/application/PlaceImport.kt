@@ -36,9 +36,9 @@ data class ImportReport(
     val newPlaces: Int,
     val changedPlaces: Int,
     val outsideCountries: Int,
-    val withoutHours: Int,
     val restaurantsCreated: Int,
     val restaurantsUpdated: Int,
+    val restaurantsPaused: Int,
     val restaurantsClosed: Int,
     val skippedClosed: Int,
 ) {
@@ -52,9 +52,9 @@ data class ImportReport(
             "new_places" to newPlaces,
             "changed_places" to changedPlaces,
             "outside_countries" to outsideCountries,
-            "without_hours" to withoutHours,
             "restaurants_created" to restaurantsCreated,
             "restaurants_updated" to restaurantsUpdated,
+            "restaurants_paused" to restaurantsPaused,
             "restaurants_closed" to restaurantsClosed,
             "skipped_closed" to skippedClosed,
         )
@@ -111,9 +111,9 @@ class PlaceImport(
                     newPlaces = outcomes.count { it.isNew },
                     changedPlaces = outcomes.count { it.changed.isNotEmpty() },
                     outsideCountries = outcomes.count { !it.inCountry },
-                    withoutHours = outcomes.count { it.inCountry && !it.hasHours },
                     restaurantsCreated = outcomes.count { it.restaurant is ImportOutcome.Created },
                     restaurantsUpdated = outcomes.count { it.restaurant is ImportOutcome.Updated },
+                    restaurantsPaused = outcomes.count { it.restaurant.paused },
                     restaurantsClosed = outcomes.count { it.restaurant is ImportOutcome.Closed },
                     skippedClosed = outcomes.count { it.restaurant == ImportOutcome.SkippedClosed },
                 )
@@ -126,9 +126,16 @@ class PlaceImport(
         val isNew: Boolean,
         val changed: Set<ImportedField>,
         val inCountry: Boolean,
-        val hasHours: Boolean,
         val restaurant: ImportOutcome?,
     )
+
+    private val ImportOutcome?.paused
+        get() =
+            when (this) {
+                is ImportOutcome.Created -> paused
+                is ImportOutcome.Updated -> paused
+                else -> false
+            }
 
     private fun importOne(
         source: String,
@@ -136,31 +143,30 @@ class PlaceImport(
     ): Outcome {
         val incoming = Merging.merge(group.map { it.place })
         places.lockKey(source, incoming.externalId)
-        val records = group.map { it.record }
         val stored = places.lock(source, incoming.externalId)
         val changed: Set<ImportedField>?
         val place: SourcePlace
         when {
             stored == null -> {
                 place = incoming
-                places.insert(source, place, records)
+                places.insert(source, place)
                 events.publishEvent(PlaceImported(source, place.externalId))
                 changed = null
             }
             isOlder(incoming, stored.place) -> {
                 places.touch(source, incoming.externalId)
-                return Outcome(false, emptySet(), inCountry(stored.place), stored.place.hours != null, null)
+                return Outcome(false, emptySet(), inCountry(stored.place), null)
             }
             else -> {
                 place = Merging.merge(listOf(incoming, stored.place)).copy(tagSlugs = incoming.tagSlugs)
                 changed = place.changedSince(stored.place)
-                places.update(source, place, records, changed.isNotEmpty())
+                places.update(source, place, changed.isNotEmpty())
                 if (changed.isNotEmpty()) events.publishEvent(PlaceChanged(source, place.externalId, changed.map { it.value }.sorted()))
             }
         }
-        if (!inCountry(place)) return Outcome(changed == null, changed.orEmpty(), false, place.hours != null, null)
+        if (!inCountry(place)) return Outcome(changed == null, changed.orEmpty(), false, null)
         val outcome = restaurants.apply(place.toImported(source, place.scrapedAt ?: clock.instant()), changed)
-        return Outcome(changed == null, changed.orEmpty(), true, place.hours != null, outcome)
+        return Outcome(changed == null, changed.orEmpty(), true, outcome)
     }
 
     private fun isOlder(
