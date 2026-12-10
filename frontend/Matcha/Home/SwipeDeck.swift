@@ -43,12 +43,26 @@ struct SwipeDeck: View {
         }
     }
 
+    private func accessibilityLabel(for restaurant: Restaurant) -> String {
+        [
+            restaurant.name,
+            restaurant.category.map { String(localized: $0.title) },
+            restaurant.distance?.formatted(.measurement(width: .abbreviated, usage: .asProvided)),
+            restaurant.tasteFit.map {
+                String(
+                    localized: "\($0)% your taste",
+                    comment: "Taste match percent on Restaurant detail and in Home card VoiceOver"
+                )
+            }
+        ]
+        .compactMap(\.self)
+        .joined(separator: ", ")
+    }
+
     private func deck(topInset: CGFloat, photoSize: CGSize) -> some View {
         ZStack {
             ForEach(cards.prefix(2).reversed()) { restaurant in
                 let isTop = restaurant.id == cards.first?.id
-                let distance = restaurant.distance.formatted(.measurement(width: .abbreviated, usage: .asProvided))
-                let category = Text(restaurant.category.title)
                 Button {
                     onOpen(restaurant)
                 } label: {
@@ -75,12 +89,7 @@ struct SwipeDeck: View {
                 .highPriorityGesture(drag, including: isTop ? .all : .subviews)
                 .allowsHitTesting(isTop)
                 .accessibilityHidden(!isTop)
-                .accessibilityLabel(
-                    Text(
-                        "\(restaurant.name), \(category), \(distance), \(restaurant.tasteFit)% your taste",
-                        comment: "Home card: VoiceOver label; name, food category, distance and taste match"
-                    )
-                )
+                .accessibilityLabel(Text(verbatim: accessibilityLabel(for: restaurant)))
                 .accessibilityAction(named: Text("Like", comment: "Home card: VoiceOver action")) { commit(.like) }
                 .accessibilityAction(named: Text("Skip", comment: "Home card: VoiceOver action")) { commit(.skip) }
                 .accessibilityAction(named: Text("Save", comment: "Home card: VoiceOver action")) { commit(.save) }

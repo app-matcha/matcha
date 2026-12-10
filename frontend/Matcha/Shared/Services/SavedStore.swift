@@ -10,7 +10,11 @@ import Observation
     /// Newest first.
     private(set) var savedIDs: [Restaurant.ID]
 
-    init(savedIDs: [Restaurant.ID] = SampleScenario.current == .savedEmpty ? [] : SampleData.savedRestaurantIDs) {
+    init(
+        savedIDs: [Restaurant.ID] = Constants.usesBackend || SampleScenario.current == .savedEmpty
+            ? []
+            : SampleData.savedRestaurantIDs
+    ) {
         self.savedIDs = savedIDs
     }
 

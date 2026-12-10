@@ -85,7 +85,7 @@ struct HomeView: View {
                             .font(.matchaHeadline)
                             .foregroundStyle(.v2Text)
                     } description: {
-                        let area = viewModel.selectedArea.name
+                        let area = viewModel.selectedArea?.name ?? ""
                         Text(
                             "That’s all of \(area) for now. Widen your range or try another area.",
                             comment: "Home empty state: message; the value is the area name"
@@ -143,7 +143,7 @@ struct HomeView: View {
             }
             .toolbar {
                 DiscoverToolbar(
-                    areaName: viewModel.selectedArea.name,
+                    areaName: viewModel.selectedArea?.name ?? "",
                     cups: viewModel.balance.cupsThisMonth,
                     leaves: viewModel.balance.leaves,
                     onPhoto: isOnPhoto,

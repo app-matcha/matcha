@@ -8,5 +8,6 @@ import Foundation
 nonisolated struct Area: Identifiable, Hashable, Sendable {
     let id: String
     let name: String
-    let distance: Measurement<UnitLength>
+    let distance: Measurement<UnitLength>?
+    var placeCount = 0
 }

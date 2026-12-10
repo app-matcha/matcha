@@ -21,11 +21,7 @@ struct RestaurantDetailView: View {
                     Color.v2Subtle
                         .frame(height: 340)
                         .overlay {
-                            if let photo = restaurant.photos.first {
-                                Image(photo)
-                                    .resizable()
-                                    .scaledToFill()
-                            }
+                            RestaurantPhoto(restaurant: restaurant)
                         }
                         .clipped()
                         .accessibilityHidden(true)
@@ -46,35 +42,47 @@ struct RestaurantDetailView: View {
                         }
 
                         FlowLayout {
-                            MetaLabel(.rating(restaurant.rating, reviews: restaurant.reviewCount))
-                            MetaLabel(.distance(restaurant.distance))
-                            MetaLabel(.openUntil(restaurant.closesAt))
+                            if let rating = restaurant.rating {
+                                MetaLabel(.rating(rating, reviews: restaurant.reviewCount))
+                            }
+                            if let distance = restaurant.distance {
+                                MetaLabel(.distance(distance))
+                            }
+                            if let closesAt = restaurant.closesAt {
+                                MetaLabel(.openUntil(closesAt))
+                            }
                         }
 
-                        TasteMatchSummary(
-                            percent: restaurant.tasteFit,
-                            title: Text(
-                                "\(restaurant.tasteFit)% your taste",
-                                comment: "Restaurant detail: taste match title"
-                            ),
-                            message: Text(restaurant.summary)
-                        )
+                        if let tasteFit = restaurant.tasteFit {
+                            TasteMatchSummary(
+                                percent: tasteFit,
+                                title: Text(
+                                    "\(tasteFit)% your taste",
+                                    comment: "Taste match percent on Restaurant detail and in Home card VoiceOver"
+                                ),
+                                message: restaurant.summary.map { Text($0) } ?? Text(verbatim: "")
+                            )
+                        }
 
-                        SectionHeader(title: LocalizedStringResource(
-                            "Popular dishes",
-                            comment: "Restaurant detail: section title"
-                        ))
+                        if !restaurant.dishes.isEmpty {
+                            SectionHeader(title: LocalizedStringResource(
+                                "Popular dishes",
+                                comment: "Restaurant detail: section title"
+                            ))
+                        }
                     }
                     .padding(24)
 
-                    ScrollView(.horizontal) {
-                        HStack(alignment: .top, spacing: 12) {
-                            ForEach(restaurant.dishes) { DishCard(dish: $0) }
+                    if !restaurant.dishes.isEmpty {
+                        ScrollView(.horizontal) {
+                            HStack(alignment: .top, spacing: 12) {
+                                ForEach(restaurant.dishes) { DishCard(dish: $0) }
+                            }
+                            .padding(.horizontal, 24)
                         }
-                        .padding(.horizontal, 24)
+                        .scrollIndicators(.hidden)
+                        .padding(.bottom, 24)
                     }
-                    .scrollIndicators(.hidden)
-                    .padding(.bottom, 24)
                 }
             }
             .ignoresSafeArea(edges: .top)
@@ -93,6 +101,10 @@ struct RestaurantDetailView: View {
             .sheet(isPresented: $viewModel.isBookingPresented) {
                 BookTableSheet(restaurant: restaurant)
             }
+            .task { await viewModel.load() }
+        } else if viewModel.isLoading {
+            ProgressView()
+                .task { await viewModel.load() }
         } else {
             ContentUnavailableView {
                 Label {
