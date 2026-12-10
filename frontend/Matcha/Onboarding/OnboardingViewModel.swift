@@ -10,6 +10,11 @@ import Observation
 final class OnboardingViewModel {
     var path: [OnboardingRoute] = []
     private(set) var selectedCravings: Set<CravingOption> = []
+    private let profiles: ProfileService
+
+    init(profiles: ProfileService = .init()) {
+        self.profiles = profiles
+    }
 
     func getStarted() {
         path = [.name]
@@ -19,8 +24,9 @@ final class OnboardingViewModel {
         path.append(.continueWithEmail)
     }
 
-    func continueFromName() {
+    func continueFromName(_ name: String) {
         path.append(.location)
+        Task { await profiles.sync(name: name) }
     }
 
     func continueFromLocation() {

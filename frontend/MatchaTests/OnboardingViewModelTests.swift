@@ -21,7 +21,7 @@ struct OnboardingViewModelTests {
     @Test func continueWalksNameLocationCravingNotifications() {
         let viewModel = OnboardingViewModel()
         viewModel.getStarted()
-        viewModel.continueFromName()
+        viewModel.continueFromName("Rita")
         viewModel.continueFromLocation()
         viewModel.continueFromCraving()
         #expect(viewModel.path == [.name, .location, .craving, .notifications])

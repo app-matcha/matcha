@@ -30,7 +30,7 @@ final class AuthService: Authenticator {
     }
 
     /// Shared so the launch observer and a code request racing after a sign-out make one guest, not two.
-    private static var pendingGuest: Task<Void, any Error>?
+    private static var pendingGuests: [ObjectIdentifier: Task<Void, any Error>] = [:]
 
     func sessionChanges() -> AsyncStream<AccountSession?> {
         let changes = client.authStateChanges
@@ -48,12 +48,13 @@ final class AuthService: Authenticator {
     }
 
     func startGuestSession() async throws {
-        if let pending = Self.pendingGuest { return try await pending.value }
+        let key = ObjectIdentifier(client)
+        if let pending = Self.pendingGuests[key] { return try await pending.value }
         guard client.currentSession == nil else { return }
         let client = client
         let guest = Task { _ = try await client.signInAnonymously() }
-        Self.pendingGuest = guest
-        defer { Self.pendingGuest = nil }
+        Self.pendingGuests[key] = guest
+        defer { Self.pendingGuests[key] = nil }
         try await guest.value
     }
 
