@@ -3,6 +3,7 @@ package app.matcha.platform.events
 import app.matcha.support.Contracts
 import app.matcha.support.IntegrationTest
 import org.apache.kafka.clients.consumer.ConsumerConfig
+import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.common.TopicPartition
 import org.apache.kafka.common.serialization.StringDeserializer
@@ -14,13 +15,16 @@ import org.springframework.boot.kafka.autoconfigure.KafkaConnectionDetails
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.support.TransactionTemplate
+import org.testcontainers.DockerClientFactory
+import org.testcontainers.kafka.KafkaContainer
 import java.time.Duration
 import java.util.UUID
 
-@EventType(name = "test.probe", topic = Topic.IDENTITY)
-data class ProbeRecorded(
+@EventType(name = "user.onboarded", topic = Topic.IDENTITY)
+data class TestUserOnboarded(
     val userId: UUID,
-    val score: Int,
+    val isGuest: Boolean,
+    val homeAreaId: String,
     override val meta: EventMeta = EventMeta(actorId = userId),
 ) : DomainEvent {
     override fun aggregate() = AggregateRef("user", userId.toString())
@@ -34,23 +38,23 @@ class OutboxIT(
     @Autowired val tx: TransactionTemplate,
     @Autowired val jdbc: JdbcTemplate,
     @Autowired val kafka: KafkaConnectionDetails,
+    @Autowired val broker: KafkaContainer,
+    @Autowired val outbox: Outbox,
 ) {
     @Test
     fun `an event committed with its state change reaches Kafka in the shared envelope`() {
         val userId = UUID.randomUUID()
-        val event = ProbeRecorded(userId, score = 7)
+        val event = TestUserOnboarded(userId, isGuest = true, homeAreaId = "baixa")
         tx.executeWithoutResult { events.publishEvent(event) }
 
-        val record =
-            consume(Topic.IDENTITY.address) { it.key() == userId.toString() }
-        assertThat(String(record.headers().lastHeader("event_type").value())).isEqualTo("test.probe")
-        assertThat(Contracts.validateAsyncApi("/components/schemas/Envelope", record.value())).isEmpty()
+        val record = consume(Topic.IDENTITY.address) { it.key() == userId.toString() }
+        assertThat(String(record.headers().lastHeader("event_type").value())).isEqualTo("user.onboarded")
+        assertThat(Contracts.validateEvent(record.value())).isEmpty()
         assertThat(record.value())
             .contains("\"id\":\"${event.meta.id}\"")
-            .contains("\"type\":\"test.probe\"")
             .contains("\"actor_id\":\"$userId\"")
             .contains("\"aggregate\":{\"type\":\"user\",\"id\":\"$userId\"}")
-            .contains("\"payload\":{\"user_id\":\"$userId\",\"score\":7}")
+            .contains("\"payload\":{\"user_id\":\"$userId\",\"is_guest\":true,\"home_area_id\":\"baixa\"}")
 
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             assertThat(countWhere("event_publication", event.meta.id)).isZero()
@@ -60,16 +64,42 @@ class OutboxIT(
 
     @Test
     fun `an event from a rolled back transaction is never stored or sent`() {
-        val event = ProbeRecorded(UUID.randomUUID(), score = 1)
+        val userId = UUID.randomUUID()
+        val event = TestUserOnboarded(userId, isGuest = false, homeAreaId = "alfama")
         runCatching {
             tx.executeWithoutResult {
                 events.publishEvent(event)
                 error("roll back")
             }
         }
-        Thread.sleep(1000)
         assertThat(countWhere("event_publication", event.meta.id)).isZero()
         assertThat(countWhere("event_publication_archive", event.meta.id)).isZero()
+        assertThat(findRecord(Topic.IDENTITY.address, Duration.ofSeconds(3)) { it.key() == userId.toString() }).isNull()
+    }
+
+    @Test
+    fun `an event published while Kafka is down is kept and sent once Kafka is back`() {
+        val userId = UUID.randomUUID()
+        val event = TestUserOnboarded(userId, isGuest = true, homeAreaId = "graca")
+        val docker = DockerClientFactory.instance().client()
+        docker.pauseContainerCmd(broker.containerId).exec()
+        try {
+            tx.executeWithoutResult { events.publishEvent(event) }
+            await().atMost(Duration.ofSeconds(30)).untilAsserted {
+                assertThat(statusOf(event.meta.id)).isEqualTo("FAILED")
+            }
+            assertThat(countWhere("event_publication_archive", event.meta.id)).isZero()
+        } finally {
+            docker.unpauseContainerCmd(broker.containerId).exec()
+        }
+
+        outbox.resubmit(Duration.ZERO)
+
+        val record = consume(Topic.IDENTITY.address) { it.key() == userId.toString() }
+        assertThat(record.value()).contains("\"id\":\"${event.meta.id}\"")
+        await().atMost(Duration.ofSeconds(10)).untilAsserted {
+            assertThat(countWhere("event_publication_archive", event.meta.id)).isOne()
+        }
     }
 
     @Test
@@ -106,10 +136,25 @@ class OutboxIT(
         "%$eventId%",
     )
 
+    private fun statusOf(eventId: UUID) =
+        jdbc
+            .queryForList(
+                "select status from event_publication where serialized_event like ?",
+                String::class.java,
+                "%$eventId%",
+            ).firstOrNull()
+
     private fun consume(
         topic: String,
-        match: (org.apache.kafka.clients.consumer.ConsumerRecord<String, String>) -> Boolean,
-    ): org.apache.kafka.clients.consumer.ConsumerRecord<String, String> {
+        match: (ConsumerRecord<String, String>) -> Boolean,
+    ): ConsumerRecord<String, String> =
+        findRecord(topic, Duration.ofSeconds(30), match) ?: error("No matching record on $topic within 30 s")
+
+    private fun findRecord(
+        topic: String,
+        within: Duration,
+        match: (ConsumerRecord<String, String>) -> Boolean,
+    ): ConsumerRecord<String, String>? {
         val props =
             mapOf(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG to kafka.bootstrapServers.joinToString(","),
@@ -120,11 +165,11 @@ class OutboxIT(
                 consumer.partitionsFor(topic, Duration.ofSeconds(10)).map { TopicPartition(it.topic(), it.partition()) }
             consumer.assign(partitions)
             consumer.seekToBeginning(partitions)
-            val deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos()
+            val deadline = System.nanoTime() + within.toNanos()
             while (System.nanoTime() < deadline) {
                 consumer.poll(Duration.ofMillis(500)).firstOrNull(match)?.let { return it }
             }
         }
-        error("No matching record on $topic within 30 s")
+        return null
     }
 }

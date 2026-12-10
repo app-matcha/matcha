@@ -4,6 +4,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.event.EventListener
+import org.springframework.jdbc.core.ConnectionCallback
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.modulith.events.IncompleteEventPublications
 import org.springframework.modulith.events.ResubmissionOptions
@@ -28,11 +29,41 @@ class Outbox(
 
     @Scheduled(fixedDelayString = "\${matcha.outbox.retry-every:PT15S}", initialDelayString = "\${matcha.outbox.retry-every:PT15S}")
     fun retryUnpublished() {
+        onOneInstance(RETRY_LOCK) { resubmit(properties.retryAfter) }
+    }
+
+    fun resubmit(minAge: Duration) {
         incomplete.resubmitIncompletePublications(
             ResubmissionOptions
                 .defaults()
                 .withBatchSize(properties.batchSize)
-                .withMinAge(properties.retryAfter),
+                .withMaxInFlight(properties.batchSize)
+                .withMinAge(minAge),
+        )
+    }
+
+    private fun onOneInstance(
+        lock: Long,
+        work: () -> Unit,
+    ) {
+        jdbc.execute(
+            ConnectionCallback { connection ->
+                val acquired =
+                    connection.prepareStatement("select pg_try_advisory_lock(?)").use { statement ->
+                        statement.setLong(1, lock)
+                        statement.executeQuery().use { it.next() && it.getBoolean(1) }
+                    }
+                if (acquired) {
+                    try {
+                        work()
+                    } finally {
+                        connection.prepareStatement("select pg_advisory_unlock(?)").use { statement ->
+                            statement.setLong(1, lock)
+                            statement.execute()
+                        }
+                    }
+                }
+            },
         )
     }
 
@@ -46,5 +77,9 @@ class Outbox(
                 "${properties.retention.toSeconds()} seconds",
             )
         if (dropped != null && dropped > 0) log.info("Dropped {} outbox archive partitions", dropped)
+    }
+
+    private companion object {
+        const val RETRY_LOCK = 7_310_001L
     }
 }

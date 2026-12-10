@@ -33,13 +33,15 @@ alter table event_publication_archive enable row level security;
 
 create function outbox_maintain_archive(retention interval) returns int
     language plpgsql
+    set search_path = ''
+    set lock_timeout = '5s'
 as
 $$
 declare
     month_start    date;
     partition_name text;
-    partition   record;
-    dropped     int := 0;
+    old_partition  record;
+    dropped        int := 0;
 begin
     perform pg_advisory_xact_lock(hashtext('outbox_maintain_archive'));
 
@@ -47,30 +49,48 @@ begin
         loop
             month_start := (date_trunc('month', now()) + make_interval(months => i))::date;
             partition_name := 'event_publication_archive_' || to_char(month_start, 'YYYY_MM');
-            execute format(
-                    'create table if not exists %I partition of event_publication_archive for values from (%L) to (%L)',
-                    partition_name,
-                    month_start,
-                    (month_start + interval '1 month')::date
-                    );
-            execute format('alter table %I enable row level security', partition_name);
+            if to_regclass('public.' || quote_ident(partition_name)) is null then
+                execute format(
+                        'create table public.%I partition of public.event_publication_archive for values from (%L) to (%L)',
+                        partition_name,
+                        month_start,
+                        (month_start + interval '1 month')::date
+                        );
+                execute format('alter table public.%I enable row level security', partition_name);
+            end if;
         end loop;
 
-    for partition in
+    for old_partition in
         select child.relname as name
-        from pg_inherits
-                 join pg_class parent on parent.oid = pg_inherits.inhparent
-                 join pg_class child on child.oid = pg_inherits.inhrelid
-        where parent.relname = 'event_publication_archive'
+        from pg_catalog.pg_inherits
+                 join pg_catalog.pg_class child on child.oid = pg_inherits.inhrelid
+        where pg_inherits.inhparent = 'public.event_publication_archive'::regclass
           and child.relname ~ '^event_publication_archive_\d{4}_\d{2}$'
           and to_date(right(child.relname, 7), 'YYYY_MM') + interval '1 month' < now() - retention
         loop
-            execute format('drop table %I', partition.name);
+            execute format('drop table public.%I', old_partition.name);
             dropped := dropped + 1;
         end loop;
 
     return dropped;
 end;
+$$;
+
+revoke execute on function outbox_maintain_archive(interval) from public;
+
+do
+$$
+    declare
+        api_role text;
+    begin
+        foreach api_role in array array ['anon', 'authenticated', 'service_role']
+            loop
+                if exists (select 1 from pg_roles where rolname = api_role) then
+                    execute format('revoke all on function outbox_maintain_archive(interval) from %I', api_role);
+                    execute format('revoke all on table event_publication, event_publication_archive from %I', api_role);
+                end if;
+            end loop;
+    end
 $$;
 
 select outbox_maintain_archive(interval '30 days');

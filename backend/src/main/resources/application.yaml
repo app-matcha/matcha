@@ -29,8 +29,11 @@ spring:
       properties:
         enable.idempotence: true
         max.block.ms: 5000
-        delivery.timeout.ms: 30000
-        request.timeout.ms: 10000
+        delivery.timeout.ms: 60000
+        compression.type: zstd
+    client-id: matcha-backend
+    admin:
+      modify-topic-configs: true
   modulith:
     events:
       completion-mode: archive
@@ -39,6 +42,11 @@ spring:
           enabled: false
       kafka:
         enable-json: false
+      staleness:
+        check-interval: 1m
+        published: 2m
+        processing: 2m
+        resubmitted: 2m
 
 server:
   port: ${PORT:3000}
@@ -47,6 +55,7 @@ server:
 management:
   server:
     port: ${MANAGEMENT_PORT:8081}
+    address: ${MANAGEMENT_ADDRESS:127.0.0.1}
   endpoints:
     web:
       exposure:
@@ -67,5 +76,4 @@ matcha:
   kafka:
     topics:
       partitions: 6
-      replicas: 1
       retention: 30d

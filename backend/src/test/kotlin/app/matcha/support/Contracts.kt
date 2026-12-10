@@ -13,15 +13,30 @@ object Contracts {
         Path.of(System.getProperty("matcha.contracts.dir") ?: error("matcha.contracts.dir is not set; run tests through Gradle"))
     val openApiPath: Path = dir.resolve("openapi.yaml")
     private val yaml = ObjectMapper(YAMLFactory())
+    private val json = ObjectMapper()
     val openApi: JsonNode by lazy { yaml.readTree(openApiPath.toFile()) }
     val asyncApi: JsonNode by lazy { yaml.readTree(dir.resolve("asyncapi.yaml").toFile()) }
-    private val schemas = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
+    private val schemas = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_7)
 
     fun validateAsyncApi(
         pointer: String,
-        json: String,
+        document: String,
     ): List<String> {
         val root = (asyncApi.deepCopy<JsonNode>() as ObjectNode).put("\$ref", "#$pointer")
-        return schemas.getSchema(root).validate(ObjectMapper().readTree(json)).map { it.toString() }
+        return schemas
+            .getSchema(root)
+            .validate(json.readTree(document)) { it.executionConfig { config -> config.formatAssertionsEnabled(true) } }
+            .map { it.toString() }
+    }
+
+    fun validateEvent(document: String): List<String> {
+        val type = json.readTree(document)["type"]?.asText() ?: return listOf("event has no type")
+        val message =
+            asyncApi["components"]["messages"]
+                .properties()
+                .firstOrNull { it.value["name"].asText() == type }
+                ?.key
+                ?: return listOf("$type is not a message in asyncapi.yaml")
+        return validateAsyncApi("/components/messages/$message/payload", document)
     }
 }

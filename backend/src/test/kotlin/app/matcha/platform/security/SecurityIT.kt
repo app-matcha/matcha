@@ -37,6 +37,7 @@ class SecurityIT(
     fun `a request without a token gets a 401 problem`() {
         mvc.get("/__test/whoami").andExpect {
             status { isUnauthorized() }
+            header { string("WWW-Authenticate", "Bearer") }
             content { contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON) }
             jsonPath("$.code") { value("unauthorized") }
             jsonPath("$.status") { value(401) }
@@ -79,7 +80,10 @@ class SecurityIT(
         ).forEach { token ->
             mvc
                 .get("/__test/whoami") { header("Authorization", "Bearer $token") }
-                .andExpect { status { isUnauthorized() } }
+                .andExpect {
+                    status { isUnauthorized() }
+                    header { string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Bearer error=\"invalid_token\"")) }
+                }
         }
     }
 }

@@ -2,9 +2,9 @@ FROM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle gradle
-RUN ./gradlew --no-daemon -q dependencies > /dev/null
+RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon -q dependencies > /dev/null
 COPY src src
-RUN ./gradlew --no-daemon -q bootJar \
+RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon -q bootJar \
  && java -Djarmode=tools -jar build/libs/matcha.jar extract --layers --launcher --destination /app
 
 FROM eclipse-temurin:25-jre

@@ -19,7 +19,7 @@ import java.util.Date
 import java.util.UUID
 
 object TestTokens {
-    private val key = RSAKeyGenerator(2048).keyID("test").generate()
+    val key = RSAKeyGenerator(2048).keyID("test").generate()
     const val SUPABASE_URL = "http://supabase.test"
 
     fun guest(id: UUID = UUID.randomUUID()) = sign(id, anonymous = true)

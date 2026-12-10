@@ -1,13 +1,18 @@
 package app.matcha.platform.security
 
 import app.matcha.platform.web.Problems
+import jakarta.servlet.http.HttpServletResponse
 import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.core.AuthenticationException
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException
 import org.springframework.security.oauth2.core.OAuth2Error
 import org.springframework.security.oauth2.core.OAuth2TokenValidator
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult
@@ -41,16 +46,24 @@ class SecurityConfig {
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
                 it
-                    .requestMatchers("/health", "/actuator/**", "/error")
+                    .requestMatchers("/health", "/error")
+                    .permitAll()
+                    .requestMatchers(EndpointRequest.toAnyEndpoint())
                     .permitAll()
                     .anyRequest()
                     .authenticated()
             }.oauth2ResourceServer {
                 it.jwt { }
-                it.authenticationEntryPoint { _, response, _ -> unauthorized(response) }
+                it.authenticationEntryPoint { _, response, e ->
+                    challenge(response, e)
+                    unauthorized(response)
+                }
                 it.accessDeniedHandler { _, response, _ -> forbidden(response) }
             }.exceptionHandling {
-                it.authenticationEntryPoint { _, response, _ -> unauthorized(response) }
+                it.authenticationEntryPoint { _, response, e ->
+                    challenge(response, e)
+                    unauthorized(response)
+                }
                 it.accessDeniedHandler { _, response, _ -> forbidden(response) }
             }
         return http.build()
@@ -65,6 +78,19 @@ class SecurityConfig {
                 it.add(SignatureAlgorithm.RS256)
             }.build()
             .apply { setJwtValidator(supabaseTokenValidator(supabase)) }
+
+    private fun challenge(
+        response: HttpServletResponse,
+        e: AuthenticationException,
+    ) {
+        val header =
+            if (e is OAuth2AuthenticationException) {
+                "Bearer error=\"invalid_token\", error_description=\"The access token is invalid or expired\""
+            } else {
+                "Bearer"
+            }
+        response.setHeader(HttpHeaders.WWW_AUTHENTICATE, header)
+    }
 
     companion object {
         fun supabaseTokenValidator(supabase: SupabaseProperties): OAuth2TokenValidator<Jwt> =

@@ -22,6 +22,15 @@ event contracts are in [`contracts/`](../contracts).
 You need Java 25 (`brew install --cask temurin@25`) and Docker (Docker
 Desktop or OrbStack). Gradle comes with the wrapper.
 
+Local Supabase must sign tokens with an asymmetric key, because the API only
+trusts keys published in JWKS. Once, from the repo root:
+
+```bash
+supabase gen signing-key --algorithm ES256 --append   # writes supabase/signing_keys.json (gitignored)
+```
+
+Then:
+
 ```bash
 supabase start                     # Postgres on :54332 and Auth on :54331, from the repo root
 docker compose -f backend/compose.yaml up -d   # Kafka on :9092
@@ -38,6 +47,11 @@ other environment, set:
 | `DATABASE_POOL_SIZE` | `10` for the API, `5` for a consumer process |
 | `SUPABASE_URL` | `https://<ref>.supabase.co` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` |
+| `MANAGEMENT_ADDRESS` | `0.0.0.0` inside the internal Docker network; defaults to `127.0.0.1` |
+
+Run Flyway over the direct connection (`db.<ref>.supabase.co:5432`). The
+dedicated pooler (`:6543`) is transaction mode only. Both need IPv6 unless the
+project has the IPv4 add-on.
 
 ## Commands
 
@@ -69,8 +83,9 @@ src/test/kotlin/app/matcha/
 ## How things fit
 
 **Modules.** Each top-level package under `app.matcha` is a Spring Modulith
-module. Other modules may only use its top-level package (its API); sub-packages
-are internal. A module never touches another module's tables. `ModularityTest`
+module. Other modules may only use its top-level package (its API) and any
+sub-package marked `@NamedInterface`; the rest is internal. `platform` exposes
+`events`, `security` and `web` that way. A module never touches another module's tables. `ModularityTest`
 enforces this.
 
 **Events.** A domain event is a Kotlin data class that implements
@@ -80,7 +95,10 @@ the transaction that changes state. Spring Modulith stores it in
 `event_publication` in that transaction and sends it to the module's topic
 after commit, wrapped in the shared envelope and keyed by `messageKey()`.
 If Kafka is down the event stays in the table and is retried every 15 seconds
-in batches of 100. Sent events move to `event_publication_archive`, which is
+in batches of 100, by one app instance at a time. An event stuck mid-send after
+a crash is marked failed after 2 minutes and retried. Delivery is at least once
+and not ordered, so consumers skip duplicates by envelope `id` and order by
+`occurred_at` where it matters. Sent events move to `event_publication_archive`, which is
 partitioned by month; partitions older than 30 days are dropped.
 
 **Auth.** Every endpoint needs a Supabase access token, guest sessions
