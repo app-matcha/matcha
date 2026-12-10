@@ -145,6 +145,7 @@ paths:
       - Catalog
       operationId: listAreas
       summary: Areas with place counts and distance
+      description: Sorted by distance when lat and lng are given, otherwise by name. Give both or neither.
       parameters:
       - name: lat
         in: query
@@ -152,12 +153,16 @@ paths:
         description: Latitude
         schema:
           type: number
+          minimum: -90
+          maximum: 90
       - name: lng
         in: query
         required: false
         description: Longitude
         schema:
           type: number
+          minimum: -180
+          maximum: 180
       responses:
         '200':
           description: OK
@@ -167,6 +172,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Area'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/tags:
@@ -192,6 +199,8 @@ paths:
       - Catalog
       operationId: getRestaurant
       summary: Restaurant detail with taste fit and match reasons
+      description: Only published restaurants are found. Taste fit, match reasons and is_saved are absent until
+        the user's taste and saves are known.
       parameters:
       - name: id
         in: path
@@ -206,6 +215,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RestaurantDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
         '401':
@@ -1088,8 +1099,10 @@ components:
           type: string
         place_count:
           type: integer
+          description: Published restaurants in the area
         distance_m:
           type: integer
+          description: Metres from the given point to the area's edge; 0 inside it
     Tag:
       type: object
       required:
@@ -1186,59 +1199,111 @@ components:
           type: boolean
           default: false
     RestaurantDetail:
-      allOf:
-      - $ref: '#/components/schemas/RestaurantCard'
-      - type: object
-        required: []
-        properties:
-          address:
+      type: object
+      description: A restaurant card's fields plus detail. taste_fit is optional here.
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        cuisine_line:
+          type: string
+          description: For example Pizza · Italian
+        category:
+          type: string
+        price_level:
+          type: integer
+          minimum: 1
+          maximum: 4
+        area:
+          type: string
+        rating:
+          type: number
+        review_count:
+          type: integer
+        distance_m:
+          type: integer
+        closes_at:
+          type: string
+          description: Local time HH:mm
+        is_open_now:
+          type: boolean
+        is_top_rated:
+          type: boolean
+        taste_fit:
+          type: integer
+          minimum: 0
+          maximum: 100
+        hero_photo_url:
+          type: string
+        photo_urls:
+          type: array
+          items:
             type: string
-          phone:
-            type: string
-          summary_reason:
+        location:
+          $ref: '#/components/schemas/Point'
+        is_sponsored:
+          type: boolean
+          default: false
+        address:
+          type: string
+        phone:
+          type: string
+        summary_reason:
+          $ref: '#/components/schemas/MatchReason'
+        match_reasons:
+          type: array
+          items:
             $ref: '#/components/schemas/MatchReason'
-          match_reasons:
-            type: array
-            items:
-              $ref: '#/components/schemas/MatchReason'
-          dishes:
-            type: array
-            items:
-              type: object
-              required:
-              - name
-              properties:
-                name:
-                  type: string
-                price_cents:
-                  type: integer
-                photo_url:
-                  type: string
-          hours:
-            type: array
-            items:
-              type: object
-              required:
-              - weekday
-              - opens
-              - closes
-              properties:
-                weekday:
-                  type: integer
-                opens:
-                  type: string
-                closes:
-                  type: string
-          is_saved:
-            type: boolean
-          booking:
+        dishes:
+          type: array
+          items:
             type: object
-            required: []
+            required:
+            - name
             properties:
-              provider:
+              name:
                 type: string
-              url:
+              price_cents:
+                type: integer
+              photo_url:
                 type: string
+        hours:
+          type: array
+          items:
+            type: object
+            required:
+            - weekday
+            - opens
+            - closes
+            properties:
+              weekday:
+                type: integer
+                minimum: 1
+                maximum: 7
+                description: ISO 8601, 1 is Monday
+              opens:
+                type: string
+                description: Local time HH:mm
+              closes:
+                type: string
+                description: Local time HH:mm, 24:00 for midnight; earlier than opens when it closes after midnight
+        is_saved:
+          type: boolean
+        booking:
+          type: object
+          required: []
+          properties:
+            provider:
+              type: string
+            url:
+              type: string
     Deck:
       type: object
       required:
