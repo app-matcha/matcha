@@ -18,7 +18,6 @@ import java.time.Instant
 import java.util.Date
 import java.util.UUID
 
-/** Signs Supabase-shaped access tokens (RS256, one of the algorithms Supabase signing keys use) for tests. */
 object TestTokens {
     private val key = RSAKeyGenerator(2048).keyID("test").generate()
     const val SUPABASE_URL = "http://supabase.test"
@@ -50,7 +49,6 @@ object TestTokens {
             .serialize()
     }
 
-    /** Same validation as production, with the test key in place of Supabase's JWKS. */
     @TestConfiguration(proxyBeanMethods = false)
     class Decoder {
         @Bean

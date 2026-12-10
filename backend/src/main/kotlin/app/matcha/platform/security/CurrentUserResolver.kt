@@ -11,7 +11,6 @@ import org.springframework.web.method.support.ModelAndViewContainer
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 import java.util.UUID
 
-/** Lets a controller method take a [CurrentUser] parameter. */
 @Configuration(proxyBeanMethods = false)
 class CurrentUserResolver :
     HandlerMethodArgumentResolver,

@@ -1,12 +1,3 @@
--- Transactional outbox (ADR-0004), using Spring Modulith's event publication
--- registry (JDBC schema v2). The backend owns this schema through Flyway, so
--- Modulith's own schema initialisation is turned off.
---
--- event_publication holds unpublished events only: with completion-mode
--- "archive" Modulith moves an event to event_publication_archive once Kafka
--- acknowledges it. The archive is partitioned by month on completion_date and
--- old partitions are dropped by outbox_maintain_archive().
-
 create table event_publication
 (
     id                     uuid                     not null primary key,
@@ -37,15 +28,9 @@ create table event_publication_archive
     primary key (id, completion_date)
 ) partition by range (completion_date);
 
--- Supabase exposes the public schema through its Data API. Only the backend
--- reads these tables, so row level security with no policies shuts out the
--- anon and authenticated roles (ADR-0007).
 alter table event_publication enable row level security;
 alter table event_publication_archive enable row level security;
 
--- Creates the archive partitions for last month, this month and the next two,
--- and drops partitions whose newest possible row is older than the retention.
--- Safe to run from several processes at once. Returns the number dropped.
 create function outbox_maintain_archive(retention interval) returns int
     language plpgsql
 as

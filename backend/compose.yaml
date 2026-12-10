@@ -1,5 +1,3 @@
-# Local Kafka for development. Postgres and Auth come from `supabase start`
-# at the repository root. Production runs Kafka on its own server (ADR-0006).
 services:
   kafka:
     image: apache/kafka:4.3.2

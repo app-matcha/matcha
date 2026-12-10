@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
 
-/** Test-only endpoints, under /__test so the OpenAPI coverage check skips them. */
 @RestController
 class SecurityProbeController {
     @GetMapping("/__test/whoami")

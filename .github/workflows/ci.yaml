@@ -30,8 +30,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      # Lint, unit, module boundary, contract and integration tests.
-      # Integration tests start Postgres and Kafka with Testcontainers.
       - name: Check
         run: ./gradlew check --no-daemon
 

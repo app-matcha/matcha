@@ -14,7 +14,6 @@ data class KafkaTopicProperties(
     val retention: Duration = Duration.ofDays(30),
 )
 
-/** Creates the module topics at startup if they are missing. Existing topics are left as they are. */
 @Configuration(proxyBeanMethods = false)
 class KafkaTopics {
     @Bean

@@ -7,11 +7,6 @@ import org.testcontainers.kafka.KafkaContainer
 import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
 
-/**
- * Real Postgres (with PostGIS, as on Supabase) and Kafka in Docker for
- * integration tests (constitution principle VII). Needs Docker running:
- * Docker Desktop or OrbStack on macOS, nothing extra in GitHub Actions.
- */
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
     @Bean

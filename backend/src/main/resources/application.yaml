@@ -5,16 +5,13 @@ spring:
     virtual:
       enabled: true
   datasource:
-    # Supabase dedicated pooler or direct connection, never the shared pooler (ADR-0005).
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:54332/postgres}
     username: ${DATABASE_USER:postgres}
     password: ${DATABASE_PASSWORD:postgres}
     hikari:
-      # Fixed pool: 10 per API process, 5 per consumer process (ADR-0005).
       maximum-pool-size: ${DATABASE_POOL_SIZE:10}
       minimum-idle: ${DATABASE_POOL_SIZE:10}
   flyway:
-    # The Supabase database already has tables from the Supabase CLI migrations.
     baseline-on-migrate: true
     baseline-version: 0
   jackson:
@@ -31,7 +28,6 @@ spring:
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
         enable.idempotence: true
-        # Fail fast when Kafka is down; the outbox keeps the event and retries it.
         max.block.ms: 5000
         delivery.timeout.ms: 30000
         request.timeout.ms: 10000
@@ -50,7 +46,6 @@ server:
 
 management:
   server:
-    # Internal only: not routed by Caddy.
     port: ${MANAGEMENT_PORT:8081}
   endpoints:
     web:

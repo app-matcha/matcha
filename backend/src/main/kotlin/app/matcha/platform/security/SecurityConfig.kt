@@ -21,18 +21,12 @@ import tools.jackson.databind.json.JsonMapper
 
 @ConfigurationProperties("matcha.supabase")
 data class SupabaseProperties(
-    /** Project URL, for example https://abcd.supabase.co, or http://127.0.0.1:54331 for `supabase start`. */
     val url: String,
 ) {
     val issuer: String get() = "${url.trimEnd('/')}/auth/v1"
     val jwksUri: String get() = "$issuer/.well-known/jwks.json"
 }
 
-/**
- * Every endpoint needs a Supabase access token, guest sessions included,
- * except the ones listed as open here. Tokens are verified locally against
- * Supabase's JWKS (ADR-0005); the API never calls Supabase per request.
- */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
     @Bean
@@ -73,7 +67,6 @@ class SecurityConfig {
             .apply { setJwtValidator(supabaseTokenValidator(supabase)) }
 
     companion object {
-        /** Issuer, expiry and audience checks for Supabase access tokens. */
         fun supabaseTokenValidator(supabase: SupabaseProperties): OAuth2TokenValidator<Jwt> =
             DelegatingOAuth2TokenValidator(
                 JwtValidators.createDefaultWithIssuer(supabase.issuer),

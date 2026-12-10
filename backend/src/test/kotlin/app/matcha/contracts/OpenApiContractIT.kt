@@ -12,13 +12,6 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 
-/**
- * Keeps the API in step with `contracts/openapi.yaml` (constitution principle II).
- *
- * Every endpoint the app serves must be in the contract, and responses checked
- * here must match their schema. Feature tests use [validator] the same way for
- * their own endpoints.
- */
 @IntegrationTest
 class OpenApiContractIT(
     @Autowired val mvc: MockMvc,

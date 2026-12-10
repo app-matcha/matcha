@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider
 import org.springframework.core.type.filter.AnnotationTypeFilter
 
-/** Keeps published events in step with `contracts/asyncapi.yaml` (constitution principles II and IV). */
 class AsyncApiContractTest {
     private val channels = Contracts.asyncApi["channels"]
 

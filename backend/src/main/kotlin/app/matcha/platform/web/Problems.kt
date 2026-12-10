@@ -10,15 +10,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 
-/** Thrown by a module when the requested resource does not exist; answered with 404 `not_found`. */
 class NotFoundException(
     message: String,
 ) : RuntimeException(message)
 
-/**
- * Errors are RFC 9457 problem documents, the `Problem` schema in
- * `contracts/openapi.yaml`, with a machine-readable `code` the app can act on.
- */
 @RestControllerAdvice
 class Problems {
     @ExceptionHandler(AccountRequiredException::class)
@@ -39,7 +34,6 @@ class Problems {
                 setProperty("code", code)
             }
 
-        /** For responses written outside Spring MVC, such as the security filter chain. */
         fun writer(
             mapper: JsonMapper,
             status: HttpStatus,

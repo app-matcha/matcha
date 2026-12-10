@@ -65,7 +65,6 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    // The contracts live at the repository root, next to backend/.
     systemProperty("matcha.contracts.dir", rootDir.resolve("../contracts").canonicalPath)
     inputs.dir(rootDir.resolve("../contracts")).withPropertyName("contracts").withPathSensitivity(PathSensitivity.RELATIVE)
 }

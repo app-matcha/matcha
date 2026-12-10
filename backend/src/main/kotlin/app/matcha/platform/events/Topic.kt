@@ -1,9 +1,5 @@
 package app.matcha.platform.events
 
-/**
- * One Kafka topic per publishing module, as the channels in
- * `contracts/asyncapi.yaml` list them. A contract test keeps the two in step.
- */
 enum class Topic(
     val address: String,
 ) {

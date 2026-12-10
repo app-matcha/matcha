@@ -6,7 +6,6 @@ import tools.jackson.databind.node.ObjectNode
 import java.time.Instant
 import java.util.UUID
 
-/** The shared envelope from `contracts/asyncapi.yaml` (`components.schemas.Envelope`). */
 data class EventEnvelope(
     val id: UUID,
     val type: String,

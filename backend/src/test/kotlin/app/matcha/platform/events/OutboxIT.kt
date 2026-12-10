@@ -17,7 +17,6 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 import java.util.UUID
 
-/** Test-only event; types starting with "test." are exempt from the AsyncAPI check. */
 @EventType(name = "test.probe", topic = Topic.IDENTITY)
 data class ProbeRecorded(
     val userId: UUID,
@@ -90,7 +89,6 @@ class OutboxIT(
             )
         assertThat(partitions).doesNotContain("event_publication_archive_2020_01").hasSizeGreaterThanOrEqualTo(3)
 
-        // Closed to Supabase's Data API roles, partitions included.
         val withoutRls =
             jdbc.queryForList(
                 "select relname from pg_class where relname like 'event_publication%' and relkind in ('r', 'p') and not relrowsecurity",
