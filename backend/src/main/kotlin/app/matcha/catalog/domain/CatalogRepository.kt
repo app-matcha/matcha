@@ -31,6 +31,10 @@ interface CatalogRepository {
 
     fun lock(id: UUID): Restaurant?
 
+    fun idBySlug(slug: String): UUID?
+
+    fun exists(id: UUID): Boolean
+
     fun details(id: UUID): RestaurantDetails?
 
     fun slugTaken(slug: String): Boolean

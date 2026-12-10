@@ -126,6 +126,21 @@ class JdbcCatalogRepository(
             .optional()
             .orElse(null)
 
+    override fun idBySlug(slug: String): UUID? =
+        jdbc
+            .sql("select id from catalog_restaurant where slug = ?")
+            .param(slug)
+            .query(UUID::class.java)
+            .optional()
+            .orElse(null)
+
+    override fun exists(id: UUID): Boolean =
+        jdbc
+            .sql("select exists (select 1 from catalog_restaurant where id = ?)")
+            .param(id)
+            .query(Boolean::class.java)
+            .single()
+
     override fun details(id: UUID): RestaurantDetails? {
         val row =
             jdbc
@@ -133,7 +148,7 @@ class JdbcCatalogRepository(
                     """
                     select r.id, r.slug, r.status, r.name, r.address, r.phone, r.website,
                            ST_Y(r.location::geometry) as lat, ST_X(r.location::geometry) as lng,
-                           r.area_id, r.price_level, r.hero_photo_url, r.source, r.external_id,
+                           r.area_id, r.price_level, r.hero_photo_url, r.booking_url, r.source, r.external_id,
                            r.verified_at, r.status_reason, r.published_at, a.name as area_name, c.timezone
                     from catalog_restaurant r
                     left join catalog_area a on a.id = r.area_id
@@ -206,7 +221,7 @@ class JdbcCatalogRepository(
                 set name = :name, address = :address, phone = :phone, website = :website,
                     location = case when cast(:lat as double precision) is null then null
                                     else ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography end,
-                    price_level = :priceLevel, hero_photo_url = :heroPhotoUrl, updated_at = now()
+                    price_level = :priceLevel, booking_url = :bookingUrl, hero_photo_url = :heroPhotoUrl, updated_at = now()
                 where id = :id
                 """.trimIndent(),
             ).param("name", restaurant.name)
@@ -217,6 +232,7 @@ class JdbcCatalogRepository(
             .param("lng", restaurant.location?.lng, java.sql.Types.DOUBLE)
             .param("priceLevel", restaurant.priceLevel, java.sql.Types.SMALLINT)
             .param("heroPhotoUrl", restaurant.heroPhotoUrl)
+            .param("bookingUrl", restaurant.bookingUrl)
             .param("id", restaurant.id)
             .update()
     }
@@ -366,6 +382,7 @@ class JdbcCatalogRepository(
             areaId = getString("area_id"),
             priceLevel = (getObject("price_level") as Number?)?.toInt(),
             heroPhotoUrl = getString("hero_photo_url"),
+            bookingUrl = getString("booking_url"),
             source = getString("source"),
             externalId = getString("external_id"),
             verifiedAt = getTimestamp("verified_at")?.toInstant(),
@@ -378,6 +395,6 @@ class JdbcCatalogRepository(
         const val SELECT_RESTAURANT =
             "select id, slug, status, name, address, phone, website, " +
                 "ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng, area_id, price_level, " +
-                "hero_photo_url, source, external_id, verified_at, status_reason, published_at from catalog_restaurant"
+                "hero_photo_url, booking_url, source, external_id, verified_at, status_reason, published_at from catalog_restaurant"
     }
 }

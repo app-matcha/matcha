@@ -1,6 +1,7 @@
 package app.matcha.catalog.application
 
 import app.matcha.catalog.domain.AreaSummary
+import app.matcha.catalog.domain.BookingLinks
 import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.GeoPoint
 import app.matcha.catalog.domain.OpeningHours
@@ -41,6 +42,11 @@ data class HoursView(
     val closes: String,
 )
 
+data class BookingView(
+    val provider: String,
+    val url: String,
+)
+
 data class DishView(
     val name: String,
     val priceCents: Int?,
@@ -64,6 +70,7 @@ data class RestaurantDetailView(
     val phone: String?,
     val dishes: List<DishView>,
     val hours: List<HoursView>,
+    val booking: BookingView?,
 )
 
 @Service
@@ -115,6 +122,7 @@ class CatalogQueries(
                 details.hours.intervals.map {
                     HoursView(it.weekday, OpeningInterval.format(it.opensMinute), OpeningInterval.format(it.closesMinute))
                 },
+            booking = restaurant.bookingUrl?.let { BookingView(BookingLinks.THE_FORK, it) },
         )
     }
 
