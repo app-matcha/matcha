@@ -10,9 +10,8 @@ class BookingLinksTest {
     fun `thefork restaurant pages are kept without tracking parameters`() {
         assertThat(BookingLinks.normalise(" https://www.TheFork.pt/restaurante/forno-rossio-r12345?cc=affiliate#menu "))
             .isEqualTo("https://www.thefork.pt/restaurante/forno-rossio-r12345")
-        assertThat(
-            BookingLinks.normalise("https://www.thefork.co.uk/restaurant/x-r1"),
-        ).isEqualTo("https://www.thefork.co.uk/restaurant/x-r1")
+        assertThat(BookingLinks.normalise("https://www.thefork.pt/restaurante/caf%C3%A9-lisboa-r987/"))
+            .isEqualTo("https://www.thefork.pt/restaurante/caf%C3%A9-lisboa-r987")
     }
 
     @Test
@@ -21,6 +20,8 @@ class BookingLinksTest {
             "http://www.thefork.pt/restaurante/x-r1",
             "https://www.thefork.pt/",
             "https://www.thefork.pt",
+            "https://www.thefork.pt/login",
+            "https://www.thefork.co.uk/restaurant/x-r1",
             "https://thefork.pt.evil.example/restaurante/x-r1",
             "https://evil-thefork.pt/restaurante/x-r1",
             "https://user@www.thefork.pt/restaurante/x-r1",

@@ -134,6 +134,13 @@ class JdbcCatalogRepository(
             .optional()
             .orElse(null)
 
+    override fun exists(id: UUID): Boolean =
+        jdbc
+            .sql("select exists (select 1 from catalog_restaurant where id = ?)")
+            .param(id)
+            .query(Boolean::class.java)
+            .single()
+
     override fun details(id: UUID): RestaurantDetails? {
         val row =
             jdbc

@@ -34,6 +34,13 @@ class BookingLinksCommand(
     private fun read(file: Path): List<BookingLinkRow> {
         val csv = CsvMapper.builder().build()
         val text = Files.readString(file).removePrefix("\uFEFF")
+        val header =
+            text
+                .lineSequence()
+                .first()
+                .split(",")
+                .map { it.trim().trim('"') }
+        require(header.containsAll(listOf("restaurant", "thefork_url"))) { "The CSV needs restaurant and thefork_url columns" }
         return csv
             .readerForMapOf(String::class.java)
             .with(csv.schemaWithHeader())

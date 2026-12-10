@@ -410,9 +410,11 @@ class CatalogIT(
                     BookingLinkRow(slug, "https://www.thefork.pt/restaurante/com-reserva-r1?cc=x"),
                     BookingLinkRow("no-such-place", "https://www.thefork.pt/restaurante/x-r2"),
                     BookingLinkRow(id.toString(), "https://example.com/book"),
+                    BookingLinkRow(id.toString(), " "),
                 ),
             )
         assertThat(report.set).isOne
+        assertThat(report.skippedBlank).isOne
         assertThat(report.unknownRestaurants).containsExactly("no-such-place")
         assertThat(report.invalid).containsExactly(id.toString())
         assertThat(bookingLinks.run(listOf(BookingLinkRow(id.toString(), "https://www.thefork.pt/restaurante/com-reserva-r1"))).unchanged)
@@ -426,7 +428,7 @@ class CatalogIT(
                 jsonPath("$.booking.url") { value("https://www.thefork.pt/restaurante/com-reserva-r1") }
             }.matchesContract()
 
-        curation.setBookingLink(id, null)
+        assertThat(bookingLinks.run(listOf(BookingLinkRow(slug, "remove"))).removed).isOne
         mvc
             .get("/v1/restaurants/$id") { header("Authorization", token) }
             .andExpect { jsonPath("$.booking") { doesNotExist() } }

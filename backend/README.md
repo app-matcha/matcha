@@ -108,15 +108,15 @@ shows as the way to book. TheFork's terms forbid scraping or bulk-copying its
 content, and there is no open API or Portuguese affiliate programme, so links
 are not matched automatically: a curator finds each restaurant on TheFork and
 adds its page. Load them from a CSV with a `restaurant` column (id or slug) and
-a `thefork_url` column; an empty URL removes a link:
+a `thefork_url` column. A blank URL is skipped, and `remove` removes a link:
 
 ```bash
 java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
   --matcha.catalog.booking-links-file=thefork-links.csv
 ```
 
-Only https links to a TheFork site are accepted, and tracking parameters are
-dropped. The report lists unknown restaurants and refused links.
+Only https links to a restaurant page on thefork.pt or thefork.com are
+accepted, and tracking parameters are dropped. The report lists unknown restaurants and refused links.
 
 Areas come from `src/main/resources/catalog/areas-lisbon.geojson`: Lisbon's 24
 parishes from CAOP 2025 (Direção-Geral do Território), loaded at startup.
