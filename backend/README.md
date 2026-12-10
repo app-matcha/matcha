@@ -42,7 +42,7 @@ other environment, set:
 
 | Variable | Example |
 | --- | --- |
-| `DATABASE_URL` | `jdbc:postgresql://db.<ref>.supabase.co:5432/postgres` (dedicated pooler or direct, not the shared pooler) |
+| `DATABASE_URL` | `jdbc:postgresql://db.<ref>.supabase.co:5432/postgres` (direct; the dedicated pooler on `:6543` also works, not the shared pooler) |
 | `DATABASE_USER`, `DATABASE_PASSWORD` | |
 | `DATABASE_POOL_SIZE` | `10` for the API, `5` for a consumer process |
 | `SUPABASE_URL` | `https://<ref>.supabase.co` |

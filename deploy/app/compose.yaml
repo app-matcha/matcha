@@ -32,7 +32,7 @@ x-backend: &backend
 
 x-backend-env: &backend-env
   SPRING_CONFIG_IMPORT: configtree:/run/secrets/
-  DATABASE_URL: jdbc:postgresql://db.${SUPABASE_PROJECT_REF:?}.supabase.co:6543/postgres?sslmode=verify-full&sslrootcert=/etc/matcha/supabase-ca.crt
+  DATABASE_URL: jdbc:postgresql://db.${SUPABASE_PROJECT_REF:?}.supabase.co:5432/postgres?sslmode=verify-full&sslrootcert=/etc/matcha/supabase-ca.crt
   DATABASE_USER: ${DATABASE_USER:-postgres}
   SUPABASE_URL: https://${SUPABASE_PROJECT_REF}.supabase.co
   KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:?}
@@ -71,9 +71,6 @@ services:
       <<: *backend-env
       JAVA_TOOL_OPTIONS: -Xms1280m -Xmx1280m -XX:MaxMetaspaceSize=256m -XX:ReservedCodeCacheSize=128m -XX:MaxDirectMemorySize=128m -XX:+ExitOnOutOfMemoryError
       DATABASE_POOL_SIZE: "10"
-      SPRING_FLYWAY_URL: jdbc:postgresql://db.${SUPABASE_PROJECT_REF}.supabase.co:5432/postgres?sslmode=verify-full&sslrootcert=/etc/matcha/supabase-ca.crt
-      SPRING_FLYWAY_USER: $${DATABASE_USER}
-      SPRING_FLYWAY_PASSWORD: $${DATABASE_PASSWORD}
     deploy:
       resources:
         limits:

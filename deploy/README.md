@@ -14,8 +14,7 @@ decision 5 (Supabase) in MatchaOS, Decisions.
 
 ```
 iOS app ──HTTPS──> Caddy :443 ──> api:3000
-                                   │  └─ Flyway on start, direct connection :5432
-                                   ├─ dedicated pooler :6543 (IPv6) ──> Supabase Postgres
+                                   ├─ direct connection :5432 (IPv6) ──> Supabase Postgres
                                    └─ 10.0.0.3:9092 (private network) ──> Kafka
 ```
 
@@ -39,10 +38,13 @@ Files:
 
 ## What is needed before the first deploy
 
-- Supabase on the Pro plan, so the project has the dedicated pooler.
+- A Supabase project in Frankfurt. The Free plan works (see "Supabase plan"
+  below).
 - The Supabase project ref, its database password and its SSL certificate
   (Dashboard, Database settings, SSL configuration, Download certificate).
-- A domain for the API, for example `api.matcha.app`, with DNS you can edit.
+- A hostname for the API. A domain of your own (for example
+  `api.matcha.app`) is best; for the beta, `<ipv4-with-dashes>.sslip.io`
+  works with no DNS setup (see step 5).
 - An email address for Let's Encrypt.
 - Docker Engine 27 or later with the Compose plugin on both servers (IPv6
   NAT for containers and `start_interval` in health checks depend on it).
@@ -177,25 +179,18 @@ Copy the Supabase certificate to `/opt/matcha/supabase-ca.crt` (mode 644).
 JDBC checks the server certificate and hostname against it
 (`sslmode=verify-full`).
 
-Check IPv6, TLS and the pooler from the host and from a container before the
-first deploy:
+Check IPv6 and TLS to the database from the host and from a container before
+the first deploy:
 
 ```bash
 curl -6 -sS -o /dev/null -w '%{http_code}\n' https://ipv6.google.com
 docker network create --ipv6 ipv6-check
-docker run --rm --network ipv6-check alpine nc -z -w 5 db.<project-ref>.supabase.co 6543 && echo ok
+docker run --rm --network ipv6-check alpine nc -z -w 5 db.<project-ref>.supabase.co 5432 && echo ok
 docker network rm ipv6-check
-for port in 5432 6543; do
-  docker run --rm -v /opt/matcha/supabase-ca.crt:/ca.crt:ro postgres:17-alpine \
-    psql "host=db.<project-ref>.supabase.co port=$port dbname=postgres user=postgres sslmode=verify-full sslrootcert=/ca.crt" \
-    -c 'select version()'
-done
+docker run --rm -it -v /opt/matcha/supabase-ca.crt:/ca.crt:ro postgres:17-alpine \
+  psql "host=db.<project-ref>.supabase.co port=5432 dbname=postgres user=postgres sslmode=verify-full sslrootcert=/ca.crt" \
+  -c 'select version()'
 ```
-
-After the first deploy, look for `prepared statement "S_1" does not exist` or
-`already exists` in `docker compose logs api`. The dedicated pooler supports
-prepared statements on PgBouncer 1.21 and later; if those errors appear, add
-`&prepareThreshold=0` to `DATABASE_URL` in `compose.yaml`.
 
 The compose network has IPv6 on with a private ULA range; Docker translates it
 to the server's public IPv6 address on the way out.
@@ -235,12 +230,19 @@ docker run --rm apache/kafka:4.3.2 /opt/kafka/bin/kafka-broker-api-versions.sh -
 
 ## 5. DNS
 
-Point an `A` record at the app server's IPv4 address and an `AAAA` record at
+With your own domain, point an `A` record at the app server's IPv4 address and an `AAAA` record at
 its IPv6 address (Hetzner gives a `/64`; the server uses `<prefix>::1`, shown
 by `ip -6 addr`). Caddy gets the certificate on first start, and Let's Encrypt
 may connect over IPv6, so check from another machine that both
 `curl -4 http://<domain>` and `curl -6 http://<domain>` reach the server
 before then.
+
+Without a domain, set `API_DOMAIN` to the server's IPv4 address with dashes
+and `.sslip.io`, for example `203-0-113-7.sslip.io`. sslip.io answers DNS for
+that name with the address inside it, so Caddy can get a Let's Encrypt
+certificate with no DNS setup. It depends on a free third-party DNS service,
+and the iOS app has to switch to the new URL when you move to a real domain,
+so use it for the beta only.
 
 ## 6. GitHub
 
@@ -286,8 +288,7 @@ changes only the iOS app also redeploys, with the same pause. If the very
 first deploy fails there is nothing to roll back to and the stack is left as
 it is.
 
-The API runs Flyway on start over the direct connection (`:5432`); the
-dedicated pooler is transaction mode only. A rollback does not undo a
+The API runs Flyway on start. A rollback does not undo a
 migration, so migrations must keep working with the previous release (add
 first, remove in a later release).
 
@@ -334,17 +335,31 @@ It is off until the app has a way to run as consumers only (today it would run
 the same code as the API). Turn it on with `COMPOSE_PROFILES=consumers` in
 `/opt/matcha/.env` and the next deploy, or `docker compose up -d`.
 
-## Connection budget
+## Supabase plan and connections
 
-The API holds 10 and the consumers 5 client connections to the dedicated
-pooler. Pooler clients are limited separately (200 on Micro, 400 on Small).
-What counts against Postgres `max_connections` (60 on Micro, 90 on Small) is
-the pooler's pool size, set in the Supabase dashboard (Database settings,
-Connection pooling) and shared with Auth, Storage and the Data API. Set it to
-at least 15 so the app's connections never queue inside the pooler, and keep
-it at or below 40% of `max_connections` if the Data API is busy, otherwise at
-or below 80%. Flyway opens one more direct connection on each deploy. See
-<https://supabase.com/docs/guides/database/connection-management>.
+The app connects to Postgres directly (`db.<ref>.supabase.co:5432`), which
+Supabase recommends for long-running servers and which every plan has, over
+IPv6. No pooler is used, so session features such as advisory locks and
+prepared statements work as in plain Postgres.
+
+The API holds 10 connections and the consumers 5, plus one more for Flyway on
+each deploy. They count against Postgres `max_connections` (60 on the Free
+plan's Nano compute), which is shared with Auth, Storage and the Data API. Keep
+the app's total under half of it.
+
+On the Free plan:
+
+- the database is capped at 500 MB,
+- there are no automatic backups,
+- the project pauses after a week without database activity (the running API
+  counts as activity, so this only matters while nothing is deployed),
+- compute is shared.
+
+Move to Pro before the public launch for backups and more room. If the app
+ever needs more connections than direct ones allow, Pro's dedicated pooler
+(`:6543`, transaction mode) is the next step; the outbox lock already works
+through it. See <https://supabase.com/pricing> and
+<https://supabase.com/docs/guides/database/connecting-to-postgres>.
 
 ## Moving Kafka to Confluent Cloud
 
