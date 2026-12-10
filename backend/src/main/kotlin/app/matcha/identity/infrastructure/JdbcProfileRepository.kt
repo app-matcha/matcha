@@ -1,5 +1,6 @@
 package app.matcha.identity.infrastructure
 
+import app.matcha.identity.domain.ClosedReason
 import app.matcha.identity.domain.Dietary
 import app.matcha.identity.domain.Preferences
 import app.matcha.identity.domain.Profile
@@ -27,14 +28,33 @@ class JdbcProfileRepository(
             .update()
     }
 
-    override fun lock(userId: UUID): Profile =
+    override fun lock(userId: UUID): Profile? = lockAll(listOf(userId)).singleOrNull()
+
+    override fun lockAll(userIds: Collection<UUID>): List<Profile> =
         jdbc
             .sql(
                 "select user_id, is_guest, name, username, home_area_id, member_since, onboarded_at " +
-                    "from identity_profile where user_id = ? for update",
-            ).param(userId)
+                    "from identity_profile where user_id in (:ids) order by user_id for update",
+            ).param("ids", userIds)
             .query { rs, _ -> rs.toProfile() }
+            .list()
+
+    override fun isClosed(userId: UUID) =
+        jdbc
+            .sql("select exists (select 1 from identity_closed_account where user_id = ?)")
+            .param(userId)
+            .query(Boolean::class.java)
             .single()
+
+    override fun close(
+        userId: UUID,
+        reason: ClosedReason,
+    ) {
+        jdbc
+            .sql("insert into identity_closed_account (user_id, reason) values (?, ?) on conflict (user_id) do nothing")
+            .params(userId, reason.value)
+            .update()
+    }
 
     override fun save(profile: Profile) {
         try {

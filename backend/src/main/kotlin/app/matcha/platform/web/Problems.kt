@@ -1,5 +1,6 @@
 package app.matcha.platform.web
 
+import app.matcha.platform.security.AccountClosedException
 import app.matcha.platform.security.AccountRequiredException
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpHeaders
@@ -39,6 +40,13 @@ class ConflictException(
 class Problems : ResponseEntityExceptionHandler() {
     @ExceptionHandler(AccountRequiredException::class)
     fun accountRequired(e: AccountRequiredException) = problem(HttpStatus.FORBIDDEN, "account_required", e.message)
+
+    @ExceptionHandler(AccountClosedException::class)
+    fun accountClosed(e: AccountClosedException): ResponseEntity<ProblemDetail> =
+        ResponseEntity
+            .status(HttpStatus.UNAUTHORIZED)
+            .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer error=\"invalid_token\"")
+            .body(problem(HttpStatus.UNAUTHORIZED, "account_closed", e.message))
 
     @ExceptionHandler(ProblemException::class)
     fun problem(e: ProblemException) = problem(e.status, e.code, e.message)

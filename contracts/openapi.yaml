@@ -950,7 +950,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     Unauthorized:
-      description: Missing or invalid token
+      description: Missing or invalid token, or the account was deleted or merged (code account_closed)
       content:
         application/problem+json:
           schema:

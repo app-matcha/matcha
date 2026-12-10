@@ -7,7 +7,6 @@ import org.springframework.http.HttpStatus
 import org.springframework.modulith.events.ApplicationModuleListener
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
-import org.springframework.web.client.RestClientResponseException
 import java.util.UUID
 
 @Component
@@ -26,16 +25,13 @@ class SupabaseAuthAdmin(
             log.warn("SUPABASE_SERVICE_ROLE_KEY is not set; auth user {} was not deleted", userId)
             return
         }
-        try {
-            client
-                .delete()
-                .uri("/users/{id}", userId)
-                .header("apikey", supabase.serviceRoleKey)
-                .apply { if (supabase.serviceRoleKey.startsWith("eyJ")) header("Authorization", "Bearer ${supabase.serviceRoleKey}") }
-                .retrieve()
-                .toBodilessEntity()
-        } catch (e: RestClientResponseException) {
-            if (e.statusCode != HttpStatus.NOT_FOUND) throw e
-        }
+        client
+            .delete()
+            .uri("/users/{id}", userId)
+            .header("apikey", supabase.serviceRoleKey)
+            .apply { if (supabase.serviceRoleKey.startsWith("eyJ")) header("Authorization", "Bearer ${supabase.serviceRoleKey}") }
+            .retrieve()
+            .onStatus({ it == HttpStatus.NOT_FOUND }) { _, _ -> }
+            .toBodilessEntity()
     }
 }

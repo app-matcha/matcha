@@ -5,6 +5,7 @@ import app.matcha.identity.UserDeleted
 import app.matcha.identity.UserMerged
 import app.matcha.identity.UserOnboarded
 import app.matcha.identity.UserUpgraded
+import app.matcha.identity.domain.ClosedReason
 import app.matcha.identity.domain.Dietary
 import app.matcha.identity.domain.Preferences
 import app.matcha.identity.domain.Profile
@@ -12,6 +13,7 @@ import app.matcha.identity.domain.ProfileRepository
 import app.matcha.identity.domain.ProfileRules
 import app.matcha.identity.domain.UsernameTakenException
 import app.matcha.platform.security.AccessTokens
+import app.matcha.platform.security.AccountClosedException
 import app.matcha.platform.security.CurrentUser
 import app.matcha.platform.web.BadRequestException
 import app.matcha.platform.web.ConflictException
@@ -103,11 +105,6 @@ class ProfileService(
         return view(profile)
     }
 
-    fun preferences(user: CurrentUser): PreferencesView {
-        current(user)
-        return view(profiles.preferences(user.id))
-    }
-
     fun setPreferences(
         user: CurrentUser,
         input: PreferencesInput,
@@ -116,33 +113,33 @@ class ProfileService(
         val existing = profiles.preferences(user.id)
         val cravings =
             input.cravings
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.distinct() ?: existing.cravings
+                .orEmpty()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
         if (cravings.size > ProfileRules.MAX_CRAVINGS) invalid("cravings", "at most ${ProfileRules.MAX_CRAVINGS}")
+        val allowedDietary = Dietary.entries.joinToString { it.value }
         val dietary =
             input.dietary
-                ?.map {
-                    Dietary.of(it) ?: invalid(
-                        "dietary",
-                        "one of ${Dietary.entries.joinToString { d ->
-                            d.value
-                        }}",
-                    )
-                }?.distinct()
-                ?: existing.dietary
-        val priceLevels = input.priceLevels?.distinct()?.sorted() ?: existing.priceLevels
+                .orEmpty()
+                .map { Dietary.of(it) ?: invalid("dietary", "one of $allowedDietary") }
+                .distinct()
+        val priceLevels =
+            input.priceLevels
+                .orEmpty()
+                .distinct()
+                .sorted()
         if (priceLevels.any { it !in ProfileRules.priceLevels }) invalid("price_levels", "between 1 and 4")
         val updated =
             Preferences(
                 cravings = cravings,
                 dietary = dietary,
                 priceLevels = priceLevels,
-                notificationsEnabled = input.notificationsEnabled ?: existing.notificationsEnabled,
-                useLocation = input.useLocation ?: existing.useLocation,
+                notificationsEnabled = input.notificationsEnabled ?: false,
+                useLocation = input.useLocation ?: false,
             )
         profiles.savePreferences(user.id, updated)
-        if (updated.cravings != existing.cravings || updated.dietary != existing.dietary) {
+        if (updated.cravings.toSet() != existing.cravings.toSet() || updated.dietary.toSet() != existing.dietary.toSet()) {
             events.publishEvent(PreferencesUpdated(user.id, updated.cravings, updated.dietary.map { it.value }))
         }
         return view(updated)
@@ -154,30 +151,48 @@ class ProfileService(
     ) {
         user.requireAccount()
         val guest = tokens.verify(guestToken)
-        if (guest == null || !guest.isGuest || guest.id == user.id) {
-            throw BadRequestException("invalid_guest_token", "The guest token is invalid, expired or not a guest session")
-        }
-        current(user)
+        if (guest == null || !guest.isGuest || guest.id == user.id || profiles.isClosed(guest.id)) throw invalidGuestToken()
+        ensureOpen(user.id)
+        profiles.createIfMissing(user.id, isGuest = false)
+        val locked = profiles.lockAll(listOf(user.id, guest.id)).associateBy { it.userId }
+        upgradeIfNeeded(locked[user.id] ?: throw AccountClosedException(), user)
+        val guestProfile = locked[guest.id]
+        if (guestProfile == null || !guestProfile.isGuest) throw invalidGuestToken()
         profiles.delete(guest.id)
+        profiles.close(guest.id, ClosedReason.MERGED)
         events.publishEvent(UserMerged(user.id, fromUserId = guest.id))
     }
 
     fun delete(user: CurrentUser) {
+        if (profiles.isClosed(user.id)) return
         profiles.delete(user.id)
+        profiles.close(user.id, ClosedReason.DELETED)
         events.publishEvent(UserDeleted(user.id))
     }
 
     private fun current(user: CurrentUser): Profile {
+        ensureOpen(user.id)
         profiles.createIfMissing(user.id, user.isGuest)
-        val profile = profiles.lock(user.id)
-        if (profile.isGuest && !user.isGuest) {
-            val upgraded = profile.copy(isGuest = false)
-            profiles.save(upgraded)
-            events.publishEvent(UserUpgraded(user.id, method = if (user.provider == "apple") "apple" else "email"))
-            return upgraded
-        }
-        return profile
+        return upgradeIfNeeded(profiles.lock(user.id) ?: throw AccountClosedException(), user)
     }
+
+    private fun ensureOpen(userId: UUID) {
+        if (profiles.isClosed(userId)) throw AccountClosedException()
+    }
+
+    private fun upgradeIfNeeded(
+        profile: Profile,
+        user: CurrentUser,
+    ): Profile {
+        if (!profile.isGuest || user.isGuest) return profile
+        val upgraded = profile.copy(isGuest = false)
+        profiles.save(upgraded)
+        events.publishEvent(UserUpgraded(user.id, method = if ("apple" in user.providers) "apple" else "email"))
+        return upgraded
+    }
+
+    private fun invalidGuestToken() =
+        BadRequestException("invalid_guest_token", "The guest token is invalid, expired or not a guest session")
 
     private fun completeOnboarding(profile: Profile): Profile {
         if (!profile.canCompleteOnboarding) return profile

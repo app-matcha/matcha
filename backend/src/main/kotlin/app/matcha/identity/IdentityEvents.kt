@@ -13,6 +13,8 @@ sealed interface UserEvent : DomainEvent {
     override fun aggregate() = AggregateRef("user", userId.toString())
 
     override fun messageKey() = userId.toString()
+
+    override fun payloadExcludes() = setOf("user_id")
 }
 
 @EventType(name = "user.onboarded", topic = Topic.IDENTITY)

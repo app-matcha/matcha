@@ -35,11 +35,16 @@ class CurrentUserResolver :
     }
 
     companion object {
-        fun fromJwt(jwt: Jwt) =
-            CurrentUser(
+        fun fromJwt(jwt: Jwt): CurrentUser {
+            val metadata = jwt.getClaimAsMap("app_metadata").orEmpty()
+            val providers =
+                (metadata["providers"] as? Collection<*>).orEmpty().filterIsInstance<String>() +
+                    listOfNotNull(metadata["provider"] as? String)
+            return CurrentUser(
                 id = UUID.fromString(requireNotNull(jwt.subject) { "Token has no subject" }),
                 isGuest = jwt.getClaimAsBoolean("is_anonymous") == true,
-                provider = jwt.getClaimAsMap("app_metadata")?.get("provider") as? String,
+                providers = providers.toSet(),
             )
+        }
     }
 }

@@ -1,4 +1,8 @@
 spring:
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 10s
   application:
     name: matcha
   threads:

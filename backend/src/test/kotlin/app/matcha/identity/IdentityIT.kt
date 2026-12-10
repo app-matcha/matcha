@@ -67,7 +67,9 @@ class IdentityIT(
                 jsonPath("$.name") { value("Rita") }
                 jsonPath("$.home_area_id") { value("principe-real") }
             }.matchesContract()
-        assertThat(event(id, "user.onboarded")).contains("\"is_guest\":true", "\"home_area_id\":\"principe-real\"")
+        assertThat(event(id, "user.onboarded"))
+            .contains("\"is_guest\":true", "\"home_area_id\":\"principe-real\"")
+            .doesNotContain("\"user_id\"")
 
         mvc
             .put("/v1/me/preferences") {
@@ -121,7 +123,9 @@ class IdentityIT(
         val id = UUID.randomUUID()
         mvc.get("/v1/me") { header("Authorization", bearer(TestTokens.guest(id))) }.andExpect { status { isOk() } }
         mvc
-            .get("/v1/me") { header("Authorization", bearer(TestTokens.sign(id, anonymous = false, provider = "apple"))) }
+            .get(
+                "/v1/me",
+            ) { header("Authorization", bearer(TestTokens.sign(id, anonymous = false, providers = listOf("anonymous", "apple")))) }
             .andExpect { status { isOk() } }
         assertThat(event(id, "user.upgraded")).contains("\"method\":\"apple\"")
     }
@@ -185,6 +189,63 @@ class IdentityIT(
 
         assertThat(event(accountId, "user.merged")).contains("\"from_user_id\":\"$guestId\"")
         assertThat(jdbc.queryForObject("select count(*) from identity_profile where user_id = ?", Int::class.java, guestId)).isZero()
+
+        mvc
+            .post("/v1/me/claim-guest") {
+                header("Authorization", bearer(TestTokens.account()))
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"guest_token":"$guestToken"}"""
+            }.andExpect {
+                status { isBadRequest() }
+                jsonPath("$.code") { value("invalid_guest_token") }
+            }.matchesContract()
+        mvc
+            .get("/v1/me") { header("Authorization", bearer(guestToken)) }
+            .andExpect {
+                status { isUnauthorized() }
+                jsonPath("$.code") { value("account_closed") }
+            }.matchesContract()
+    }
+
+    @Test
+    fun `a guest that already upgraded cannot be claimed with its old token`() {
+        val guestId = UUID.randomUUID()
+        val staleGuestToken = TestTokens.guest(guestId)
+        mvc.get("/v1/me") { header("Authorization", bearer(staleGuestToken)) }.andExpect { status { isOk() } }
+        mvc.get("/v1/me") { header("Authorization", bearer(TestTokens.account(guestId))) }.andExpect { status { isOk() } }
+
+        mvc
+            .post("/v1/me/claim-guest") {
+                header("Authorization", bearer(TestTokens.account()))
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"guest_token":"$staleGuestToken"}"""
+            }.andExpect {
+                status { isBadRequest() }
+                jsonPath("$.code") { value("invalid_guest_token") }
+            }
+        assertThat(jdbc.queryForObject("select count(*) from identity_profile where user_id = ?", Int::class.java, guestId)).isOne()
+    }
+
+    @Test
+    fun `putting preferences replaces them`() {
+        val token = TestTokens.account()
+        mvc
+            .put("/v1/me/preferences") {
+                header("Authorization", bearer(token))
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"cravings":["ramen"],"price_levels":[2],"use_location":true}"""
+            }.andExpect { status { isOk() } }
+        mvc
+            .put("/v1/me/preferences") {
+                header("Authorization", bearer(token))
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"cravings":["pastel de nata"]}"""
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.cravings[0]") { value("pastel de nata") }
+                jsonPath("$.price_levels") { isEmpty() }
+                jsonPath("$.use_location") { value(false) }
+            }.matchesContract()
     }
 
     @Test
@@ -213,7 +274,7 @@ class IdentityIT(
     }
 
     @Test
-    fun `deleting an account erases the profile and a new sign-up starts empty`() {
+    fun `deleting an account erases the profile and closes it`() {
         val id = UUID.randomUUID()
         val token = TestTokens.account(id)
         mvc
@@ -236,11 +297,33 @@ class IdentityIT(
         event(id, "user.deleted")
         assertThat(jdbc.queryForObject("select count(*) from identity_preferences where user_id = ?", Int::class.java, id)).isZero()
 
+        assertThat(jdbc.queryForObject("select count(*) from identity_profile where user_id = ?", Int::class.java, id)).isZero()
+        awaitListenerCompleted("SupabaseAuthAdmin", id)
+
         mvc
-            .get("/v1/me") { header("Authorization", bearer(TestTokens.account(id))) }
+            .get("/v1/me") { header("Authorization", bearer(token)) }
             .andExpect {
-                jsonPath("$.name") { doesNotExist() }
-                jsonPath("$.home_area_id") { doesNotExist() }
-            }
+                status { isUnauthorized() }
+                header { string("WWW-Authenticate", "Bearer error=\"invalid_token\"") }
+                jsonPath("$.code") { value("account_closed") }
+            }.matchesContract()
+        mvc.delete("/v1/me") { header("Authorization", bearer(token)) }.andExpect { status { isNoContent() } }
+    }
+
+    private fun awaitListenerCompleted(
+        listener: String,
+        userId: UUID,
+    ) {
+        val deadline =
+            System.nanoTime() +
+                java.time.Duration
+                    .ofSeconds(20)
+                    .toNanos()
+        val sql =
+            "select count(*) from event_publication_archive where listener_id like ? and serialized_event like ? and completion_date is not null"
+        while (jdbc.queryForObject(sql, Int::class.java, "%$listener%", "%$userId%") == 0) {
+            check(System.nanoTime() < deadline) { "$listener did not complete for $userId" }
+            Thread.sleep(100)
+        }
     }
 }

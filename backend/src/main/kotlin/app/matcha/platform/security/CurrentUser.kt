@@ -5,7 +5,7 @@ import java.util.UUID
 data class CurrentUser(
     val id: UUID,
     val isGuest: Boolean,
-    val provider: String? = null,
+    val providers: Set<String> = emptySet(),
 ) {
     fun requireAccount() {
         if (isGuest) throw AccountRequiredException()
@@ -13,3 +13,5 @@ data class CurrentUser(
 }
 
 class AccountRequiredException : RuntimeException("This action needs an account")
+
+class AccountClosedException : RuntimeException("This account was deleted or merged into another account")

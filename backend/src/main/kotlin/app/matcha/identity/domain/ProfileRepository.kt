@@ -8,7 +8,16 @@ interface ProfileRepository {
         isGuest: Boolean,
     )
 
-    fun lock(userId: UUID): Profile
+    fun lock(userId: UUID): Profile?
+
+    fun lockAll(userIds: Collection<UUID>): List<Profile>
+
+    fun isClosed(userId: UUID): Boolean
+
+    fun close(
+        userId: UUID,
+        reason: ClosedReason,
+    )
 
     fun save(profile: Profile)
 
@@ -25,6 +34,13 @@ interface ProfileRepository {
     )
 
     fun delete(userId: UUID): Boolean
+}
+
+enum class ClosedReason(
+    val value: String,
+) {
+    DELETED("deleted"),
+    MERGED("merged"),
 }
 
 class UsernameTakenException : RuntimeException("Username is taken")
