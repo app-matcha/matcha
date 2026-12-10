@@ -1,5 +1,7 @@
 package app.matcha.catalog
 
+import app.matcha.catalog.application.BookingLinkImport
+import app.matcha.catalog.application.BookingLinkRow
 import app.matcha.catalog.application.Curation
 import app.matcha.catalog.application.FreshnessCheck
 import app.matcha.catalog.domain.Dish
@@ -35,6 +37,7 @@ class CatalogIT(
     @Autowired val import: PlaceImport,
     @Autowired val format: PlaceFormat,
     @Autowired val curation: Curation,
+    @Autowired val bookingLinks: BookingLinkImport,
     @Autowired val freshness: FreshnessCheck,
     @Autowired val records: KafkaRecords,
     @Autowired val jdbc: JdbcTemplate,
@@ -134,6 +137,7 @@ class CatalogIT(
                 jsonPath("$.address") { value("Praça Dom Pedro IV 1, 1100-200 Lisboa") }
                 jsonPath("$.phone") { value("+351213420607") }
                 jsonPath("$.rating") { doesNotExist() }
+                jsonPath("$.booking") { doesNotExist() }
                 jsonPath("$.hours[0].weekday") { value(1) }
                 jsonPath("$.hours[0].opens") { value("12:00") }
                 jsonPath("$.hours[0].closes") { value("15:00") }
@@ -392,6 +396,41 @@ class CatalogIT(
         val before = changes(id).size
         curation.setHours(id, hours.reversed())
         assertThat(changes(id)).hasSize(before)
+    }
+
+    @Test
+    fun `a TheFork link is served as the booking option and announced`() {
+        val (_, id) = importDraft("Com Reserva")
+        publishReady(id)
+        val slug = jdbc.queryForObject("select slug from catalog_restaurant where id = ?", String::class.java, id)!!
+
+        val report =
+            bookingLinks.run(
+                listOf(
+                    BookingLinkRow(slug, "https://www.thefork.pt/restaurante/com-reserva-r1?cc=x"),
+                    BookingLinkRow("no-such-place", "https://www.thefork.pt/restaurante/x-r2"),
+                    BookingLinkRow(id.toString(), "https://example.com/book"),
+                ),
+            )
+        assertThat(report.set).isOne
+        assertThat(report.unknownRestaurants).containsExactly("no-such-place")
+        assertThat(report.invalid).containsExactly(id.toString())
+        assertThat(bookingLinks.run(listOf(BookingLinkRow(id.toString(), "https://www.thefork.pt/restaurante/com-reserva-r1"))).unchanged)
+            .isOne
+        assertThat(event(id, "restaurant.updated")).contains("\"changed\":[\"booking\"]")
+
+        mvc
+            .get("/v1/restaurants/$id") { header("Authorization", token) }
+            .andExpect {
+                jsonPath("$.booking.provider") { value("thefork") }
+                jsonPath("$.booking.url") { value("https://www.thefork.pt/restaurante/com-reserva-r1") }
+            }.matchesContract()
+
+        curation.setBookingLink(id, null)
+        mvc
+            .get("/v1/restaurants/$id") { header("Authorization", token) }
+            .andExpect { jsonPath("$.booking") { doesNotExist() } }
+            .matchesContract()
     }
 
     @Test

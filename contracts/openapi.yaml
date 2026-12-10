@@ -1298,12 +1298,19 @@ components:
           type: boolean
         booking:
           type: object
-          required: []
+          description: Where to book a table. Absent when the restaurant has no booking link; the app then falls back to Google Maps.
+          required:
+          - provider
+          - url
           properties:
             provider:
               type: string
+              enum:
+              - thefork
             url:
               type: string
+              format: uri
+              description: The restaurant's public page on TheFork, added by a curator.
     Deck:
       type: object
       required:

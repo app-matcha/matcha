@@ -3,6 +3,7 @@ package app.matcha.catalog.application
 import app.matcha.catalog.RestaurantClosed
 import app.matcha.catalog.RestaurantPublished
 import app.matcha.catalog.RestaurantUpdated
+import app.matcha.catalog.domain.BookingLinks
 import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.Dish
 import app.matcha.catalog.domain.InvalidTransitionException
@@ -115,6 +116,18 @@ class Curation(
         if (hours.sortedWith(order) == current.sortedWith(order)) return
         catalog.replaceHours(id, hours)
         announce(restaurant, listOf("hours"))
+    }
+
+    fun setBookingLink(
+        id: UUID,
+        url: String?,
+    ): Boolean {
+        val restaurant = locked(id)
+        val link = url?.takeIf { it.isNotBlank() }?.let(BookingLinks::normalise)
+        if (link == restaurant.bookingUrl) return false
+        catalog.save(restaurant.copy(bookingUrl = link))
+        announce(restaurant, listOf("booking"))
+        return true
     }
 
     fun setHeroPhoto(
