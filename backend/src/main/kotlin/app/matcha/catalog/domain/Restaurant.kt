@@ -62,12 +62,21 @@ data class Restaurant(
     val location: GeoPoint?,
     val areaId: String?,
     val priceLevel: Int?,
-    val rating: Double?,
-    val reviewCount: Int?,
     val heroPhotoUrl: String?,
     val source: String?,
     val externalId: String?,
     val verifiedAt: Instant?,
+    val statusReason: String?,
+    val publishedAt: Instant?,
+) {
+    val isAnnounced get() = publishedAt != null && status != RestaurantStatus.CLOSED
+}
+
+data class RestaurantInfo(
+    val address: String?,
+    val phone: String?,
+    val website: String?,
+    val priceLevel: Int?,
 )
 
 data class RestaurantDetails(

@@ -27,6 +27,7 @@ object ScrapeRows {
             "categoryName",
             "categories",
             "permanentlyClosed",
+            "temporarilyClosed",
             "scrapedAt",
         )
 
