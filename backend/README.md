@@ -80,8 +80,17 @@ scrape never overwrites a newer one.
 
 ```bash
 ./gradlew bootJar
-java -jar build/libs/matcha.jar --spring.main.web-application-type=none \
+java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
   --matcha.ingestion.import-file=../../dataset/maps.csv
+```
+
+On production, run it as a one-off container next to the live api (no ports
+are published, and the outbox relay is slowed so only the api sends events):
+
+```bash
+cd /opt/matcha && docker compose run --rm --no-deps \
+  -v /tmp/maps.csv:/data/maps.csv:ro -e JAVA_TOOL_OPTIONS=-Xmx768m api \
+  --matcha.ingestion.import-file=/data/maps.csv --matcha.outbox.retry-every=PT24H
 ```
 
 It logs a report (rows, rejected rows, merged duplicates, new, changed, paused
