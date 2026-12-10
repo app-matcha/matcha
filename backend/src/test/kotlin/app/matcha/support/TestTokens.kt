@@ -32,6 +32,7 @@ object TestTokens {
         audience: String = "authenticated",
         issuer: String = "$SUPABASE_URL/auth/v1",
         expiresAt: Instant = Instant.now().plusSeconds(3600),
+        providers: List<String> = listOf(if (anonymous) "anonymous" else "email"),
     ): String {
         val claims =
             JWTClaimsSet
@@ -43,6 +44,7 @@ object TestTokens {
                 .expirationTime(Date.from(expiresAt))
                 .claim("role", "authenticated")
                 .claim("is_anonymous", anonymous)
+                .claim("app_metadata", mapOf("provider" to providers.first(), "providers" to providers))
                 .build()
         return SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.keyID).build(), claims)
             .apply { sign(RSASSASigner(key)) }

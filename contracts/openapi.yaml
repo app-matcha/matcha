@@ -52,8 +52,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
     delete:
       tags:
       - Me
@@ -83,6 +87,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Preferences'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/me/devices:
@@ -127,6 +133,8 @@ paths:
       responses:
         '204':
           description: Merged
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -928,8 +936,21 @@ components:
         format: uuid
       description: Makes a retried write safe
   responses:
+    BadRequest:
+      description: The request is malformed or a field is invalid; code is invalid_request or a more specific code
+        such as invalid_guest_token
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: The change conflicts with existing data; code is username_taken
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Unauthorized:
-      description: Missing or invalid token
+      description: Missing or invalid token, or the account was deleted or merged (code account_closed)
       content:
         application/problem+json:
           schema:

@@ -27,6 +27,7 @@ data class EventEnvelope(
             val type = typeOf(event)
             val payload = mapper.valueToTree<ObjectNode>(event)
             payload.remove("meta")
+            event.payloadExcludes().forEach(payload::remove)
             return EventEnvelope(
                 id = event.meta.id,
                 type = type.name,
