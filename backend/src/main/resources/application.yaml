@@ -68,6 +68,7 @@ management:
 matcha:
   supabase:
     url: ${SUPABASE_URL:http://127.0.0.1:54331}
+    service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
   outbox:
     retry-after: 30s
     retry-every: 15s

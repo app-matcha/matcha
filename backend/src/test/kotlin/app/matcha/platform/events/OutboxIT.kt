@@ -2,16 +2,11 @@ package app.matcha.platform.events
 
 import app.matcha.support.Contracts
 import app.matcha.support.IntegrationTest
-import org.apache.kafka.clients.consumer.ConsumerConfig
-import org.apache.kafka.clients.consumer.ConsumerRecord
-import org.apache.kafka.clients.consumer.KafkaConsumer
-import org.apache.kafka.common.TopicPartition
-import org.apache.kafka.common.serialization.StringDeserializer
+import app.matcha.support.KafkaRecords
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.kafka.autoconfigure.KafkaConnectionDetails
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.support.TransactionTemplate
@@ -37,7 +32,7 @@ class OutboxIT(
     @Autowired val events: ApplicationEventPublisher,
     @Autowired val tx: TransactionTemplate,
     @Autowired val jdbc: JdbcTemplate,
-    @Autowired val kafka: KafkaConnectionDetails,
+    @Autowired val records: KafkaRecords,
     @Autowired val broker: KafkaContainer,
     @Autowired val outbox: Outbox,
 ) {
@@ -47,7 +42,7 @@ class OutboxIT(
         val event = TestUserOnboarded(userId, isGuest = true, homeAreaId = "baixa")
         tx.executeWithoutResult { events.publishEvent(event) }
 
-        val record = consume(Topic.IDENTITY.address) { it.key() == userId.toString() }
+        val record = records.await(Topic.IDENTITY.address) { it.key() == userId.toString() }
         assertThat(String(record.headers().lastHeader("event_type").value())).isEqualTo("user.onboarded")
         assertThat(Contracts.validateEvent(record.value())).isEmpty()
         assertThat(record.value())
@@ -74,7 +69,7 @@ class OutboxIT(
         }
         assertThat(countWhere("event_publication", event.meta.id)).isZero()
         assertThat(countWhere("event_publication_archive", event.meta.id)).isZero()
-        assertThat(findRecord(Topic.IDENTITY.address, Duration.ofSeconds(3)) { it.key() == userId.toString() }).isNull()
+        assertThat(records.find(Topic.IDENTITY.address, Duration.ofSeconds(3)) { it.key() == userId.toString() }).isNull()
     }
 
     @Test
@@ -95,7 +90,7 @@ class OutboxIT(
 
         outbox.resubmit(Duration.ZERO)
 
-        val record = consume(Topic.IDENTITY.address) { it.key() == userId.toString() }
+        val record = records.await(Topic.IDENTITY.address) { it.key() == userId.toString() }
         assertThat(record.value()).contains("\"id\":\"${event.meta.id}\"")
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             assertThat(countWhere("event_publication_archive", event.meta.id)).isOne()
@@ -143,33 +138,4 @@ class OutboxIT(
                 String::class.java,
                 "%$eventId%",
             ).firstOrNull()
-
-    private fun consume(
-        topic: String,
-        match: (ConsumerRecord<String, String>) -> Boolean,
-    ): ConsumerRecord<String, String> =
-        findRecord(topic, Duration.ofSeconds(30), match) ?: error("No matching record on $topic within 30 s")
-
-    private fun findRecord(
-        topic: String,
-        within: Duration,
-        match: (ConsumerRecord<String, String>) -> Boolean,
-    ): ConsumerRecord<String, String>? {
-        val props =
-            mapOf(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG to kafka.bootstrapServers.joinToString(","),
-                ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG to false,
-            )
-        KafkaConsumer(props, StringDeserializer(), StringDeserializer()).use { consumer ->
-            val partitions =
-                consumer.partitionsFor(topic, Duration.ofSeconds(10)).map { TopicPartition(it.topic(), it.partition()) }
-            consumer.assign(partitions)
-            consumer.seekToBeginning(partitions)
-            val deadline = System.nanoTime() + within.toNanos()
-            while (System.nanoTime() < deadline) {
-                consumer.poll(Duration.ofMillis(500)).firstOrNull(match)?.let { return it }
-            }
-        }
-        return null
-    }
 }

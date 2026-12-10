@@ -3,6 +3,7 @@ package app.matcha.platform.security
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.MethodParameter
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.web.bind.support.WebDataBinderFactory
 import org.springframework.web.context.request.NativeWebRequest
@@ -30,13 +31,15 @@ class CurrentUserResolver :
         val token =
             SecurityContextHolder.getContext().authentication as? JwtAuthenticationToken
                 ?: error("CurrentUser used on an endpoint without a verified token")
-        return fromClaims(requireNotNull(token.token.subject) { "Token has no subject" }, token.token.getClaimAsBoolean("is_anonymous"))
+        return fromJwt(token.token)
     }
 
     companion object {
-        fun fromClaims(
-            subject: String,
-            isAnonymous: Boolean?,
-        ) = CurrentUser(id = UUID.fromString(subject), isGuest = isAnonymous == true)
+        fun fromJwt(jwt: Jwt) =
+            CurrentUser(
+                id = UUID.fromString(requireNotNull(jwt.subject) { "Token has no subject" }),
+                isGuest = jwt.getClaimAsBoolean("is_anonymous") == true,
+                provider = jwt.getClaimAsMap("app_metadata")?.get("provider") as? String,
+            )
     }
 }

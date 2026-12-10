@@ -2,27 +2,72 @@ package app.matcha.platform.web
 
 import app.matcha.platform.security.AccountRequiredException
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.http.ProblemDetail
+import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.context.request.WebRequest
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
 import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 
-class NotFoundException(
+open class ProblemException(
+    val status: HttpStatus,
+    val code: String,
     message: String,
 ) : RuntimeException(message)
 
+class NotFoundException(
+    message: String,
+) : ProblemException(HttpStatus.NOT_FOUND, "not_found", message)
+
+class BadRequestException(
+    code: String,
+    message: String,
+) : ProblemException(HttpStatus.BAD_REQUEST, code, message)
+
+class ConflictException(
+    code: String,
+    message: String,
+) : ProblemException(HttpStatus.CONFLICT, code, message)
+
 @RestControllerAdvice
-class Problems {
+class Problems : ResponseEntityExceptionHandler() {
     @ExceptionHandler(AccountRequiredException::class)
     fun accountRequired(e: AccountRequiredException) = problem(HttpStatus.FORBIDDEN, "account_required", e.message)
 
-    @ExceptionHandler(NotFoundException::class)
-    fun notFound(e: NotFoundException) = problem(HttpStatus.NOT_FOUND, "not_found", e.message)
+    @ExceptionHandler(ProblemException::class)
+    fun problem(e: ProblemException) = problem(e.status, e.code, e.message)
+
+    override fun handleExceptionInternal(
+        ex: Exception,
+        body: Any?,
+        headers: HttpHeaders,
+        statusCode: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val problem = body as? ProblemDetail ?: ProblemDetail.forStatus(statusCode)
+        val code = codeFor(statusCode)
+        problem.type = URI.create("urn:matcha:problem:$code")
+        problem.setProperty("code", code)
+        return super.handleExceptionInternal(ex, problem, headers, statusCode, request)
+    }
 
     companion object {
+        private fun codeFor(status: HttpStatusCode) =
+            when (status.value()) {
+                400 -> "invalid_request"
+                404 -> "not_found"
+                405 -> "method_not_allowed"
+                406 -> "not_acceptable"
+                415 -> "unsupported_media_type"
+                else -> HttpStatus.resolve(status.value())?.name?.lowercase() ?: "error"
+            }
+
         fun problem(
             status: HttpStatus,
             code: String,
