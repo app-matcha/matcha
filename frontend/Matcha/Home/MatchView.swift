@@ -89,31 +89,38 @@ struct MatchView: View {
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
         var body: some View {
-            let time = Calendar.current.date(
-                bySettingHour: restaurant.closesAt.hour ?? 0,
-                minute: restaurant.closesAt.minute ?? 0,
-                second: 0,
-                of: .now
-            ) ?? .now
-            let distance = restaurant.distance.formatted(.measurement(width: .abbreviated, usage: .asProvided))
             let layout = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
                 : AnyLayout(HStackLayout(spacing: 16))
             layout {
-                TasteRing(percent: restaurant.tasteFit, size: .large)
+                TasteRing(percent: restaurant.tasteFit ?? 0, size: .large)
                 VStack(alignment: .leading, spacing: 12) {
-                    MatchReasonRow(kind: .liked, text: Text(restaurant.highlight))
-                    MatchReasonRow(
-                        kind: .distance,
-                        text: Text("\(distance) away", comment: "Match screen: distance reason, such as 0.9 km")
-                    )
-                    MatchReasonRow(
-                        kind: .openUntil,
-                        text: Text(
-                            "Open till \(time, format: .dateTime.hour().minute())",
-                            comment: "Match screen: closing time reason"
+                    if let highlight = restaurant.highlight {
+                        MatchReasonRow(kind: .liked, text: Text(highlight))
+                    }
+                    if let distance = restaurant.distance?.formatted(
+                        .measurement(width: .abbreviated, usage: .asProvided)
+                    ) {
+                        MatchReasonRow(
+                            kind: .distance,
+                            text: Text("\(distance) away", comment: "Match screen: distance reason, such as 0.9 km")
                         )
-                    )
+                    }
+                    if let closesAt = restaurant.closesAt {
+                        let time = Calendar.current.date(
+                            bySettingHour: closesAt.hour ?? 0,
+                            minute: closesAt.minute ?? 0,
+                            second: 0,
+                            of: .now
+                        ) ?? .now
+                        MatchReasonRow(
+                            kind: .openUntil,
+                            text: Text(
+                                "Open till \(time, format: .dateTime.hour().minute())",
+                                comment: "Match screen: closing time reason"
+                            )
+                        )
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

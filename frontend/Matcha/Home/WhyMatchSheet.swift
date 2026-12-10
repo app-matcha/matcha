@@ -20,7 +20,7 @@ struct WhyMatchSheet: View {
                 )
 
                 TasteMatchSummary(
-                    percent: restaurant.tasteFit,
+                    percent: restaurant.tasteFit ?? 0,
                     title: Text("A strong match", comment: "Why this match sheet: summary title"),
                     message: Text(
                         "Based only on what you do in Matcha. Never shared with restaurants.",

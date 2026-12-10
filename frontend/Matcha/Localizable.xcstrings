@@ -22,9 +22,6 @@
     "%@ · %@ · %@" : {
       "comment" : "Booked: booking summary; the values are the day, the time and the party size\nCheck in: booking summary; the values are the day, the time and the party size\nRestaurant detail: cuisine, price level and neighbourhood\nYour booking: booking summary; the values are the day, the time and the party size"
     },
-    "%@, %@, %@, %lld%% your taste" : {
-      "comment" : "Home card: VoiceOver label; name, food category, distance and taste match"
-    },
     "%@, locked" : {
       "comment" : "Lisbon passport: an area stamp not earned yet"
     },
@@ -99,10 +96,7 @@
       }
     },
     "%lld%% your taste" : {
-      "comment" : "Restaurant detail: taste match title"
-    },
-    "%lld%% · %@" : {
-      "comment" : "Saved grid card: taste match percent, then distance, e.g. 93% · 0.6 km"
+      "comment" : "Taste match percent on Restaurant detail and in Home card VoiceOver"
     },
     "+%lld" : {
       "comment" : "Leaves earned: the leaves just earned, such as +50\nRewards: leaves a task earns\nRewards: monthly goal bonus in leaves"
@@ -460,9 +454,6 @@
     "Pick up on any phone, anytime" : {
       "comment" : "Account prompt after the first save: third benefit of an account"
     },
-    "pizza" : {
-      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
-    },
     "Pizza" : {
       "comment" : "Food category name on filter and taste chips"
     },
@@ -492,9 +483,6 @@
     },
     "Quick" : {
       "comment" : "Write a review: tag chip, for fast service"
-    },
-    "ramen" : {
-      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
     },
     "Ramen" : {
       "comment" : "Food category name on filter and taste chips"
@@ -544,9 +532,6 @@
     "Sardine pizza" : {
       "comment" : "Dish name on the restaurant detail"
     },
-    "sardines" : {
-      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
-    },
     "Save" : {
       "comment" : "Home card: VoiceOver action"
     },
@@ -567,9 +552,6 @@
     },
     "Saved for later" : {
       "comment" : "Home: toast after saving a place from the deck"
-    },
-    "seafood" : {
-      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
     },
     "Seafood" : {
       "comment" : "Food category name on filter and taste chips"

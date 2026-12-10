@@ -6,16 +6,35 @@
 import Foundation
 
 final class RestaurantService {
+    private static var loaded: [Restaurant.ID: Restaurant] = [:]
+
     private let scenario: SampleScenario
     private let delay: Duration
+    private let api: APIClient
+    private let usesBackend: Bool
     private var hasFailedDeck = false
 
-    init(scenario: SampleScenario = .current, delay: Duration = .milliseconds(600)) {
+    init(
+        scenario: SampleScenario = .current,
+        delay: Duration = .milliseconds(600),
+        api: APIClient = .init(),
+        usesBackend: Bool = Constants.usesBackend
+    ) {
         self.scenario = scenario
         self.delay = delay
+        self.api = api
+        self.usesBackend = usesBackend
     }
 
     func deck(areaID: Area.ID) async throws -> Deck {
+        if usesBackend {
+            let response: DeckResponse = try await api.request(
+                "GET",
+                "v1/deck",
+                query: [URLQueryItem(name: "area_id", value: areaID)]
+            )
+            return Deck(restaurants: response.cards.map { remember($0.restaurant) }, isOffline: false)
+        }
         try await Task.sleep(for: delay)
         switch scenario {
         case .homeLoading:
@@ -33,11 +52,24 @@ final class RestaurantService {
     }
 
     func restaurant(id: Restaurant.ID) -> Restaurant? {
-        SampleData.restaurants.first { $0.id == id }
+        SampleData.restaurants.first { $0.id == id } ?? Self.loaded[id]
+    }
+
+    func detail(id: Restaurant.ID) async throws -> Restaurant? {
+        guard usesBackend else { return restaurant(id: id) }
+        let response: RestaurantResponse = try await api.request("GET", "v1/restaurants/\(id)")
+        return remember(response.restaurant)
     }
 
     /// Returns the known restaurants in the order of `ids`.
     func restaurants(ids: [Restaurant.ID]) async throws -> [Restaurant] {
+        if usesBackend {
+            var restaurants: [Restaurant] = []
+            for id in ids {
+                if let restaurant = try? await detail(id: id) { restaurants.append(restaurant) }
+            }
+            return restaurants
+        }
         try await Task.sleep(for: delay)
         if scenario == .savedLoading {
             try await suspendUntilCancelled()
@@ -45,12 +77,15 @@ final class RestaurantService {
         return ids.compactMap(restaurant(id:))
     }
 
-    func areas() -> [Area] {
-        SampleData.areas
+    func areas() async throws -> [Area] {
+        guard usesBackend else { return SampleData.areas }
+        let response: [AreaResponse] = try await api.request("GET", "v1/areas")
+        return response.map(\.area)
     }
 
-    func placeCount(areaID: Area.ID) -> Int {
-        42
+    private func remember(_ restaurant: Restaurant) -> Restaurant {
+        Self.loaded[restaurant.id] = restaurant
+        return restaurant
     }
 
     private func suspendUntilCancelled() async throws -> Never {

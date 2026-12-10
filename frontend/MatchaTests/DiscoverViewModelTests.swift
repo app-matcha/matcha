@@ -26,7 +26,7 @@ struct DiscoverViewModelTests {
 
         #expect(viewModel.state == .loaded)
         #expect(viewModel.cards.map(\.id) == SampleData.restaurants.map(\.id))
-        #expect(viewModel.selectedArea.id == SampleData.defaultAreaID)
+        #expect(viewModel.selectedArea?.id == SampleData.defaultAreaID)
         #expect(!viewModel.canRewind)
     }
 

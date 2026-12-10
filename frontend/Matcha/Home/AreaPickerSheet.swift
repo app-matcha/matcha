@@ -21,7 +21,8 @@ struct AreaPickerSheet: View {
             List {
                 Button {
                     // NOTE: no CoreLocation yet; the nearest sample area stands in for the user's location.
-                    if let nearest = viewModel.areas.min(by: { $0.distance < $1.distance }) {
+                    let measured = viewModel.areas.compactMap { area in area.distance.map { (area, $0) } }
+                    if let nearest = measured.min(by: { $0.1 < $1.1 })?.0 {
                         Task { await viewModel.selectArea(nearest) }
                     }
                 } label: {
@@ -36,7 +37,7 @@ struct AreaPickerSheet: View {
                 .listRowBackground(Color.v2Surface)
 
                 ForEach(viewModel.areas) { area in
-                    let isSelected = area.id == viewModel.selectedArea.id
+                    let isSelected = area.id == viewModel.selectedArea?.id
                     Button {
                         Task { await viewModel.selectArea(area) }
                     } label: {
@@ -45,9 +46,11 @@ struct AreaPickerSheet: View {
                                 .font(.matchaBodyStrong)
                                 .foregroundStyle(.v2Text)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(area.distance, format: .measurement(width: .abbreviated, usage: .asProvided))
-                                .font(.matchaLabel)
-                                .foregroundStyle(.v2Text2)
+                            if let distance = area.distance {
+                                Text(distance, format: .measurement(width: .abbreviated, usage: .asProvided))
+                                    .font(.matchaLabel)
+                                    .foregroundStyle(.v2Text2)
+                            }
                             if isSelected {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundStyle(.v2Sky)

@@ -20,17 +20,25 @@ struct APIClient {
     func request<Response: Decodable>(
         _ method: String,
         _ path: String,
+        query: [URLQueryItem] = [],
         body: (any Encodable)? = nil
     ) async throws -> Response {
-        try Self.decoder.decode(Response.self, from: await data(method, path, body: body))
+        try Self.decoder.decode(Response.self, from: await data(method, path, query: query, body: body))
     }
 
     func request(_ method: String, _ path: String, body: (any Encodable)? = nil) async throws {
-        _ = try await data(method, path, body: body)
+        _ = try await data(method, path, query: [], body: body)
     }
 
-    private func data(_ method: String, _ path: String, body: (any Encodable)?) async throws -> Data {
-        guard let url = URL(string: baseURL)?.appending(path: path) else { throw URLError(.badURL) }
+    private func data(
+        _ method: String,
+        _ path: String,
+        query: [URLQueryItem],
+        body: (any Encodable)?
+    ) async throws -> Data {
+        guard let url = URL(string: baseURL)?.appending(path: path).appending(queryItems: query) else {
+            throw URLError(.badURL)
+        }
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer \(try await auth.session.accessToken)", forHTTPHeaderField: "Authorization")

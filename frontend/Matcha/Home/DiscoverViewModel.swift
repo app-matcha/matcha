@@ -23,10 +23,9 @@ final class DiscoverViewModel {
     /// The first card is the top of the deck.
     private(set) var cards: [Restaurant] = []
     private(set) var isOffline = false
-    private(set) var selectedArea: Area
-    let areas: [Area]
+    private(set) var selectedArea: Area?
+    private(set) var areas: [Area] = []
     var filters = DiscoverFilters()
-    private(set) var placeCount: Int
     var isFiltersPresented = false
     var isAreaPickerPresented = false
     var match: Restaurant?
@@ -39,11 +38,11 @@ final class DiscoverViewModel {
         rewards: RewardsService = .init()
     ) {
         service = restaurants
-        areas = restaurants.areas()
-        let area = areas.first { $0.id == SampleData.defaultAreaID } ?? areas[0]
-        selectedArea = area
-        placeCount = restaurants.placeCount(areaID: area.id)
         balance = rewards.balance()
+    }
+
+    var placeCount: Int {
+        selectedArea?.placeCount ?? 0
     }
 
     /// Only the last swipe can be rewound.
@@ -54,6 +53,15 @@ final class DiscoverViewModel {
     func load() async {
         state = .loading
         do {
+            if selectedArea == nil {
+                areas = try await service.areas()
+                selectedArea = areas.first { $0.id == SampleData.defaultAreaID }
+                    ?? areas.max { $0.placeCount < $1.placeCount }
+            }
+            guard let selectedArea else {
+                state = .empty
+                return
+            }
             let deck = try await service.deck(areaID: selectedArea.id)
             cards = deck.restaurants
             isOffline = deck.isOffline
@@ -81,7 +89,7 @@ final class DiscoverViewModel {
         undoRestaurant = nil
         switch action {
         case .like:
-            if restaurant.tasteFit >= 90, likeCount > 0, !hasShownMatch {
+            if let tasteFit = restaurant.tasteFit, tasteFit >= 90, likeCount > 0, !hasShownMatch {
                 match = restaurant
                 hasShownMatch = true
             }
@@ -137,7 +145,6 @@ final class DiscoverViewModel {
 
     func selectArea(_ area: Area) async {
         selectedArea = area
-        placeCount = service.placeCount(areaID: area.id)
         await load()
     }
 
