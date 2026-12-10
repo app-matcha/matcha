@@ -1,0 +1,99 @@
+# Matcha backend
+
+Kotlin and Spring Boot modular monolith. Postgres on Supabase is the source of
+truth; domain events go through a transactional outbox to Kafka. The design is
+in MatchaOS in Notion (System Architecture, Specs, Decisions); the API and
+event contracts are in [`contracts/`](../contracts).
+
+## Stack
+
+| | |
+| --- | --- |
+| Runtime | Java 25, Kotlin 2.4 |
+| Framework | Spring Boot 4.2, Spring Modulith 2.2 (module boundaries, event registry) |
+| Database | Postgres with PostGIS on Supabase, Flyway migrations in `src/main/resources/db/migration` |
+| Events | Kafka, through Spring Modulith's event publication registry (the outbox) |
+| Auth | Supabase access tokens, verified locally against the project's JWKS |
+| Tests | JUnit 5, Testcontainers (real Postgres and Kafka), OpenAPI and AsyncAPI contract checks |
+| Lint | ktlint |
+
+## Setup
+
+You need Java 25 (`brew install --cask temurin@25`) and Docker (Docker
+Desktop or OrbStack). Gradle comes with the wrapper.
+
+```bash
+supabase start                     # Postgres on :54332 and Auth on :54331, from the repo root
+docker compose -f backend/compose.yaml up -d   # Kafka on :9092
+cd backend && ./gradlew bootRun    # API on :3000, management on :8081
+```
+
+The defaults in `application.yaml` point at those local services. For any
+other environment, set:
+
+| Variable | Example |
+| --- | --- |
+| `DATABASE_URL` | `jdbc:postgresql://db.<ref>.supabase.co:5432/postgres` (dedicated pooler or direct, not the shared pooler) |
+| `DATABASE_USER`, `DATABASE_PASSWORD` | |
+| `DATABASE_POOL_SIZE` | `10` for the API, `5` for a consumer process |
+| `SUPABASE_URL` | `https://<ref>.supabase.co` |
+| `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` |
+
+## Commands
+
+```bash
+./gradlew check        # ktlint, then every test; what CI runs
+./gradlew test         # tests only
+./gradlew ktlintFormat # fix formatting
+./gradlew bootJar      # build/libs/matcha.jar
+docker build .         # production image
+```
+
+Integration tests start Postgres and Kafka in Docker through Testcontainers,
+so Docker must be running. The first run pulls the images.
+
+## Layout
+
+```
+src/main/kotlin/app/matcha/
+  MatchaApplication.kt
+  platform/            shared kernel: events and outbox, security, errors
+  <module>/            one package per domain module (identity, catalog, ...)
+src/main/resources/db/migration/   Flyway migrations, V<n>__<what>.sql
+src/test/kotlin/app/matcha/
+  ModularityTest.kt    fails when a module reaches into another
+  contracts/           OpenAPI and AsyncAPI checks
+  support/             Testcontainers, test tokens, @IntegrationTest
+```
+
+## How things fit
+
+**Modules.** Each top-level package under `app.matcha` is a Spring Modulith
+module. Other modules may only use its top-level package (its API); sub-packages
+are internal. A module never touches another module's tables. `ModularityTest`
+enforces this.
+
+**Events.** A domain event is a Kotlin data class that implements
+`DomainEvent` and carries `@EventType(name, topic)`, named exactly as in
+`contracts/asyncapi.yaml`. Publish it with `ApplicationEventPublisher` inside
+the transaction that changes state. Spring Modulith stores it in
+`event_publication` in that transaction and sends it to the module's topic
+after commit, wrapped in the shared envelope and keyed by `messageKey()`.
+If Kafka is down the event stays in the table and is retried every 15 seconds
+in batches of 100. Sent events move to `event_publication_archive`, which is
+partitioned by month; partitions older than 30 days are dropped.
+
+**Auth.** Every endpoint needs a Supabase access token, guest sessions
+included, unless `SecurityConfig` opens it. Take a `CurrentUser` parameter in a
+controller; call `user.requireAccount()` for actions the designs close to
+guests, which answers 403 with code `account_required`.
+
+**Errors.** Errors are problem documents (`application/problem+json`) with a
+`code` the app can act on. Throw `NotFoundException` for 404; add new codes in
+`platform/web/Problems.kt`.
+
+**Contracts.** Change `contracts/openapi.yaml` or `asyncapi.yaml` first, in the
+same pull request as the code. `OpenApiContractIT` fails when the app serves an
+endpoint that is not in the contract, and validates responses against it; use
+its `validator` in feature tests the same way. `AsyncApiContractTest` fails when
+an event or topic is not in the AsyncAPI file.
