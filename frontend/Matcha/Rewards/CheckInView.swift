@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct CheckInView: View {
-    let booking: Booking
+    let restaurantID: Restaurant.ID
     let onCheckedIn: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -16,10 +16,10 @@ struct CheckInView: View {
     private let restaurant: Restaurant?
     private let visits = VisitService()
 
-    init(booking: Booking, onCheckedIn: @escaping () -> Void) {
-        self.booking = booking
+    init(restaurantID: Restaurant.ID, onCheckedIn: @escaping () -> Void) {
+        self.restaurantID = restaurantID
         self.onCheckedIn = onCheckedIn
-        restaurant = RestaurantService().restaurant(id: booking.restaurantID)
+        restaurant = RestaurantService().restaurant(id: restaurantID)
     }
 
     var body: some View {
@@ -78,11 +78,9 @@ struct CheckInView: View {
     }
 
     private var summary: Text {
-        let day = BookingDay(id: Calendar.current.startOfDay(for: booking.date))
-        let people = Text("\(booking.people) people", comment: "Check in: party size in the booking summary")
-        return Text(
-            "\(Text(day.title)) · \(booking.date, format: .dateTime.hour().minute()) · \(people)",
-            comment: "Check in: booking summary; the values are the day, the time and the party size"
+        Text(
+            "Today · \(Date.now, format: .dateTime.hour().minute())",
+            comment: "Check in: when the visit is; the value is the current time"
         )
     }
 
@@ -90,7 +88,7 @@ struct CheckInView: View {
         isCheckingIn = true
         Task {
             defer { isCheckingIn = false }
-            guard (try? await visits.checkIn(booking)) != nil else { return }
+            guard (try? await visits.checkIn(restaurantID)) != nil else { return }
             onCheckedIn()
         }
     }
@@ -98,13 +96,13 @@ struct CheckInView: View {
 
 #Preview("Light") {
     NavigationStack {
-        CheckInView(booking: SampleData.upcomingBooking) {}
+        CheckInView(restaurantID: "forno-da-graca") {}
     }
 }
 
 #Preview("Dark") {
     NavigationStack {
-        CheckInView(booking: SampleData.upcomingBooking) {}
+        CheckInView(restaurantID: "forno-da-graca") {}
     }
     .preferredColorScheme(.dark)
 }

@@ -18,7 +18,6 @@ struct APIDecodingTests {
         let profile = try APIClient.decoder.decode(MeResponse.self, from: json).profile
         #expect(profile.name == "Rita")
         #expect(profile.username == "rita.eats")
-        #expect(profile.homeAreaID == "alfama")
         #expect(profile.memberSinceYear == 2026)
         #expect(profile.liked == 3)
         #expect(profile.tasteShares.map(\.0) == [.ramen])
@@ -31,7 +30,6 @@ struct APIDecodingTests {
         """.utf8)
         let profile = try APIClient.decoder.decode(MeResponse.self, from: json).profile
         #expect(profile.name.isEmpty)
-        #expect(profile.homeAreaID.isEmpty)
         #expect(profile.liked == 0)
     }
 

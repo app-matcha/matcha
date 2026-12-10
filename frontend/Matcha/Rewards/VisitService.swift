@@ -11,7 +11,7 @@ final class VisitService {
         self.delay = delay
     }
 
-    func checkIn(_ booking: Booking) async throws -> Int {
+    func checkIn(_ restaurantID: Restaurant.ID) async throws -> Int {
         try await Task.sleep(for: delay)
         return 30
     }

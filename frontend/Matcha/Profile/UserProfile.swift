@@ -6,7 +6,6 @@
 nonisolated struct UserProfile: Sendable {
     var name: String
     var username: String
-    var homeAreaID: Area.ID
     let memberSinceYear: Int
     let liked: Int
     let saved: Int

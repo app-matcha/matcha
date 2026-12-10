@@ -23,13 +23,6 @@ enum SampleData {
         "forno-da-graca", "sardinha-feliz", "ramen-alfama", "taberna-1910", "ramen-koi"
     ]
 
-    static let upcomingBooking = Booking(
-        id: UUID(),
-        restaurantID: "forno-da-graca",
-        date: Calendar.current.date(bySettingHour: 20, minute: 30, second: 0, of: .now) ?? .now,
-        people: 2
-    )
-
     static let balance = LeavesBalance(leaves: 1250, cupsThisMonth: 4)
 
     static let rewardsSummary = RewardsSummary(
