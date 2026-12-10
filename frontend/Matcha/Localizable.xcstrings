@@ -72,29 +72,6 @@
     "%lld of %lld stars" : {
       "comment" : "Write a review: star rating value"
     },
-    "%lld people" : {
-      "comment" : "Book a table: party size\nBooked: party size in the booking summary\nCheck in: party size in the booking summary\nYour booking: party size row",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld person"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld people"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld percent match" : {
       "comment" : "Taste ring: accessibility label for how well a place fits the user’s taste"
     },
@@ -362,9 +339,6 @@
     },
     "Home" : {
       "comment" : "Tab bar: Home tab, the swipe deck"
-    },
-    "Home area" : {
-      "comment" : "Edit profile: home area picker label"
     },
     "How was %@?" : {
       "comment" : "Write a review: title; the value is the restaurant name"
@@ -678,11 +652,8 @@
     "The margherita was perfect. Tiny place, book ahead." : {
       "comment" : "Write a review: example text shown in the empty review field"
     },
-    "Today" : {
-      "comment" : "Check in: booking summary day for today"
-    },
-    "Tomorrow" : {
-      "comment" : "Check in: booking summary day for tomorrow"
+    "Today · %@" : {
+      "comment" : "Check in: when the visit is; the value is the current time"
     },
     "Tonkotsu ramen" : {
       "comment" : "Dish name on the restaurant detail"

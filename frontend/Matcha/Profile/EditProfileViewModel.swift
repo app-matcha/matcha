@@ -11,10 +11,8 @@ import SwiftUI
 final class EditProfileViewModel {
     var name: String
     var username: String
-    var homeAreaID: Area.ID
     /// Previewed locally only; there is no photo upload yet.
     var photoItem: PhotosPickerItem?
-    let areas: [Area]
     private(set) var usernameError: LocalizedStringResource?
 
     private let service: ProfileService
@@ -22,18 +20,15 @@ final class EditProfileViewModel {
 
     init(
         service: ProfileService = .init(),
-        areas: [Area] = RestaurantService().areas(),
         defaults: UserDefaults = .standard
     ) {
         self.service = service
-        self.areas = areas
         self.defaults = defaults
         let profile = service.profile()
         // NOTE: the Profile header shows this key; it is empty when sign-in skipped the name step.
         let firstName = defaults.string(forKey: Constants.firstNameKey) ?? ""
         name = firstName.isEmpty ? profile.name : firstName
         username = profile.username
-        homeAreaID = profile.homeAreaID.isEmpty ? areas.first?.id ?? "" : profile.homeAreaID
     }
 
     var canSave: Bool {
@@ -44,7 +39,7 @@ final class EditProfileViewModel {
         guard canSave else { return false }
         usernameError = nil
         do {
-            _ = try await service.update(name: trimmedName, username: trimmedUsername, homeAreaID: homeAreaID)
+            _ = try await service.update(name: trimmedName, username: trimmedUsername)
             defaults.set(trimmedName, forKey: Constants.firstNameKey)
             return true
         } catch let problem as APIProblem where problem.code == "username_taken" {

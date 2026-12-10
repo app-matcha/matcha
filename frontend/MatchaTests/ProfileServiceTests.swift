@@ -22,10 +22,9 @@ struct ProfileServiceTests {
     }
 
     @Test func updateIsReturnedByNextRead() async throws {
-        _ = try await service.update(name: "Joana Martins", username: "@joana.cooks", homeAreaID: "alfama")
+        _ = try await service.update(name: "Joana Martins", username: "@joana.cooks")
         let updated = service.profile()
-        _ = try await service.update(name: "Joana Martins", username: "@joana.eats", homeAreaID: "principe-real")
+        _ = try await service.update(name: "Joana Martins", username: "@joana.eats")
         #expect(updated.username == "@joana.cooks")
-        #expect(updated.homeAreaID == "alfama")
     }
 }

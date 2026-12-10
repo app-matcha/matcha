@@ -11,7 +11,7 @@ struct VisitServiceTests {
     private let service = VisitService(delay: .zero)
 
     @Test func checkInEarns30() async throws {
-        #expect(try await service.checkIn(SampleData.upcomingBooking) == 30)
+        #expect(try await service.checkIn("forno-da-graca") == 30)
     }
 
     @Test func reviewEarns50() async throws {

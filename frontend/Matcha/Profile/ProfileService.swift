@@ -7,7 +7,6 @@ final class ProfileService {
     private static var sample = UserProfile(
         name: "Joana Martins",
         username: "@joana.eats",
-        homeAreaID: "principe-real",
         memberSinceYear: 2025,
         liked: 48,
         saved: 12,
@@ -16,7 +15,7 @@ final class ProfileService {
     )
 
     private static let blank = UserProfile(
-        name: "", username: "", homeAreaID: "", memberSinceYear: 0, liked: 0, saved: 0, reviews: 0, tasteShares: []
+        name: "", username: "", memberSinceYear: 0, liked: 0, saved: 0, reviews: 0, tasteShares: []
     )
 
     private static var remote: UserProfile?
@@ -42,15 +41,14 @@ final class ProfileService {
         return response.profile
     }
 
-    func update(name: String, username: String, homeAreaID: Area.ID) async throws -> UserProfile {
+    func update(name: String, username: String) async throws -> UserProfile {
         guard usesBackend else {
             try await Task.sleep(for: delay)
             Self.sample.name = name
             Self.sample.username = username
-            Self.sample.homeAreaID = homeAreaID
             return Self.sample
         }
-        let changes = ["name": name, "username": String(username.trimmingPrefix("@")), "home_area_id": homeAreaID]
+        let changes = ["name": name, "username": String(username.trimmingPrefix("@"))]
         let response: MeResponse = try await api.request("PATCH", "v1/me", body: changes)
         Self.remote = response.profile
         return response.profile

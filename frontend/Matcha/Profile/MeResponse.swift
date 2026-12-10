@@ -17,7 +17,6 @@ nonisolated struct MeResponse: Decodable, Sendable {
 
     let name: String?
     let username: String?
-    let homeAreaId: String?
     let memberSince: String?
     let stats: Stats?
     let tasteShares: [TasteShare]?
@@ -26,7 +25,6 @@ nonisolated struct MeResponse: Decodable, Sendable {
         UserProfile(
             name: name ?? "",
             username: username ?? "",
-            homeAreaID: homeAreaId ?? "",
             memberSinceYear: memberSince.flatMap { Int($0.prefix(4)) } ?? 0,
             liked: stats?.liked ?? 0,
             saved: stats?.saved ?? 0,
