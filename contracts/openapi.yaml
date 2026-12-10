@@ -1,0 +1,1589 @@
+openapi: 3.1.0
+info:
+  title: Matcha API
+  version: 0.1.0
+  description: Contract for the Matcha backend. Written before implementation (constitution principle II). Endpoints
+    marked with a 403 AccountRequired response are closed to guest sessions, as the v2 designs specify.
+servers:
+- url: https://api.matcha.example
+  description: Placeholder until the domain is chosen
+security:
+- supabaseJwt: []
+tags:
+- name: Me
+- name: Catalog
+- name: Discovery
+- name: Interactions
+- name: Groups
+- name: Bookings
+- name: Rewards
+- name: Internal
+paths:
+  /v1/me:
+    get:
+      tags:
+      - Me
+      operationId: getMe
+      summary: Profile, stats and taste shares
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags:
+      - Me
+      operationId: updateMe
+      summary: Update name, username or home area
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+      - Me
+      operationId: deleteMe
+      summary: Delete the account and all personal data
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/preferences:
+    put:
+      tags:
+      - Me
+      operationId: putPreferences
+      summary: Set cravings, dietary needs and notification choices
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preferences'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/devices:
+    put:
+      tags:
+      - Me
+      operationId: putDevice
+      summary: Register a push token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - apns_token
+              properties:
+                apns_token:
+                  type: string
+      responses:
+        '204':
+          description: Registered
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/claim-guest:
+    post:
+      tags:
+      - Me
+      operationId: claimGuest
+      summary: Merge a guest session's likes and saves into this account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - guest_token
+              properties:
+                guest_token:
+                  type: string
+      responses:
+        '204':
+          description: Merged
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccountRequired'
+  /v1/areas:
+    get:
+      tags:
+      - Catalog
+      operationId: listAreas
+      summary: Areas with place counts and distance
+      parameters:
+      - name: lat
+        in: query
+        required: false
+        description: Latitude
+        schema:
+          type: number
+      - name: lng
+        in: query
+        required: false
+        description: Longitude
+        schema:
+          type: number
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Area'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/tags:
+    get:
+      tags:
+      - Catalog
+      operationId: listTags
+      summary: Tag vocabulary
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/restaurants/{id}:
+    get:
+      tags:
+      - Catalog
+      operationId: getRestaurant
+      summary: Restaurant detail with taste fit and match reasons
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/restaurants/{id}/flags:
+    post:
+      tags:
+      - Interactions
+      operationId: flagRestaurant
+      summary: Report outdated information
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - reason
+              properties:
+                reason:
+                  type: string
+                  enum:
+                  - closed
+                  - wrong_hours
+                  - wrong_info
+                  - other
+                note:
+                  type: string
+      responses:
+        '202':
+          description: Accepted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/deck:
+    get:
+      tags:
+      - Discovery
+      operationId: getDeck
+      summary: A ranked deck of restaurant cards
+      parameters:
+      - name: area_id
+        in: query
+        required: false
+        description: Area slug; or use lat and lng
+        schema:
+          type: string
+      - name: lat
+        in: query
+        required: false
+        description: Latitude
+        schema:
+          type: number
+      - name: lng
+        in: query
+        required: false
+        description: Longitude
+        schema:
+          type: number
+      - name: distance_km
+        in: query
+        required: false
+        description: Maximum distance
+        schema:
+          type: number
+      - name: prices
+        in: query
+        required: false
+        description: Allowed price levels
+        schema:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 4
+      - name: open_now
+        in: query
+        required: false
+        description: Only places open now
+        schema:
+          type: boolean
+      - name: late_night
+        in: query
+        required: false
+        description: Only places open late
+        schema:
+          type: boolean
+      - name: dietary
+        in: query
+        required: false
+        description: Dietary filters
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - vegetarian
+            - vegan
+            - gluten_free
+      - name: limit
+        in: query
+        required: false
+        description: Cards to return
+        schema:
+          type: integer
+          default: 20
+          maximum: 50
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/swipes:
+    post:
+      tags:
+      - Interactions
+      operationId: postSwipes
+      summary: Record a batch of swipes
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - swipes
+              properties:
+                swipes:
+                  type: array
+                  maxItems: 50
+                  items:
+                    $ref: '#/components/schemas/SwipeInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SwipeBatchResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/swipes/{id}:
+    delete:
+      tags:
+      - Interactions
+      operationId: undoSwipe
+      summary: Rewind a swipe
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Undone
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/recommendations/{restaurant_id}/reject:
+    post:
+      tags:
+      - Interactions
+      operationId: rejectRecommendation
+      summary: Not for me, show fewer like this
+      parameters:
+      - name: restaurant_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Recorded
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/saved:
+    get:
+      tags:
+      - Interactions
+      operationId: listSaved
+      summary: Saved restaurants with taste fit
+      parameters:
+      - name: q
+        in: query
+        required: false
+        description: Search text
+        schema:
+          type: string
+      - name: category
+        in: query
+        required: false
+        description: Category tag slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RestaurantCard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/saved/{restaurant_id}:
+    put:
+      tags:
+      - Interactions
+      operationId: saveRestaurant
+      summary: Save a restaurant
+      parameters:
+      - name: restaurant_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Saved
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+      - Interactions
+      operationId: unsaveRestaurant
+      summary: Remove a saved restaurant
+      parameters:
+      - name: restaurant_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/visits:
+    post:
+      tags:
+      - Interactions
+      operationId: postVisit
+      summary: Check in at a restaurant
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Visit'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccountRequired'
+  /v1/me/visits:
+    get:
+      tags:
+      - Interactions
+      operationId: listVisits
+      summary: Visited restaurants
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Visit'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/reviews:
+    post:
+      tags:
+      - Interactions
+      operationId: postReview
+      summary: Review a visited restaurant
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccountRequired'
+  /v1/uploads/review-photo:
+    post:
+      tags:
+      - Interactions
+      operationId: createReviewPhotoUpload
+      summary: Get a signed upload URL for a review photo
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - upload_url
+                - photo_path
+                properties:
+                  upload_url:
+                    type: string
+                  photo_path:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccountRequired'
+  /v1/bookings:
+    post:
+      tags:
+      - Bookings
+      operationId: createBooking
+      summary: Request a table
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccountRequired'
+  /v1/me/bookings:
+    get:
+      tags:
+      - Bookings
+      operationId: listBookings
+      summary: Upcoming and past bookings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccountRequired'
+  /v1/bookings/{id}:
+    patch:
+      tags:
+      - Bookings
+      operationId: updateBooking
+      summary: Change time or party size
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccountRequired'
+    delete:
+      tags:
+      - Bookings
+      operationId: cancelBooking
+      summary: Cancel a booking
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Cancelled
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/AccountRequired'
+  /v1/restaurants/{id}/availability:
+    get:
+      tags:
+      - Bookings
+      operationId: getAvailability
+      summary: Time slots for a day. Depends on ADR-0009
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: day
+        in: query
+        required: true
+        description: Day
+        schema:
+          type: string
+          format: date
+      - name: party_size
+        in: query
+        required: false
+        description: People
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimeSlot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/me/rewards:
+    get:
+      tags:
+      - Rewards
+      operationId: getRewards
+      summary: Leaves, tea cups, tasks and passport
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rewards'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/groups:
+    post:
+      tags:
+      - Groups
+      operationId: createGroup
+      summary: Create a group and its invite code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    get:
+      tags:
+      - Groups
+      operationId: listGroups
+      summary: Groups the user belongs to
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/groups/join:
+    post:
+      tags:
+      - Groups
+      operationId: joinGroup
+      summary: Join a group with an invite code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - invite_code
+              properties:
+                invite_code:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/groups/{id}/sessions:
+    post:
+      tags:
+      - Groups
+      operationId: startGroupSession
+      summary: Start a swiping session with shared constraints
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupSessionInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/groups/{id}/sessions/{session_id}:
+    get:
+      tags:
+      - Groups
+      operationId: getGroupSession
+      summary: Session state, shared deck and matches
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/groups/{id}/sessions/{session_id}/swipes:
+    post:
+      tags:
+      - Groups
+      operationId: postGroupSwipes
+      summary: Record swipes in a group session
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - swipes
+              properties:
+                swipes:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SwipeInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/groups/{id}/sessions/{session_id}/decide:
+    post:
+      tags:
+      - Groups
+      operationId: decideForGroup
+      summary: Let the app pick when there is no match
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/groups/{id}/live:
+    get:
+      tags:
+      - Groups
+      operationId: groupLive
+      summary: WebSocket upgrade. Streams member joins, progress and matches as AsyncAPI group messages
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '101':
+          description: Switching protocols
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /health:
+    get:
+      tags:
+      - Internal
+      operationId: health
+      summary: Liveness
+      responses:
+        '200':
+          description: OK
+      security: []
+components:
+  securitySchemes:
+    supabaseJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase access token, including anonymous guest sessions
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: Makes a retried write safe
+  responses:
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    AccountRequired:
+      description: The action needs an account; code is account_required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          description: Machine-readable reason, for example account_required
+    Point:
+      type: object
+      required:
+      - lat
+      - lng
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+    Me:
+      type: object
+      required:
+      - id
+      - is_guest
+      properties:
+        id:
+          type: string
+          format: uuid
+        is_guest:
+          type: boolean
+        name:
+          type: string
+        username:
+          type: string
+        home_area_id:
+          type: string
+        member_since:
+          type: string
+          format: date
+        stats:
+          type: object
+          required: []
+          properties:
+            liked:
+              type: integer
+            saved:
+              type: integer
+            reviews:
+              type: integer
+            leaves:
+              type: integer
+        taste_shares:
+          type: array
+          items:
+            type: object
+            required:
+            - category
+            - percent
+            properties:
+              category:
+                type: string
+              percent:
+                type: integer
+    MeUpdate:
+      type: object
+      required: []
+      properties:
+        name:
+          type: string
+        username:
+          type: string
+        home_area_id:
+          type: string
+    Preferences:
+      type: object
+      required: []
+      properties:
+        cravings:
+          type: array
+          items:
+            type: string
+        dietary:
+          type: array
+          items:
+            type: string
+            enum:
+            - vegetarian
+            - vegan
+            - gluten_free
+        price_levels:
+          type: array
+          items:
+            type: integer
+        notifications_enabled:
+          type: boolean
+        use_location:
+          type: boolean
+    Area:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        city:
+          type: string
+        place_count:
+          type: integer
+        distance_m:
+          type: integer
+    Tag:
+      type: object
+      required:
+      - id
+      - kind
+      - slug
+      - label
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - cuisine
+          - category
+          - vibe
+          - dietary
+          - occasion
+          - review
+        slug:
+          type: string
+        label:
+          type: string
+    MatchReason:
+      type: object
+      required:
+      - kind
+      properties:
+        kind:
+          type: string
+          enum:
+          - liked
+          - price
+          - distance
+          - dietary
+          - open_until
+          - friends
+        values:
+          type: object
+          description: Numbers and names the app puts into the localised sentence
+          additionalProperties: true
+    RestaurantCard:
+      type: object
+      required:
+      - id
+      - name
+      - taste_fit
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        cuisine_line:
+          type: string
+          description: For example Pizza · Italian
+        category:
+          type: string
+        price_level:
+          type: integer
+          minimum: 1
+          maximum: 4
+        area:
+          type: string
+        rating:
+          type: number
+        review_count:
+          type: integer
+        distance_m:
+          type: integer
+        closes_at:
+          type: string
+          description: Local time HH:mm
+        is_open_now:
+          type: boolean
+        is_top_rated:
+          type: boolean
+        taste_fit:
+          type: integer
+          minimum: 0
+          maximum: 100
+        hero_photo_url:
+          type: string
+        photo_urls:
+          type: array
+          items:
+            type: string
+        location:
+          $ref: '#/components/schemas/Point'
+        is_sponsored:
+          type: boolean
+          default: false
+    RestaurantDetail:
+      allOf:
+      - $ref: '#/components/schemas/RestaurantCard'
+      - type: object
+        required: []
+        properties:
+          address:
+            type: string
+          phone:
+            type: string
+          summary_reason:
+            $ref: '#/components/schemas/MatchReason'
+          match_reasons:
+            type: array
+            items:
+              $ref: '#/components/schemas/MatchReason'
+          dishes:
+            type: array
+            items:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+                price_cents:
+                  type: integer
+                photo_url:
+                  type: string
+          hours:
+            type: array
+            items:
+              type: object
+              required:
+              - weekday
+              - opens
+              - closes
+              properties:
+                weekday:
+                  type: integer
+                opens:
+                  type: string
+                closes:
+                  type: string
+          is_saved:
+            type: boolean
+          booking:
+            type: object
+            required: []
+            properties:
+              provider:
+                type: string
+              url:
+                type: string
+    Deck:
+      type: object
+      required:
+      - deck_id
+      - cards
+      properties:
+        deck_id:
+          type: string
+          format: uuid
+        algorithm_version:
+          type: string
+        cards:
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/RestaurantCard'
+            - type: object
+              required: []
+              properties:
+                match_reasons:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/MatchReason'
+    SwipeInput:
+      type: object
+      required:
+      - id
+      - restaurant_id
+      - action
+      - client_ts
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Client-generated, makes retries safe
+        restaurant_id:
+          type: string
+          format: uuid
+        deck_id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        action:
+          type: string
+          enum:
+          - like
+          - skip
+          - save
+        dwell_ms:
+          type: integer
+        client_ts:
+          type: string
+          format: date-time
+    SwipeBatchResult:
+      type: object
+      required:
+      - accepted
+      properties:
+        accepted:
+          type: integer
+        matches:
+          type: array
+          items:
+            type: object
+            required:
+            - restaurant_id
+            - taste_fit
+            properties:
+              restaurant_id:
+                type: string
+                format: uuid
+              taste_fit:
+                type: integer
+    VisitInput:
+      type: object
+      required:
+      - restaurant_id
+      - method
+      properties:
+        restaurant_id:
+          type: string
+          format: uuid
+        booking_id:
+          type: string
+          format: uuid
+        method:
+          type: string
+          enum:
+          - check_in
+          - marked_tried
+        location:
+          $ref: '#/components/schemas/Point'
+    Visit:
+      type: object
+      required:
+      - id
+      - restaurant_id
+      - visited_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        verified:
+          type: boolean
+        visited_at:
+          type: string
+          format: date-time
+    ReviewInput:
+      type: object
+      required:
+      - restaurant_id
+      - rating
+      properties:
+        restaurant_id:
+          type: string
+          format: uuid
+        visit_id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        tags:
+          type: array
+          items:
+            type: string
+        text:
+          type: string
+        photo_path:
+          type: string
+    Review:
+      type: object
+      required:
+      - id
+      - restaurant_id
+      - rating
+      properties:
+        id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+    BookingInput:
+      type: object
+      required:
+      - restaurant_id
+      - starts_at
+      - party_size
+      properties:
+        restaurant_id:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+        party_size:
+          type: integer
+          minimum: 1
+        group_session_id:
+          type: string
+          format: uuid
+    Booking:
+      type: object
+      required:
+      - id
+      - restaurant_id
+      - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+        party_size:
+          type: integer
+        status:
+          type: string
+          enum:
+          - requested
+          - confirmed
+          - cancelled
+          - completed
+        provider:
+          type: string
+        handoff_url:
+          type: string
+    TimeSlot:
+      type: object
+      required:
+      - time
+      - is_available
+      properties:
+        time:
+          type: string
+        is_available:
+          type: boolean
+    Rewards:
+      type: object
+      required:
+      - leaves
+      properties:
+        leaves:
+          type: integer
+        cups_this_month:
+          type: integer
+        monthly_goal:
+          type: object
+          required: []
+          properties:
+            new_places:
+              type: integer
+            goal:
+              type: integer
+            bonus_leaves:
+              type: integer
+        tasks:
+          type: array
+          items:
+            type: object
+            required:
+            - kind
+            - leaves
+            properties:
+              kind:
+                type: string
+                enum:
+                - review
+                - book_with_friends
+                - check_in
+              progress:
+                type: number
+              done:
+                type: integer
+              target:
+                type: integer
+              leaves:
+                type: integer
+              is_done:
+                type: boolean
+        stamps:
+          type: array
+          items:
+            type: object
+            required:
+            - area_id
+            - is_earned
+            properties:
+              area_id:
+                type: string
+              code:
+                type: string
+              area_name:
+                type: string
+              is_earned:
+                type: boolean
+        stamp_total:
+          type: integer
+    Group:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        invite_code:
+          type: string
+        invite_url:
+          type: string
+        members:
+          type: array
+          items:
+            type: object
+            required:
+            - user_id
+            properties:
+              user_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+    GroupSessionInput:
+      type: object
+      required: []
+      properties:
+        area_id:
+          type: string
+        center:
+          $ref: '#/components/schemas/Point'
+        distance_km:
+          type: number
+        prices:
+          type: array
+          items:
+            type: integer
+    GroupSession:
+      type: object
+      required:
+      - id
+      - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - open
+          - matched
+          - closed
+        match_rule:
+          type: string
+          enum:
+          - all
+          - majority
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantCard'
+        progress:
+          type: array
+          items:
+            type: object
+            required:
+            - user_id
+            - swiped
+            properties:
+              user_id:
+                type: string
+                format: uuid
+              swiped:
+                type: integer
+        matches:
+          type: array
+          items:
+            type: object
+            required:
+            - restaurant_id
+            - like_count
+            properties:
+              restaurant_id:
+                type: string
+                format: uuid
+              like_count:
+                type: integer
+              decided_by:
+                type: string
+                enum:
+                - unanimous
+                - majority
+                - tie_break

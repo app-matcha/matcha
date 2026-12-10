@@ -1,0 +1,1055 @@
+asyncapi: 3.0.0
+info:
+  title: Matcha domain events
+  version: 0.1.0
+  description: Contract for events on Kafka. Written before implementation (constitution principles II and IV).
+    Delivery is at least once; consumers are idempotent on the envelope id. Payloads carry ids only, no personal
+    data.
+servers:
+  production:
+    host: kafka:9092
+    protocol: kafka
+    description: Single-node Kafka on the Hetzner VPS, internal network only
+channels:
+  identity:
+    address: matcha.identity.v1
+    description: 'Events published by the Identity module. Message key: user id.'
+    messages:
+      UserOnboarded:
+        $ref: '#/components/messages/UserOnboarded'
+      UserUpgraded:
+        $ref: '#/components/messages/UserUpgraded'
+      UserMerged:
+        $ref: '#/components/messages/UserMerged'
+      PreferencesUpdated:
+        $ref: '#/components/messages/PreferencesUpdated'
+      UserDeleted:
+        $ref: '#/components/messages/UserDeleted'
+  catalog:
+    address: matcha.catalog.v1
+    description: 'Events published by the Catalog module. Message key: restaurant id.'
+    messages:
+      RestaurantPublished:
+        $ref: '#/components/messages/RestaurantPublished'
+      RestaurantUpdated:
+        $ref: '#/components/messages/RestaurantUpdated'
+      RestaurantClosed:
+        $ref: '#/components/messages/RestaurantClosed'
+  discovery:
+    address: matcha.discovery.v1
+    description: 'Events published by the Discovery module. Message key: user id.'
+    messages:
+      DeckServed:
+        $ref: '#/components/messages/DeckServed'
+      MatchMade:
+        $ref: '#/components/messages/MatchMade'
+  interactions:
+    address: matcha.interactions.v1
+    description: 'Events published by the Interactions module. Message key: user id.'
+    messages:
+      SwipeRecorded:
+        $ref: '#/components/messages/SwipeRecorded'
+      SwipeUndone:
+        $ref: '#/components/messages/SwipeUndone'
+      RecommendationRejected:
+        $ref: '#/components/messages/RecommendationRejected'
+      RestaurantSaved:
+        $ref: '#/components/messages/RestaurantSaved'
+      RestaurantUnsaved:
+        $ref: '#/components/messages/RestaurantUnsaved'
+      VisitConfirmed:
+        $ref: '#/components/messages/VisitConfirmed'
+      ReviewPosted:
+        $ref: '#/components/messages/ReviewPosted'
+      RestaurantFlagged:
+        $ref: '#/components/messages/RestaurantFlagged'
+  groups:
+    address: matcha.groups.v1
+    description: 'Events published by the Groups module. Message key: group id.'
+    messages:
+      GroupCreated:
+        $ref: '#/components/messages/GroupCreated'
+      GroupMemberJoined:
+        $ref: '#/components/messages/GroupMemberJoined'
+      GroupMemberLeft:
+        $ref: '#/components/messages/GroupMemberLeft'
+      GroupSessionStarted:
+        $ref: '#/components/messages/GroupSessionStarted'
+      GroupSwipeRecorded:
+        $ref: '#/components/messages/GroupSwipeRecorded'
+      GroupMatchFound:
+        $ref: '#/components/messages/GroupMatchFound'
+      GroupSessionClosed:
+        $ref: '#/components/messages/GroupSessionClosed'
+  bookings:
+    address: matcha.bookings.v1
+    description: 'Events published by the Bookings module. Message key: user id.'
+    messages:
+      BookingRequested:
+        $ref: '#/components/messages/BookingRequested'
+      BookingConfirmed:
+        $ref: '#/components/messages/BookingConfirmed'
+      BookingCancelled:
+        $ref: '#/components/messages/BookingCancelled'
+      BookingCompleted:
+        $ref: '#/components/messages/BookingCompleted'
+  rewards:
+    address: matcha.rewards.v1
+    description: 'Events published by the Rewards module. Message key: user id.'
+    messages:
+      LeavesAwarded:
+        $ref: '#/components/messages/LeavesAwarded'
+      TaskCompleted:
+        $ref: '#/components/messages/TaskCompleted'
+      GoalCompleted:
+        $ref: '#/components/messages/GoalCompleted'
+      StampEarned:
+        $ref: '#/components/messages/StampEarned'
+  notifications:
+    address: matcha.notifications.v1
+    description: 'Events published by the Notifications module. Message key: user id.'
+    messages:
+      NotificationSent:
+        $ref: '#/components/messages/NotificationSent'
+  ingestion:
+    address: matcha.ingestion.v1
+    description: 'Events published by the Ingestion module. Message key: place id.'
+    messages:
+      PlaceImported:
+        $ref: '#/components/messages/PlaceImported'
+      PlaceChanged:
+        $ref: '#/components/messages/PlaceChanged'
+operations:
+  publishIdentity:
+    action: send
+    channel:
+      $ref: '#/channels/identity'
+    summary: Identity publishes its events through the transactional outbox
+  publishCatalog:
+    action: send
+    channel:
+      $ref: '#/channels/catalog'
+    summary: Catalog publishes its events through the transactional outbox
+  publishDiscovery:
+    action: send
+    channel:
+      $ref: '#/channels/discovery'
+    summary: Discovery publishes its events through the transactional outbox
+  publishInteractions:
+    action: send
+    channel:
+      $ref: '#/channels/interactions'
+    summary: Interactions publishes its events through the transactional outbox
+  publishGroups:
+    action: send
+    channel:
+      $ref: '#/channels/groups'
+    summary: Groups publishes its events through the transactional outbox
+  publishBookings:
+    action: send
+    channel:
+      $ref: '#/channels/bookings'
+    summary: Bookings publishes its events through the transactional outbox
+  publishRewards:
+    action: send
+    channel:
+      $ref: '#/channels/rewards'
+    summary: Rewards publishes its events through the transactional outbox
+  publishNotifications:
+    action: send
+    channel:
+      $ref: '#/channels/notifications'
+    summary: Notifications publishes its events through the transactional outbox
+  publishIngestion:
+    action: send
+    channel:
+      $ref: '#/channels/ingestion'
+    summary: Ingestion publishes its events through the transactional outbox
+components:
+  messages:
+    UserOnboarded:
+      name: user.onboarded
+      title: user.onboarded
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: user.onboarded
+            payload:
+              $ref: '#/components/schemas/UserOnboardedPayload'
+    UserUpgraded:
+      name: user.upgraded
+      title: user.upgraded
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: user.upgraded
+            payload:
+              $ref: '#/components/schemas/UserUpgradedPayload'
+    UserMerged:
+      name: user.merged
+      title: user.merged
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: user.merged
+            payload:
+              $ref: '#/components/schemas/UserMergedPayload'
+    PreferencesUpdated:
+      name: preferences.updated
+      title: preferences.updated
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: preferences.updated
+            payload:
+              $ref: '#/components/schemas/PreferencesUpdatedPayload'
+    UserDeleted:
+      name: user.deleted
+      title: user.deleted
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: user.deleted
+            payload:
+              $ref: '#/components/schemas/UserDeletedPayload'
+    RestaurantPublished:
+      name: restaurant.published
+      title: restaurant.published
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: restaurant.published
+            payload:
+              $ref: '#/components/schemas/RestaurantPublishedPayload'
+    RestaurantUpdated:
+      name: restaurant.updated
+      title: restaurant.updated
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: restaurant.updated
+            payload:
+              $ref: '#/components/schemas/RestaurantUpdatedPayload'
+    RestaurantClosed:
+      name: restaurant.closed
+      title: restaurant.closed
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: restaurant.closed
+            payload:
+              $ref: '#/components/schemas/RestaurantClosedPayload'
+    DeckServed:
+      name: deck.served
+      title: deck.served
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: deck.served
+            payload:
+              $ref: '#/components/schemas/DeckServedPayload'
+    MatchMade:
+      name: match.made
+      title: match.made
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: match.made
+            payload:
+              $ref: '#/components/schemas/MatchMadePayload'
+    SwipeRecorded:
+      name: swipe.recorded
+      title: swipe.recorded
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: swipe.recorded
+            payload:
+              $ref: '#/components/schemas/SwipeRecordedPayload'
+    SwipeUndone:
+      name: swipe.undone
+      title: swipe.undone
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: swipe.undone
+            payload:
+              $ref: '#/components/schemas/SwipeUndonePayload'
+    RecommendationRejected:
+      name: recommendation.rejected
+      title: recommendation.rejected
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: recommendation.rejected
+            payload:
+              $ref: '#/components/schemas/RecommendationRejectedPayload'
+    RestaurantSaved:
+      name: restaurant.saved
+      title: restaurant.saved
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: restaurant.saved
+            payload:
+              $ref: '#/components/schemas/RestaurantSavedPayload'
+    RestaurantUnsaved:
+      name: restaurant.unsaved
+      title: restaurant.unsaved
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: restaurant.unsaved
+            payload:
+              $ref: '#/components/schemas/RestaurantUnsavedPayload'
+    VisitConfirmed:
+      name: visit.confirmed
+      title: visit.confirmed
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: visit.confirmed
+            payload:
+              $ref: '#/components/schemas/VisitConfirmedPayload'
+    ReviewPosted:
+      name: review.posted
+      title: review.posted
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: review.posted
+            payload:
+              $ref: '#/components/schemas/ReviewPostedPayload'
+    RestaurantFlagged:
+      name: restaurant.flagged
+      title: restaurant.flagged
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: restaurant.flagged
+            payload:
+              $ref: '#/components/schemas/RestaurantFlaggedPayload'
+    GroupCreated:
+      name: group.created
+      title: group.created
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: group.created
+            payload:
+              $ref: '#/components/schemas/GroupCreatedPayload'
+    GroupMemberJoined:
+      name: group.member_joined
+      title: group.member_joined
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: group.member_joined
+            payload:
+              $ref: '#/components/schemas/GroupMemberJoinedPayload'
+    GroupMemberLeft:
+      name: group.member_left
+      title: group.member_left
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: group.member_left
+            payload:
+              $ref: '#/components/schemas/GroupMemberLeftPayload'
+    GroupSessionStarted:
+      name: group.session.started
+      title: group.session.started
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: group.session.started
+            payload:
+              $ref: '#/components/schemas/GroupSessionStartedPayload'
+    GroupSwipeRecorded:
+      name: group.swipe.recorded
+      title: group.swipe.recorded
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: group.swipe.recorded
+            payload:
+              $ref: '#/components/schemas/GroupSwipeRecordedPayload'
+    GroupMatchFound:
+      name: group.match.found
+      title: group.match.found
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: group.match.found
+            payload:
+              $ref: '#/components/schemas/GroupMatchFoundPayload'
+    GroupSessionClosed:
+      name: group.session.closed
+      title: group.session.closed
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: group.session.closed
+            payload:
+              $ref: '#/components/schemas/GroupSessionClosedPayload'
+    BookingRequested:
+      name: booking.requested
+      title: booking.requested
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: booking.requested
+            payload:
+              $ref: '#/components/schemas/BookingRequestedPayload'
+    BookingConfirmed:
+      name: booking.confirmed
+      title: booking.confirmed
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: booking.confirmed
+            payload:
+              $ref: '#/components/schemas/BookingConfirmedPayload'
+    BookingCancelled:
+      name: booking.cancelled
+      title: booking.cancelled
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: booking.cancelled
+            payload:
+              $ref: '#/components/schemas/BookingCancelledPayload'
+    BookingCompleted:
+      name: booking.completed
+      title: booking.completed
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: booking.completed
+            payload:
+              $ref: '#/components/schemas/BookingCompletedPayload'
+    LeavesAwarded:
+      name: leaves.awarded
+      title: leaves.awarded
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: leaves.awarded
+            payload:
+              $ref: '#/components/schemas/LeavesAwardedPayload'
+    TaskCompleted:
+      name: task.completed
+      title: task.completed
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: task.completed
+            payload:
+              $ref: '#/components/schemas/TaskCompletedPayload'
+    GoalCompleted:
+      name: goal.completed
+      title: goal.completed
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: goal.completed
+            payload:
+              $ref: '#/components/schemas/GoalCompletedPayload'
+    StampEarned:
+      name: stamp.earned
+      title: stamp.earned
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: stamp.earned
+            payload:
+              $ref: '#/components/schemas/StampEarnedPayload'
+    NotificationSent:
+      name: notification.sent
+      title: notification.sent
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: notification.sent
+            payload:
+              $ref: '#/components/schemas/NotificationSentPayload'
+    PlaceImported:
+      name: place.imported
+      title: place.imported
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: place.imported
+            payload:
+              $ref: '#/components/schemas/PlaceImportedPayload'
+    PlaceChanged:
+      name: place.changed
+      title: place.changed
+      contentType: application/json
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            type:
+              const: place.changed
+            payload:
+              $ref: '#/components/schemas/PlaceChangedPayload'
+  schemas:
+    Envelope:
+      type: object
+      required:
+      - id
+      - type
+      - version
+      - occurred_at
+      - aggregate
+      - payload
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique event id; consumers use it for idempotency
+        type:
+          type: string
+        version:
+          type: integer
+          description: Bumped on a breaking payload change
+        occurred_at:
+          type: string
+          format: date-time
+        actor_id:
+          type: string
+          format: uuid
+          description: User who caused it; absent for system events
+        aggregate:
+          type: object
+          required:
+          - type
+          - id
+          properties:
+            type:
+              type: string
+            id:
+              type: string
+        payload:
+          type: object
+    UserOnboardedPayload:
+      type: object
+      properties:
+        is_guest:
+          type: boolean
+        home_area_id:
+          type: string
+    UserUpgradedPayload:
+      type: object
+      properties:
+        method:
+          type: string
+          enum:
+          - email
+          - apple
+    UserMergedPayload:
+      type: object
+      properties:
+        from_user_id:
+          type: string
+          format: uuid
+    PreferencesUpdatedPayload:
+      type: object
+      properties:
+        cravings:
+          type: array
+          items:
+            type: string
+        dietary:
+          type: array
+          items:
+            type: string
+    UserDeletedPayload:
+      type: object
+    RestaurantPublishedPayload:
+      type: object
+      properties:
+        area_id:
+          type: string
+        tag_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    RestaurantUpdatedPayload:
+      type: object
+      properties:
+        changed:
+          type: array
+          items:
+            type: string
+    RestaurantClosedPayload:
+      type: object
+      properties:
+        reason:
+          type: string
+    DeckServedPayload:
+      type: object
+      properties:
+        deck_id:
+          type: string
+          format: uuid
+        area_id:
+          type: string
+        algorithm_version:
+          type: string
+        restaurant_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        filters:
+          type: object
+          additionalProperties: true
+        group_session_id:
+          type: string
+          format: uuid
+    MatchMadePayload:
+      type: object
+      properties:
+        restaurant_id:
+          type: string
+          format: uuid
+        taste_fit:
+          type: integer
+        deck_id:
+          type: string
+          format: uuid
+    SwipeRecordedPayload:
+      type: object
+      properties:
+        swipe_id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - like
+          - skip
+          - save
+        deck_id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        dwell_ms:
+          type: integer
+        area_id:
+          type: string
+    SwipeUndonePayload:
+      type: object
+      properties:
+        swipe_id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+    RecommendationRejectedPayload:
+      type: object
+      properties:
+        restaurant_id:
+          type: string
+          format: uuid
+    RestaurantSavedPayload:
+      type: object
+      properties:
+        restaurant_id:
+          type: string
+          format: uuid
+    RestaurantUnsavedPayload:
+      type: object
+      properties:
+        restaurant_id:
+          type: string
+          format: uuid
+    VisitConfirmedPayload:
+      type: object
+      properties:
+        visit_id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        area_id:
+          type: string
+        booking_id:
+          type: string
+          format: uuid
+        method:
+          type: string
+        verified:
+          type: boolean
+        is_first_visit:
+          type: boolean
+    ReviewPostedPayload:
+      type: object
+      properties:
+        review_id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        visit_id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+        tag_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    RestaurantFlaggedPayload:
+      type: object
+      properties:
+        restaurant_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+    GroupCreatedPayload:
+      type: object
+      properties:
+        group_id:
+          type: string
+          format: uuid
+    GroupMemberJoinedPayload:
+      type: object
+      properties:
+        group_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+    GroupMemberLeftPayload:
+      type: object
+      properties:
+        group_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+    GroupSessionStartedPayload:
+      type: object
+      properties:
+        group_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        restaurant_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        match_rule:
+          type: string
+    GroupSwipeRecordedPayload:
+      type: object
+      properties:
+        group_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+    GroupMatchFoundPayload:
+      type: object
+      properties:
+        group_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        like_count:
+          type: integer
+        decided_by:
+          type: string
+    GroupSessionClosedPayload:
+      type: object
+      properties:
+        group_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+    BookingRequestedPayload:
+      type: object
+      properties:
+        booking_id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+        party_size:
+          type: integer
+        provider:
+          type: string
+        group_session_id:
+          type: string
+          format: uuid
+    BookingConfirmedPayload:
+      type: object
+      properties:
+        booking_id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+        party_size:
+          type: integer
+    BookingCancelledPayload:
+      type: object
+      properties:
+        booking_id:
+          type: string
+          format: uuid
+    BookingCompletedPayload:
+      type: object
+      properties:
+        booking_id:
+          type: string
+          format: uuid
+        restaurant_id:
+          type: string
+          format: uuid
+    LeavesAwardedPayload:
+      type: object
+      properties:
+        delta:
+          type: integer
+        reason:
+          type: string
+        source_event_id:
+          type: string
+          format: uuid
+        balance:
+          type: integer
+    TaskCompletedPayload:
+      type: object
+      properties:
+        task_kind:
+          type: string
+        leaves:
+          type: integer
+    GoalCompletedPayload:
+      type: object
+      properties:
+        month:
+          type: string
+        bonus_leaves:
+          type: integer
+    StampEarnedPayload:
+      type: object
+      properties:
+        area_id:
+          type: string
+    NotificationSentPayload:
+      type: object
+      properties:
+        kind:
+          type: string
+        channel:
+          type: string
+          enum:
+          - push
+          - email
+        source_event_id:
+          type: string
+          format: uuid
+    PlaceImportedPayload:
+      type: object
+      properties:
+        source:
+          type: string
+        external_id:
+          type: string
+    PlaceChangedPayload:
+      type: object
+      properties:
+        source:
+          type: string
+        external_id:
+          type: string
+        changed:
+          type: array
+          items:
+            type: string
