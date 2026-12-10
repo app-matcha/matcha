@@ -264,7 +264,8 @@ paths:
       operationId: getDeck
       summary: A ranked deck of restaurant cards
       description: Live restaurants in an area, or nearest first around lat and lng. Give area_id, or lat and lng.
-        Ranking, taste fit, match reasons and the filters other than distance_km are not applied yet.
+        Leaves out places the user saved, and places they liked or skipped in the last 14 days unless that swipe was
+        rewound. Ranking, taste fit, match reasons and the filters other than distance_km are not applied yet.
       parameters:
       - name: area_id
         in: query
@@ -349,6 +350,8 @@ paths:
       - Interactions
       operationId: postSwipes
       summary: Record a batch of swipes
+      description: A swipe whose id was already recorded counts once. A save swipe also saves the place. Swipes on
+        restaurants that do not exist are not accepted. matches stays empty until taste fit exists.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -372,6 +375,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SwipeBatchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/swipes/{id}:
@@ -380,6 +385,7 @@ paths:
       - Interactions
       operationId: undoSwipe
       summary: Rewind a swipe
+      description: Rewinding a save also unsaves the place. Rewinding twice is a no-op.
       parameters:
       - name: id
         in: path
@@ -390,6 +396,8 @@ paths:
       responses:
         '204':
           description: Undone
+        '404':
+          $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/recommendations/{restaurant_id}/reject:
@@ -415,20 +423,8 @@ paths:
       tags:
       - Interactions
       operationId: listSaved
-      summary: Saved restaurants with taste fit
-      parameters:
-      - name: q
-        in: query
-        required: false
-        description: Search text
-        schema:
-          type: string
-      - name: category
-        in: query
-        required: false
-        description: Category tag slug
-        schema:
-          type: string
+      summary: Saved restaurants, newest first
+      description: Only live restaurants are listed; a saved place that closes or pauses drops out until it is live again.
       responses:
         '200':
           description: OK
@@ -446,6 +442,7 @@ paths:
       - Interactions
       operationId: saveRestaurant
       summary: Save a restaurant
+      description: Saving a place that is already saved is a no-op.
       parameters:
       - name: restaurant_id
         in: path
@@ -456,6 +453,8 @@ paths:
       responses:
         '204':
           description: Saved
+        '404':
+          $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
     delete:

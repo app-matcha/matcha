@@ -104,6 +104,7 @@ class JdbcCatalogRepository(
                 from catalog_restaurant r
                 where r.status = 'live'
                   and (cast(:areaId as text) is null or r.area_id = :areaId)
+                  and not (r.id = any(cast(:excluded as uuid[])))
                   and (cast(:radius as double precision) is null
                        or ST_DWithin(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography, :radius))
                 order by distance_m nulls last, random()
@@ -114,6 +115,7 @@ class JdbcCatalogRepository(
             .param("areaId", query.areaId, java.sql.Types.VARCHAR)
             .param("radius", query.radiusM, java.sql.Types.DOUBLE)
             .param("limit", query.limit)
+            .param("excluded", query.excluded.joinToString(",", "{", "}"))
             .query { rs, _ -> DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject("distance_m") as Int?) }
             .list()
 
