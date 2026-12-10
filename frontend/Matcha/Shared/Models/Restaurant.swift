@@ -30,4 +30,14 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     let photos: [ImageResource]
     let address: String
     let phone: String
+    var bookingURL: URL?
+
+    var mapsURL: URL? {
+        var components = URLComponents(string: "https://www.google.com/maps/search/")
+        components?.queryItems = [
+            URLQueryItem(name: "api", value: "1"),
+            URLQueryItem(name: "query", value: "\(name), \(address)")
+        ]
+        return components?.url
+    }
 }

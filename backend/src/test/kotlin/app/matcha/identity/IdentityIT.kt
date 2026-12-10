@@ -54,22 +54,21 @@ class IdentityIT(
     }
 
     @Test
-    fun `a guest completes onboarding with name, area and cravings`() {
+    fun `a guest completes onboarding with a name and cravings`() {
         val id = UUID.randomUUID()
         val token = TestTokens.guest(id)
         mvc
             .patch("/v1/me") {
                 header("Authorization", bearer(token))
                 contentType = MediaType.APPLICATION_JSON
-                content = """{"name":"Rita","home_area_id":"principe-real"}"""
+                content = """{"name":"Rita"}"""
             }.andExpect {
                 status { isOk() }
                 jsonPath("$.name") { value("Rita") }
-                jsonPath("$.home_area_id") { value("principe-real") }
             }.matchesContract()
         assertThat(event(id, "user.onboarded"))
-            .contains("\"is_guest\":true", "\"home_area_id\":\"principe-real\"")
-            .doesNotContain("\"user_id\"")
+            .contains("\"is_guest\":true")
+            .doesNotContain("\"user_id\"", "\"home_area_id\"")
 
         mvc
             .put("/v1/me/preferences") {

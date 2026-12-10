@@ -15,7 +15,6 @@ final class DiscoverViewModel {
     }
 
     private let service: RestaurantService
-    private let profiles: ProfileService
     private var lastSwipe: (restaurant: Restaurant, action: SwipeAction)?
     private var likeCount = 0
     private var hasShownMatch = false
@@ -37,11 +36,9 @@ final class DiscoverViewModel {
 
     init(
         restaurants: RestaurantService = .init(),
-        rewards: RewardsService = .init(),
-        profiles: ProfileService = .init()
+        rewards: RewardsService = .init()
     ) {
         service = restaurants
-        self.profiles = profiles
         areas = restaurants.areas()
         let area = areas.first { $0.id == SampleData.defaultAreaID } ?? areas[0]
         selectedArea = area
@@ -141,7 +138,6 @@ final class DiscoverViewModel {
     func selectArea(_ area: Area) async {
         selectedArea = area
         placeCount = service.placeCount(areaID: area.id)
-        Task { await profiles.sync(homeAreaID: area.id) }
         await load()
     }
 

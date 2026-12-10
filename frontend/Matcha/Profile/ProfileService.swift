@@ -56,10 +56,9 @@ final class ProfileService {
         return response.profile
     }
 
-    func sync(name: String? = nil, homeAreaID: Area.ID? = nil) async {
+    func sync(name: String) async {
         guard usesBackend else { return }
-        let changes = ["name": name, "home_area_id": homeAreaID].compactMapValues { $0 }
-        if let response: MeResponse = try? await api.request("PATCH", "v1/me", body: changes) {
+        if let response: MeResponse = try? await api.request("PATCH", "v1/me", body: ["name": name]) {
             Self.remote = response.profile
         }
     }

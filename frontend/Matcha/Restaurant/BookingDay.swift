@@ -11,9 +11,9 @@ nonisolated struct BookingDay: Identifiable, Hashable {
 
     var title: LocalizedStringResource {
         if Calendar.current.isDateInToday(id) {
-            LocalizedStringResource("Today", comment: "Book a table: day chip and booking summary for today")
+            LocalizedStringResource("Today", comment: "Check in: booking summary day for today")
         } else if Calendar.current.isDateInTomorrow(id) {
-            LocalizedStringResource("Tomorrow", comment: "Book a table: day chip and booking summary for tomorrow")
+            LocalizedStringResource("Tomorrow", comment: "Check in: booking summary day for tomorrow")
         } else {
             LocalizedStringResource(String.LocalizationValue(id.formatted(.dateTime.weekday(.abbreviated).day())))
         }
