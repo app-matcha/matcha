@@ -49,6 +49,8 @@ other environment, set:
 | `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` |
 | `MANAGEMENT_ADDRESS` | `0.0.0.0` inside the internal Docker network; defaults to `127.0.0.1` |
 
+Production runs on Hetzner with Docker Compose; see [`deploy/README.md`](../deploy/README.md).
+
 Run Flyway over the direct connection (`db.<ref>.supabase.co:5432`). The
 dedicated pooler (`:6543`) is transaction mode only. Both need IPv6 unless the
 project has the IPv4 add-on.

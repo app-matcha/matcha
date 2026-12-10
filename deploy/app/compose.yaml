@@ -1,0 +1,152 @@
+name: matcha
+
+x-logging: &logging
+  driver: local
+  options:
+    max-size: 20m
+    max-file: "5"
+
+x-backend: &backend
+  image: ghcr.io/app-matcha/matcha-backend:${IMAGE_TAG:?set by the deploy script}
+  restart: unless-stopped
+  logging: *logging
+  networks: [matcha]
+  stop_grace_period: 45s
+  secrets:
+    - DATABASE_PASSWORD
+    - SUPABASE_SERVICE_ROLE_KEY
+  volumes:
+    - ./supabase-ca.crt:/etc/matcha/supabase-ca.crt:ro
+  healthcheck:
+    test:
+      - CMD
+      - bash
+      - -c
+      - |-
+        exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '
+    interval: 15s
+    timeout: 5s
+    retries: 3
+    start_period: 180s
+    start_interval: 3s
+
+x-backend-env: &backend-env
+  SPRING_CONFIG_IMPORT: optional:configtree:/run/secrets/
+  DATABASE_URL: jdbc:postgresql://db.${SUPABASE_PROJECT_REF:?}.supabase.co:6543/postgres?sslmode=verify-full&sslrootcert=/etc/matcha/supabase-ca.crt
+  DATABASE_USER: ${DATABASE_USER:-postgres}
+  SUPABASE_URL: https://${SUPABASE_PROJECT_REF}.supabase.co
+  KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:?}
+  MANAGEMENT_ADDRESS: 0.0.0.0
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    logging: *logging
+    networks: [matcha]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      JAVA_TOOL_OPTIONS: -Xms1280m -Xmx1280m -XX:+ExitOnOutOfMemoryError
+      DATABASE_POOL_SIZE: "10"
+      SPRING_FLYWAY_URL: jdbc:postgresql://db.${SUPABASE_PROJECT_REF}.supabase.co:5432/postgres?sslmode=verify-full&sslrootcert=/etc/matcha/supabase-ca.crt
+      SPRING_FLYWAY_USER: $${DATABASE_USER}
+      SPRING_FLYWAY_PASSWORD: $${DATABASE_PASSWORD}
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  consumers:
+    <<: *backend
+    profiles: [consumers]
+    environment:
+      <<: *backend-env
+      JAVA_TOOL_OPTIONS: -Xms1g -Xmx1g -XX:+ExitOnOutOfMemoryError
+      DATABASE_POOL_SIZE: "5"
+      SPRING_FLYWAY_ENABLED: "false"
+    deploy:
+      resources:
+        limits:
+          memory: 1536m
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    logging: *logging
+    networks: [matcha]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    restart: unless-stopped
+    logging: *logging
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=10.0.0.2:9100
+    volumes:
+      - /:/host:ro,rslave
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+
+networks:
+  matcha:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd4d:6174:6368::/64
+
+secrets:
+  DATABASE_PASSWORD:
+    file: ./secrets/DATABASE_PASSWORD
+  SUPABASE_SERVICE_ROLE_KEY:
+    file: ./secrets/SUPABASE_SERVICE_ROLE_KEY
+
+volumes:
+  caddy-data:
+  caddy-config:
+  prometheus-data:

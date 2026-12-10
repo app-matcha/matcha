@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+root=/opt/matcha
+files=(compose.yaml Caddyfile prometheus.yml)
+
+read -r action tag extra <<<"${SSH_ORIGINAL_COMMAND:-}" || true
+if [[ ${action:-} != deploy || ! ${tag:-} =~ ^sha-[0-9a-f]{40}$ || -n ${extra:-} ]]; then
+  echo "usage: deploy sha-<40 hex chars>" >&2
+  exit 2
+fi
+
+exec 9>"$root/.deploy.lock"
+flock -n 9 || { echo "another deploy is running" >&2; exit 1; }
+
+IFS= read -r token
+work=$(mktemp -d)
+export DOCKER_CONFIG="$work/docker"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/release" "$DOCKER_CONFIG"
+tar -xzf - -C "$work/release" --no-same-owner --no-same-permissions "${files[@]}"
+
+cd "$root"
+compose() { docker compose --project-directory "$root" "$@"; }
+
+previous_tag=$(sed -n 's/^IMAGE_TAG=//p' .env)
+rm -rf .previous
+mkdir .previous
+for f in "${files[@]}"; do
+  [[ -f $f ]] && cp -p "$f" .previous/
+done
+
+set_tag() {
+  if grep -q '^IMAGE_TAG=' .env; then
+    sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$1/" .env
+  else
+    printf 'IMAGE_TAG=%s\n' "$1" >>.env
+  fi
+}
+
+rollback() {
+  echo "deploy of $tag failed, rolling back to ${previous_tag:-nothing}" >&2
+  [[ -n $previous_tag ]] || exit 1
+  for f in "${files[@]}"; do
+    [[ -f .previous/$f ]] && cp -p ".previous/$f" "$f"
+  done
+  set_tag "$previous_tag"
+  compose up -d --remove-orphans --wait --wait-timeout 300 || true
+  exit 1
+}
+
+printf '%s' "$token" | docker login ghcr.io -u deploy --password-stdin >/dev/null
+for f in "${files[@]}"; do
+  install -m 0644 "$work/release/$f" "$f"
+done
+set_tag "$tag"
+
+compose pull --quiet || rollback
+compose up -d --remove-orphans --wait --wait-timeout 300 || rollback
+docker logout ghcr.io >/dev/null || true
+docker image prune -af --filter "until=168h" >/dev/null || true
+echo "deployed $tag"
