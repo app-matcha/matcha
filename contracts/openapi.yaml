@@ -931,19 +931,19 @@ components:
     Unauthorized:
       description: Missing or invalid token
       content:
-        application/json:
+        application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
     AccountRequired:
       description: The action needs an account; code is account_required
       content:
-        application/json:
+        application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
     NotFound:
       description: Not found
       content:
-        application/json:
+        application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:

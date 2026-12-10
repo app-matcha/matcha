@@ -11,4 +11,5 @@ System Architecture page in Notion).
 Both are version 0.1.0 drafts derived from the feature specs in the Specs
 database in Notion (MatchaOS). A feature's Plan stage refines the parts it
 touches. A contract change is made in these files first, in the same pull
-request as the code. CI checks against these files are not set up yet.
+request as the code. The backend's contract tests (`backend/src/test/kotlin/app/matcha/contracts/`)
+check the code against these files on every pull request.
