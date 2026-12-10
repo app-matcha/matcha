@@ -711,6 +711,9 @@
     "That code doesn’t match. Check it or get a new one." : {
       "comment" : "Enter code: error under the code boxes when the code is wrong or expired"
     },
+    "That username is taken." : {
+      "comment" : "Edit profile: error under the username field when someone else has it"
+    },
     "That’s all of %@ for now. Widen your range or try another area." : {
       "comment" : "Home empty state: message; the value is the area name"
     },

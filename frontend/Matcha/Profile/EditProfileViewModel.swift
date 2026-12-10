@@ -15,6 +15,7 @@ final class EditProfileViewModel {
     /// Previewed locally only; there is no photo upload yet.
     var photoItem: PhotosPickerItem?
     let areas: [Area]
+    private(set) var usernameError: LocalizedStringResource?
 
     private let service: ProfileService
     private let defaults: UserDefaults
@@ -32,7 +33,7 @@ final class EditProfileViewModel {
         let firstName = defaults.string(forKey: Constants.firstNameKey) ?? ""
         name = firstName.isEmpty ? profile.name : firstName
         username = profile.username
-        homeAreaID = profile.homeAreaID
+        homeAreaID = profile.homeAreaID.isEmpty ? areas.first?.id ?? "" : profile.homeAreaID
     }
 
     var canSave: Bool {
@@ -41,10 +42,17 @@ final class EditProfileViewModel {
 
     func save() async -> Bool {
         guard canSave else { return false }
+        usernameError = nil
         do {
             _ = try await service.update(name: trimmedName, username: trimmedUsername, homeAreaID: homeAreaID)
             defaults.set(trimmedName, forKey: Constants.firstNameKey)
             return true
+        } catch let problem as APIProblem where problem.code == "username_taken" {
+            usernameError = LocalizedStringResource(
+                "That username is taken.",
+                comment: "Edit profile: error under the username field when someone else has it"
+            )
+            return false
         } catch {
             return false
         }

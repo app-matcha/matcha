@@ -44,7 +44,7 @@ struct EditProfileView: View {
                 LabeledTextField(title: LocalizedStringResource(
                     "Username",
                     comment: "Edit profile: username field label"
-                )) {
+                ), error: viewModel.usernameError) {
                     TextField(text: $viewModel.username) {
                         Text("Username", comment: "Edit profile: username field label")
                     }
