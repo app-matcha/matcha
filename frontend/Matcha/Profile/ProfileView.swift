@@ -107,7 +107,7 @@ struct ProfileView: View {
             }
             .background(.v2Bg)
             .toolbarVisibility(.hidden, for: .navigationBar)
-            .onAppear { profile = ProfileService().profile() }
+            .task { profile = (try? await ProfileService().refresh()) ?? ProfileService().profile() }
             .navigationDestination(for: ProfileRoute.self) { route in
                 switch route {
                 case .settings:
