@@ -9,7 +9,7 @@ import Testing
 
 @MainActor @Suite(.serialized)
 struct EditProfileViewModelTests {
-    private let service = ProfileService(delay: .zero)
+    private let service = ProfileService(delay: .zero, usesBackend: false)
     private let defaults: UserDefaults
 
     init() throws {

@@ -8,7 +8,7 @@ import Testing
 
 @MainActor
 struct ProfileServiceTests {
-    private let service = ProfileService(delay: .zero)
+    private let service = ProfileService(delay: .zero, usesBackend: false)
 
     // NOTE: the profile is shared session state, so tests that edit it keep the name and restore the rest.
     @Test func sampleProfileIsJoana() {
