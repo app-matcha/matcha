@@ -9,11 +9,15 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.modulith.events.IncompleteEventPublications
+import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.kafka.KafkaContainer
+import java.lang.reflect.Proxy
 import java.time.Duration
 import java.util.UUID
+import javax.sql.DataSource
 
 @EventType(name = "user.onboarded", topic = Topic.IDENTITY)
 data class TestUserOnboarded(
@@ -35,6 +39,8 @@ class OutboxIT(
     @Autowired val records: KafkaRecords,
     @Autowired val broker: KafkaContainer,
     @Autowired val outbox: Outbox,
+    @Autowired val dataSource: DataSource,
+    @Autowired val transactionManager: PlatformTransactionManager,
 ) {
     @Test
     fun `an event committed with its state change reaches Kafka in the shared envelope`() {
@@ -95,6 +101,32 @@ class OutboxIT(
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             assertThat(countWhere("event_publication_archive", event.meta.id)).isOne()
         }
+    }
+
+    @Test
+    fun `retry runs on one instance at a time and holds its lock only for one transaction`() {
+        var retries = 0
+        val incomplete =
+            Proxy.newProxyInstance(javaClass.classLoader, arrayOf(IncompleteEventPublications::class.java)) { _, _, _ ->
+                retries++
+                null
+            } as IncompleteEventPublications
+        val instance = Outbox(incomplete, jdbc, OutboxProperties(), transactionManager)
+
+        instance.retryUnpublished()
+        assertThat(retries).isOne()
+        assertThat(jdbc.queryForObject("select count(*) from pg_locks where locktype = 'advisory'", Int::class.java)).isZero()
+
+        dataSource.connection.use { other ->
+            other.autoCommit = false
+            other.createStatement().use { it.execute("select pg_advisory_xact_lock(7310001)") }
+            instance.retryUnpublished()
+            assertThat(retries).isOne()
+            other.commit()
+        }
+
+        instance.retryUnpublished()
+        assertThat(retries).isEqualTo(2)
     }
 
     @Test

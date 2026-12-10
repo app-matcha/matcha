@@ -42,12 +42,14 @@ other environment, set:
 
 | Variable | Example |
 | --- | --- |
-| `DATABASE_URL` | `jdbc:postgresql://db.<ref>.supabase.co:5432/postgres` (dedicated pooler or direct, not the shared pooler) |
+| `DATABASE_URL` | `jdbc:postgresql://db.<ref>.supabase.co:5432/postgres` (direct; the dedicated pooler on `:6543` also works, not the shared pooler) |
 | `DATABASE_USER`, `DATABASE_PASSWORD` | |
 | `DATABASE_POOL_SIZE` | `10` for the API, `5` for a consumer process |
 | `SUPABASE_URL` | `https://<ref>.supabase.co` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` |
 | `MANAGEMENT_ADDRESS` | `0.0.0.0` inside the internal Docker network; defaults to `127.0.0.1` |
+
+Production runs on Hetzner with Docker Compose; see [`deploy/README.md`](../deploy/README.md).
 
 Run Flyway over the direct connection (`db.<ref>.supabase.co:5432`). The
 dedicated pooler (`:6543`) is transaction mode only. Both need IPv6 unless the
