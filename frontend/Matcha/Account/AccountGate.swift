@@ -8,7 +8,6 @@ import Foundation
 /// Why the app is asking for an account. Keeping saves can be skipped; the rest block the action.
 enum AccountGate: Identifiable, Hashable {
     case keepSaves(restaurantName: String)
-    case book(restaurantName: String, time: Date?)
     case checkIn
     case review
 
@@ -18,8 +17,6 @@ enum AccountGate: Identifiable, Hashable {
         switch self {
         case .keepSaves:
             LocalizedStringResource("Keep your saves", comment: "Account prompt: title after a guest's first save")
-        case .book:
-            LocalizedStringResource("Add your email to book", comment: "Account prompt: title when a guest books")
         case .checkIn:
             LocalizedStringResource(
                 "Add your email to check in",
@@ -39,11 +36,6 @@ enum AccountGate: Identifiable, Hashable {
             LocalizedStringResource(
                 "\(name) is saved on this phone. Add your email so it’s not lost if you switch phones.",
                 comment: "Account prompt after the first save; the value is the restaurant name"
-            )
-        case .book(let name, _):
-            LocalizedStringResource(
-                "\(name) sends your confirmation and any changes by email. Your swipes and saves come with you.",
-                comment: "Account prompt before booking; the value is the restaurant name"
             )
         case .checkIn:
             LocalizedStringResource(

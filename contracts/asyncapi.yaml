@@ -679,8 +679,6 @@ components:
       properties:
         is_guest:
           type: boolean
-        home_area_id:
-          type: string
     UserUpgradedPayload:
       type: object
       properties:

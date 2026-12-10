@@ -150,7 +150,8 @@ extension SampleData {
         ],
         photos: [.photoPizza, .photoSardines, .photoRamen, .photoPizza, .photoSardines],
         address: "Largo da Graça 12, Lisboa",
-        phone: "+351 21 000 0000"
+        phone: "+351 21 000 0000",
+        bookingURL: URL(string: "https://www.thefork.pt")
     )
 
     private static let ramenAlfama = Restaurant(

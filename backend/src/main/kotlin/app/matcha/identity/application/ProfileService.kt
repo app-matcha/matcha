@@ -196,7 +196,7 @@ class ProfileService(
 
     private fun completeOnboarding(profile: Profile): Profile {
         if (!profile.canCompleteOnboarding) return profile
-        events.publishEvent(UserOnboarded(profile.userId, profile.isGuest, requireNotNull(profile.homeAreaId)))
+        events.publishEvent(UserOnboarded(profile.userId, profile.isGuest))
         return profile.copy(onboardedAt = Instant.now())
     }
 

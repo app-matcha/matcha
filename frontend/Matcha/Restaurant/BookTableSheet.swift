@@ -6,133 +6,93 @@
 import SwiftUI
 
 struct BookTableSheet: View {
-    let onBooked: (Booking) -> Void
+    let restaurant: Restaurant
 
-    @State private var viewModel: BookTableViewModel
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    init(restaurant: Restaurant, rescheduling: Booking? = nil, onBooked: @escaping (Booking) -> Void) {
-        self.onBooked = onBooked
-        _viewModel = State(initialValue: BookTableViewModel(restaurant: restaurant, rescheduling: rescheduling))
-    }
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        let reserveButton = Button(action: reserve) {
-            Text(viewModel.primaryTitle)
-        }
-        .buttonStyle(.matchaPrimary)
-        .disabled(!viewModel.canReserve)
-
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                SheetHeader(title: "Book a table", actionTitle: "Close") { dismiss() }
-                    .disabled(viewModel.isReserving)
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("People", comment: "Book a table: section label above the party size stepper")
-                        .font(.matchaTitleSmall)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 8) {
+                    if restaurant.bookingURL != nil {
+                        Text(
+                            "\(restaurant.name) takes bookings on TheFork.",
+                            comment: "Book a table: lede; the value is the restaurant name"
+                        )
+                        .font(.matchaBodyStrong)
                         .foregroundStyle(.v2Text)
-                    Stepper(value: $viewModel.people, in: 1...20) {
-                        Text(viewModel.people, format: .number)
-                            .font(.matchaHeadline)
-                            .foregroundStyle(.v2Text)
-                    }
-                    .accessibilityLabel(Text("People", comment: "Book a table: party size stepper"))
-                    .accessibilityValue(Text("\(viewModel.people) people", comment: "Book a table: party size"))
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Day", comment: "Book a table: section label above the day chips")
-                        .font(.matchaTitleSmall)
-                        .foregroundStyle(.v2Text)
-                    FlowLayout {
-                        ForEach(viewModel.days) { day in
-                            ChipButton(title: day.title, isSelected: day == viewModel.selectedDay) {
-                                viewModel.selectedDay = day
-                            }
-                        }
+                        Text(
+                            "We’ll open it so you can pick a time. Check in here after your meal for +30 leaves.",
+                            comment: "Book a table: explains the link out to TheFork"
+                        )
+                        .font(.matchaBody)
+                        .foregroundStyle(.v2Text2)
+                    } else {
+                        Text(
+                            """
+                            \(restaurant.name) doesn’t take online bookings. \
+                            Open it in Google Maps to call or get there.
+                            """,
+                            comment: "Book a table: lede when the place has no booking site; the value is its name"
+                        )
+                        .font(.matchaBody)
+                        .foregroundStyle(.v2Text2)
                     }
                 }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Time", comment: "Book a table: section label above the time chips")
-                        .font(.matchaTitleSmall)
-                        .foregroundStyle(.v2Text)
-                    FlowLayout {
-                        ForEach(viewModel.slots) { slot in
-                            ChipButton(title: slot.title, isSelected: slot == viewModel.selectedSlot) {
-                                viewModel.selectedSlot = slot
-                            }
-                            .disabled(!slot.isAvailable)
-                            .opacity(slot.isAvailable ? 1 : 0.5)
-                        }
-                    }
-                }
-
-                if viewModel.isFullyBooked {
-                    FullyBookedNotice()
-                }
-
-                // NOTE: At accessibility sizes a pinned button would cover most of the sheet, so it scrolls.
-                if dynamicTypeSize.isAccessibilitySize {
-                    reserveButton
-                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24)
             }
-            .padding(24)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) {
-            if !dynamicTypeSize.isAccessibilitySize {
-                reserveButton
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 12)
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 12) {
+                    if let bookingURL = restaurant.bookingURL {
+                        Button {
+                            open(bookingURL)
+                        } label: {
+                            Text("Book on TheFork", comment: "Book a table: opens the restaurant on TheFork")
+                        }
+                        .buttonStyle(.matchaPrimary)
+                    }
+                    if let mapsURL = restaurant.mapsURL {
+                        Button {
+                            open(mapsURL)
+                        } label: {
+                            Text("Open in Google Maps", comment: "Book a table: opens the restaurant in Google Maps")
+                        }
+                        .buttonStyle(.matchaSecondary)
+                    }
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 12)
+            }
+            .navigationTitle(Text("Book a table", comment: "Book a table: sheet title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                Button(role: .close) { dismiss() }
             }
         }
-        .task(id: viewModel.selectedDay) {
-            await viewModel.loadSlots()
-        }
-        .tint(.v2SkyText)
-        // NOTE: the fully booked notice doesn't fit at the medium height.
-        .presentationDetents(
-            dynamicTypeSize.isAccessibilitySize || viewModel.isFullyBooked ? [.large] : [.medium, .large]
-        )
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .interactiveDismissDisabled(viewModel.isReserving)
     }
 
-    private func reserve() {
-        Task {
-            // NOTE: the sample service fails only on cancellation; no booking error state is designed.
-            guard let booking = try? await viewModel.reserve() else { return }
-            onBooked(booking)
-        }
-    }
-
-    private struct FullyBookedNotice: View {
-        var body: some View {
-            InlineNotice(
-                systemImage: "calendar.badge.exclamationmark",
-                message: LocalizedStringResource(
-                    "Fully booked tonight. Try tomorrow or join the waitlist.",
-                    comment: "Book a table: notice when no time is free on the chosen day"
-                )
-            )
-        }
+    private func open(_ url: URL) {
+        openURL(url)
+        dismiss()
     }
 }
 
 #Preview {
     Text(verbatim: "Detail")
         .sheet(isPresented: .constant(true)) {
-            BookTableSheet(restaurant: SampleData.restaurants[0]) { _ in }
+            BookTableSheet(restaurant: SampleData.restaurants[0])
         }
 }
 
-#Preview("Dark") {
+#Preview("No booking site") {
     Text(verbatim: "Detail")
         .sheet(isPresented: .constant(true)) {
-            BookTableSheet(restaurant: SampleData.restaurants[0]) { _ in }
+            BookTableSheet(restaurant: SampleData.restaurants[1])
         }
         .preferredColorScheme(.dark)
 }

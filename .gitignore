@@ -92,3 +92,7 @@ supabase/signing_keys.json
 # Server secrets for deploy/
 deploy/**/secrets/
 deploy/**/*.crt
+
+__pycache__/
+*.pyc
+.coverage

@@ -15,7 +15,7 @@ data class Profile(
 ) {
     val isOnboarded get() = onboardedAt != null
 
-    val canCompleteOnboarding get() = onboardedAt == null && name != null && homeAreaId != null
+    val canCompleteOnboarding get() = onboardedAt == null && name != null
 }
 
 data class Preferences(

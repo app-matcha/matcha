@@ -21,7 +21,6 @@ sealed interface UserEvent : DomainEvent {
 data class UserOnboarded(
     override val userId: UUID,
     val isGuest: Boolean,
-    val homeAreaId: String,
     override val meta: EventMeta = EventMeta(actorId = userId),
 ) : UserEvent
 

@@ -7,9 +7,7 @@ import SwiftUI
 
 struct RestaurantDetailView: View {
     @State private var viewModel: RestaurantDetailViewModel
-    @State private var pendingBooking: Booking?
     @Environment(SavedStore.self) private var savedStore
-    @Environment(AccountStore.self) private var account
 
     init(route: RestaurantRoute) {
         _viewModel = State(initialValue: RestaurantDetailViewModel(route: route))
@@ -88,28 +86,12 @@ struct RestaurantDetailView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                ReserveBar(slot: viewModel.nextSlot) { viewModel.isBookingPresented = true }
-            }
-            // NOTE: Booked presents from onDismiss; presenting while the sheet is still dismissing is dropped.
-            .sheet(isPresented: $viewModel.isBookingPresented) {
-                viewModel.confirmedBooking = pendingBooking
-                pendingBooking = nil
-            } content: {
-                // NOTE: a guest sees the account prompt first; once they have an account it becomes the booking.
-                if account.isGuest {
-                    AccountPromptSheet(gate: .book(
-                        restaurantName: restaurant.name,
-                        time: viewModel.nextSlot?.date(on: .now)
-                    )) {}
-                } else {
-                    BookTableSheet(restaurant: restaurant) { booking in
-                        pendingBooking = booking
-                        viewModel.isBookingPresented = false
-                    }
+                ReserveBar(takesBookingsOnTheFork: restaurant.bookingURL != nil) {
+                    viewModel.isBookingPresented = true
                 }
             }
-            .fullScreenCover(item: $viewModel.confirmedBooking) { booking in
-                BookedView(booking: booking, restaurant: restaurant) { viewModel.confirmedBooking = nil }
+            .sheet(isPresented: $viewModel.isBookingPresented) {
+                BookTableSheet(restaurant: restaurant)
             }
         } else {
             ContentUnavailableView {
@@ -132,7 +114,6 @@ struct RestaurantDetailView: View {
         RestaurantDetailView(route: RestaurantRoute(restaurantID: "forno-da-graca"))
     }
     .environment(SavedStore())
-    .environment(AccountStore())
 }
 
 #Preview("Dark") {
@@ -140,6 +121,5 @@ struct RestaurantDetailView: View {
         RestaurantDetailView(route: RestaurantRoute(restaurantID: "forno-da-graca"))
     }
     .environment(SavedStore())
-    .environment(AccountStore())
     .preferredColorScheme(.dark)
 }

@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct ReserveBar: View {
-    let slot: TimeSlot?
+    let takesBookingsOnTheFork: Bool
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -16,17 +16,14 @@ struct ReserveBar: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(spacing: 16))
         layout {
-            if let slot {
+            if takesBookingsOnTheFork {
                 VStack(alignment: .leading) {
-                    Text("Tonight", comment: "Restaurant detail: reserve bar kicker above the next free time")
+                    Text("Bookings on", comment: "Restaurant detail: reserve bar kicker above the booking site name")
                         .font(.matchaCaption)
                         .foregroundStyle(.v2Text2)
-                    Text(
-                        "\(slot.date(on: .now), format: .dateTime.hour().minute()) available",
-                        comment: "Restaurant detail: reserve bar; the value is the next free time tonight"
-                    )
-                    .font(.matchaBodyStrong)
-                    .foregroundStyle(.v2Text)
+                    Text(verbatim: "TheFork")
+                        .font(.matchaBodyStrong)
+                        .foregroundStyle(.v2MatchaText)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -47,10 +44,10 @@ struct ReserveBar: View {
 }
 
 #Preview {
-    ReserveBar(slot: TimeSlot(id: DateComponents(hour: 20, minute: 30), isAvailable: true)) {}
+    ReserveBar(takesBookingsOnTheFork: true) {}
 }
 
 #Preview("Dark") {
-    ReserveBar(slot: TimeSlot(id: DateComponents(hour: 20, minute: 30), isAvailable: true)) {}
+    ReserveBar(takesBookingsOnTheFork: true) {}
         .preferredColorScheme(.dark)
 }

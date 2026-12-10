@@ -12,7 +12,7 @@ class ContractsTest {
         id: String = UUID.randomUUID().toString(),
         type: String = "user.onboarded",
         occurredAt: String = "2026-12-10T18:00:00Z",
-        payload: String = """{"is_guest":true,"home_area_id":"baixa"}""",
+        payload: String = """{"is_guest":true}""",
     ) = """{"id":"$id","type":"$type","version":1,"occurred_at":"$occurredAt","actor_id":"$userId",""" +
         """"aggregate":{"type":"user","id":"$userId"},"payload":$payload}"""
 
