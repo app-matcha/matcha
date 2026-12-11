@@ -24,10 +24,8 @@ class OpenApiContractIT(
                 .properties()
                 .flatMap { (path, item) ->
                     item
-                        .fieldNames()
-                        .asSequence()
+                        .propertyNames()
                         .map { "${it.uppercase()} ${normalise(path)}" }
-                        .toList()
                 }.toSet()
         val served =
             mappings.handlerMethods.keys
