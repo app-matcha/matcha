@@ -17,7 +17,11 @@ struct OnboardingView: View {
                     case .name:
                         NameStepView(onClose: viewModel.close, onContinue: viewModel.continueFromName)
                     case .location:
-                        LocationStepView(onClose: viewModel.close, onContinue: viewModel.continueFromLocation)
+                        LocationStepView(
+                            onClose: viewModel.close,
+                            onContinue: viewModel.continueFromLocation,
+                            onSkip: viewModel.skipLocation
+                        )
                     case .craving:
                         CravingStepView(viewModel: viewModel)
                     case .notifications:

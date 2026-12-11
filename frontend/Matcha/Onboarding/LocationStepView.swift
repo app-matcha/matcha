@@ -8,6 +8,7 @@ import SwiftUI
 struct LocationStepView: View {
     let onClose: () -> Void
     let onContinue: () -> Void
+    let onSkip: () -> Void
 
     var body: some View {
         OnboardingStepLayout(step: 2, contentAlignment: .center, onClose: onClose) {
@@ -34,7 +35,7 @@ struct LocationStepView: View {
                 .foregroundStyle(.v2Text3)
                 .multilineTextAlignment(.center)
                 .environment(\.openURL, OpenURLAction { _ in
-                    onContinue()
+                    onSkip()
                     return .handled
                 })
         }
@@ -43,6 +44,6 @@ struct LocationStepView: View {
 
 #Preview {
     NavigationStack {
-        LocationStepView(onClose: {}, onContinue: {})
+        LocationStepView(onClose: {}, onContinue: {}, onSkip: {})
     }
 }
