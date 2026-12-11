@@ -100,9 +100,15 @@ final class RestaurantService {
         return response.map { remember($0.restaurant).id }
     }
 
-    func areas() async throws -> [Area] {
+    func areas(near: CLLocationCoordinate2D? = nil) async throws -> [Area] {
         guard usesBackend else { return SampleData.areas }
-        let response: [AreaResponse] = try await api.request("GET", "v1/areas")
+        let query = near.map {
+            [
+                URLQueryItem(name: "lat", value: String($0.latitude)),
+                URLQueryItem(name: "lng", value: String($0.longitude))
+            ]
+        } ?? []
+        let response: [AreaResponse] = try await api.request("GET", "v1/areas", query: query)
         return response.map(\.area)
     }
 

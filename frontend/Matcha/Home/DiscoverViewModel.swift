@@ -18,6 +18,7 @@ final class DiscoverViewModel {
     private let interactions: InteractionsService
     private let location: LocationService
     private var isNearby = true
+    var isLocationDenied = false
     private var deckID: UUID?
     private var positions: [Restaurant.ID: Int] = [:]
     private var lastSwipe: (restaurant: Restaurant, action: SwipeAction)?
@@ -165,6 +166,21 @@ final class DiscoverViewModel {
 
     func applyFilters() async {
         isFiltersPresented = false
+        await load()
+    }
+
+    func useMyLocation() async {
+        isAreaPickerPresented = false
+        guard let near = await location.current(asking: true) else {
+            isLocationDenied = true
+            return
+        }
+        if let nearby = try? await service.areas(near: near) {
+            areas = nearby
+            let measured = nearby.compactMap { area in area.distance.map { (area, $0) } }
+            selectedArea = measured.min { $0.1 < $1.1 }?.0 ?? selectedArea
+        }
+        isNearby = true
         await load()
     }
 

@@ -24,6 +24,7 @@ object ScrapeRows {
             "reviewsCount",
             "openingHours",
             "imageUrl",
+            "imageUrls",
             "businessHours",
             "categoryName",
             "categories",

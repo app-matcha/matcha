@@ -160,6 +160,24 @@ struct HomeView: View {
             .sheet(isPresented: $viewModel.isAreaPickerPresented) {
                 AreaPickerSheet(viewModel: viewModel)
             }
+            .alert(
+                Text("Location is off", comment: "Home: alert title when location access is denied"),
+                isPresented: $viewModel.isLocationDenied
+            ) {
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                } label: {
+                    Text("Open Settings", comment: "Home: location alert button that opens the app's settings")
+                }
+                Button(role: .cancel) {} label: {
+                    Text("Not now", comment: "Home: location alert button that closes it")
+                }
+            } message: {
+                Text(
+                    "Allow location in Settings to see places near you.",
+                    comment: "Home: location alert message"
+                )
+            }
             .sheet(item: $accountGate) { gate in
                 AccountPromptSheet(gate: gate) { accountGate = nil }
             }
