@@ -1,5 +1,6 @@
 package app.matcha.catalog.infrastructure
 
+import app.matcha.catalog.RestaurantTraits
 import app.matcha.catalog.domain.AreaBoundary
 import app.matcha.catalog.domain.AreaSummary
 import app.matcha.catalog.domain.CatalogRepository
@@ -160,6 +161,44 @@ class JdbcCatalogRepository(
             .query(UUID::class.java)
             .optional()
             .orElse(null)
+
+    override fun traits(ids: Collection<UUID>): Map<UUID, RestaurantTraits> {
+        if (ids.isEmpty()) return emptyMap()
+        val rows =
+            jdbc
+                .sql(
+                    """
+                    select r.id, r.price_level, t.kind, t.slug
+                    from catalog_restaurant r
+                    left join catalog_restaurant_tag rt on rt.restaurant_id = r.id
+                    left join catalog_tag t on t.id = rt.tag_id and t.kind in ('cuisine', 'category')
+                    where r.id = any(cast(:ids as uuid[]))
+                    order by r.id, t.label
+                    """.trimIndent(),
+                ).param("ids", ids.joinToString(",", "{", "}"))
+                .query { rs, _ ->
+                    TraitRow(
+                        rs.getObject("id", UUID::class.java),
+                        rs.getObject("price_level") as Int?,
+                        rs.getString("kind"),
+                        rs.getString("slug"),
+                    )
+                }.list()
+        return rows.groupBy { it.id }.mapValues { (_, group) ->
+            RestaurantTraits(
+                cuisines = group.filter { it.kind == "cuisine" }.mapNotNull { it.slug },
+                categories = group.filter { it.kind == "category" }.mapNotNull { it.slug },
+                priceLevel = group.first().priceLevel,
+            )
+        }
+    }
+
+    private data class TraitRow(
+        val id: UUID,
+        val priceLevel: Int?,
+        val kind: String?,
+        val slug: String?,
+    )
 
     override fun exists(id: UUID): Boolean =
         jdbc

@@ -4,6 +4,7 @@ import app.matcha.catalog.application.AreaView
 import app.matcha.catalog.application.CatalogQueries
 import app.matcha.catalog.application.RestaurantDetailView
 import app.matcha.catalog.application.TagView
+import app.matcha.platform.security.CurrentUser
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestParam
@@ -25,6 +26,7 @@ class CatalogController(
 
     @GetMapping("/v1/restaurants/{id}")
     fun restaurant(
+        user: CurrentUser,
         @PathVariable id: UUID,
-    ): RestaurantDetailView = queries.restaurant(id)
+    ): RestaurantDetailView = queries.restaurant(user.id, id)
 }

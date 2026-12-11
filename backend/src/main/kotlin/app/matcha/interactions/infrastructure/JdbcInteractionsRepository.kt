@@ -1,5 +1,7 @@
 package app.matcha.interactions.infrastructure
 
+import app.matcha.interactions.Signal
+import app.matcha.interactions.TasteSignal
 import app.matcha.interactions.domain.InteractionsRepository
 import app.matcha.interactions.domain.Swipe
 import app.matcha.interactions.domain.SwipeAction
@@ -88,6 +90,34 @@ class JdbcInteractionsRepository(
             .list()
             .filterNotNull()
 
+    override fun reject(
+        userId: UUID,
+        restaurantId: UUID,
+    ): Boolean =
+        jdbc
+            .sql("insert into interactions_rejection (user_id, restaurant_id) values (?, ?) on conflict do nothing")
+            .params(userId, restaurantId)
+            .update() > 0
+
+    override fun signals(userId: UUID): List<TasteSignal> =
+        jdbc
+            .sql(
+                """
+                select restaurant_id, action from interactions_swipe
+                where user_id = ? and undone_at is null and action in ('like', 'skip')
+                union all
+                select restaurant_id, 'save' from interactions_saved where user_id = ?
+                union all
+                select restaurant_id, 'reject' from interactions_rejection where user_id = ?
+                """.trimIndent(),
+            ).params(userId, userId, userId)
+            .query {
+                rs,
+                _,
+                ->
+                TasteSignal(rs.getObject("restaurant_id", UUID::class.java), Signal.valueOf(rs.getString("action").uppercase()))
+            }.list()
+
     override fun hiddenFromDeck(
         userId: UUID,
         swipedSince: Instant,
@@ -99,8 +129,10 @@ class JdbcInteractionsRepository(
                 where user_id = ? and undone_at is null and action <> 'save' and created_at >= ?
                 union
                 select restaurant_id from interactions_saved where user_id = ?
+                union
+                select restaurant_id from interactions_rejection where user_id = ?
                 """.trimIndent(),
-            ).params(userId, Timestamp.from(swipedSince), userId)
+            ).params(userId, Timestamp.from(swipedSince), userId, userId)
             .query(UUID::class.java)
             .set()
             .filterNotNull()
@@ -109,6 +141,7 @@ class JdbcInteractionsRepository(
     override fun deleteUser(userId: UUID) {
         jdbc.sql("delete from interactions_swipe where user_id = ?").param(userId).update()
         jdbc.sql("delete from interactions_saved where user_id = ?").param(userId).update()
+        jdbc.sql("delete from interactions_rejection where user_id = ?").param(userId).update()
     }
 
     override fun mergeUser(
@@ -123,5 +156,12 @@ class JdbcInteractionsRepository(
             ).params(into, from)
             .update()
         jdbc.sql("delete from interactions_saved where user_id = ?").param(from).update()
+        jdbc
+            .sql(
+                "insert into interactions_rejection (user_id, restaurant_id, rejected_at) " +
+                    "select ?, restaurant_id, rejected_at from interactions_rejection where user_id = ? on conflict do nothing",
+            ).params(into, from)
+            .update()
+        jdbc.sql("delete from interactions_rejection where user_id = ?").param(from).update()
     }
 }

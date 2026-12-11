@@ -1,5 +1,6 @@
 package app.matcha.catalog.domain
 
+import app.matcha.catalog.RestaurantTraits
 import java.time.Instant
 import java.util.UUID
 
@@ -49,6 +50,8 @@ interface CatalogRepository {
     fun idBySlug(slug: String): UUID?
 
     fun exists(id: UUID): Boolean
+
+    fun traits(ids: Collection<UUID>): Map<UUID, RestaurantTraits>
 
     fun details(id: UUID): RestaurantDetails?
 

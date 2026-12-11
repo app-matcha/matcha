@@ -37,6 +37,13 @@ class InteractionsController(
         @PathVariable id: UUID,
     ) = interactions.undo(user.id, id)
 
+    @PostMapping("/v1/recommendations/{restaurantId}/reject")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun reject(
+        user: CurrentUser,
+        @PathVariable restaurantId: UUID,
+    ) = interactions.reject(user.id, restaurantId)
+
     @GetMapping("/v1/me/saved")
     fun saved(user: CurrentUser): List<RestaurantCard> = interactions.saved(user.id)
 

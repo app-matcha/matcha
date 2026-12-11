@@ -1,9 +1,11 @@
 package app.matcha.catalog.application
 
 import app.matcha.catalog.CardQuery
+import app.matcha.catalog.MatchReason
 import app.matcha.catalog.Point
 import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.RestaurantCards
+import app.matcha.catalog.RestaurantFits
 import app.matcha.catalog.domain.AreaSummary
 import app.matcha.catalog.domain.BookingLinks
 import app.matcha.catalog.domain.CatalogRepository
@@ -16,6 +18,7 @@ import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.TagKind
 import app.matcha.platform.web.BadRequestException
 import app.matcha.platform.web.NotFoundException
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -72,6 +75,9 @@ data class RestaurantDetailView(
     val dishes: List<DishView>,
     val hours: List<HoursView>,
     val booking: BookingView?,
+    val tasteFit: Int?,
+    val summaryReason: MatchReason?,
+    val matchReasons: List<MatchReason>?,
 )
 
 @Service
@@ -79,6 +85,7 @@ data class RestaurantDetailView(
 class CatalogQueries(
     private val catalog: CatalogRepository,
     private val clock: Clock,
+    private val fits: ObjectProvider<RestaurantFits>,
 ) : RestaurantCards {
     fun areas(
         lat: Double?,
@@ -106,12 +113,18 @@ class CatalogQueries(
 
     override fun exists(id: UUID) = catalog.exists(id)
 
+    override fun traits(ids: Collection<UUID>) = catalog.traits(ids)
+
     private fun liveDetails(id: UUID) = catalog.details(id)?.takeIf { it.restaurant.status == RestaurantStatus.LIVE }
 
-    fun restaurant(id: UUID): RestaurantDetailView {
+    fun restaurant(
+        userId: UUID,
+        id: UUID,
+    ): RestaurantDetailView {
         val details = liveDetails(id) ?: throw NotFoundException("No such restaurant")
         val restaurant = details.restaurant
         val card = details.card(null)
+        val fit = fits.ifAvailable?.fit(userId, card)
         return RestaurantDetailView(
             id = card.id,
             slug = card.slug,
@@ -133,6 +146,9 @@ class CatalogQueries(
                     HoursView(it.weekday, OpeningInterval.format(it.opensMinute), OpeningInterval.format(it.closesMinute))
                 },
             booking = restaurant.bookingUrl?.let { BookingView(BookingLinks.THE_FORK, it) },
+            tasteFit = fit?.tasteFit,
+            summaryReason = fit?.matchReasons?.firstOrNull(),
+            matchReasons = fit?.matchReasons,
         )
     }
 

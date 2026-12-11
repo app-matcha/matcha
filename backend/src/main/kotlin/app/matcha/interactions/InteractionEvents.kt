@@ -51,3 +51,10 @@ data class RestaurantUnsaved(
     val restaurantId: UUID,
     override val meta: EventMeta = EventMeta(actorId = userId),
 ) : InteractionEvent
+
+@EventType(name = "recommendation.rejected", topic = Topic.INTERACTIONS)
+data class RecommendationRejected(
+    override val userId: UUID,
+    val restaurantId: UUID,
+    override val meta: EventMeta = EventMeta(actorId = userId),
+) : InteractionEvent

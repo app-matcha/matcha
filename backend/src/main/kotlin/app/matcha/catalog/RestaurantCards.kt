@@ -31,10 +31,37 @@ data class CardQuery(
     val excluded: Set<UUID>,
 )
 
+data class RestaurantTraits(
+    val cuisines: List<String>,
+    val categories: List<String>,
+    val priceLevel: Int?,
+) {
+    val tags get() = cuisines + categories
+}
+
+data class MatchReason(
+    val kind: String,
+    val values: Map<String, Any>,
+)
+
+data class CardFit(
+    val tasteFit: Int,
+    val matchReasons: List<MatchReason>,
+)
+
+interface RestaurantFits {
+    fun fit(
+        userId: UUID,
+        card: RestaurantCard,
+    ): CardFit?
+}
+
 interface RestaurantCards {
     fun live(query: CardQuery): List<RestaurantCard>
 
     fun live(ids: List<UUID>): List<RestaurantCard>
 
     fun exists(id: UUID): Boolean
+
+    fun traits(ids: Collection<UUID>): Map<UUID, RestaurantTraits>
 }
