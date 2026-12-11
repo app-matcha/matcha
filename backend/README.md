@@ -101,6 +101,16 @@ published) when it reopens, unless a curator paused it. Drafts are hidden from t
 curator publishes them, which needs a hero photo, name, address, location,
 area, cuisine tag, price level and opening hours.
 
+The dataset CSV is curated, so its address, phone, price, photo and opening
+hours can fill those in. This publishes every draft that is then complete and
+logs what the rest are missing:
+
+```bash
+cd /opt/matcha && docker compose run --rm --no-deps \
+  -v /tmp/maps.csv:/data/maps.csv:ro -e JAVA_TOOL_OPTIONS=-Xmx768m api \
+  --matcha.catalog.place-details-file=/data/maps.csv --matcha.outbox.retry-every=PT24H
+```
+
 ## Booking links
 
 Restaurants can carry a link to their public page on TheFork, which the app
