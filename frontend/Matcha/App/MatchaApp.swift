@@ -34,6 +34,7 @@ struct MatchaApp: App {
             .environment(savedStore)
             .environment(account)
             .task { await account.observe(savedStore: savedStore) }
+            .task { await savedStore.refresh() }
         }
     }
 }

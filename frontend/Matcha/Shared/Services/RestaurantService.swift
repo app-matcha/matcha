@@ -33,7 +33,8 @@ final class RestaurantService {
                 "v1/deck",
                 query: [URLQueryItem(name: "area_id", value: areaID)]
             )
-            return Deck(restaurants: response.cards.map { remember($0.restaurant) }, isOffline: false)
+            let restaurants = response.cards.map { remember($0.restaurant) }
+            return Deck(id: response.deckId, restaurants: restaurants, isOffline: false)
         }
         try await Task.sleep(for: delay)
         switch scenario {
@@ -66,7 +67,11 @@ final class RestaurantService {
         if usesBackend {
             var restaurants: [Restaurant] = []
             for id in ids {
-                if let restaurant = try? await detail(id: id) { restaurants.append(restaurant) }
+                if let cached = restaurant(id: id) {
+                    restaurants.append(cached)
+                } else if let loaded = try? await detail(id: id) {
+                    restaurants.append(loaded)
+                }
             }
             return restaurants
         }
@@ -75,6 +80,13 @@ final class RestaurantService {
             try await suspendUntilCancelled()
         }
         return ids.compactMap(restaurant(id:))
+    }
+
+    /// The saved places, newest first, or nil without the backend.
+    func savedIDs() async throws -> [Restaurant.ID]? {
+        guard usesBackend else { return nil }
+        let response: [RestaurantResponse] = try await api.request("GET", "v1/me/saved")
+        return response.map { remember($0.restaurant).id }
     }
 
     func areas() async throws -> [Area] {

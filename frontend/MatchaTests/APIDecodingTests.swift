@@ -76,4 +76,20 @@ struct APIDecodingTests {
         #expect(restaurant.address.isEmpty)
         #expect(restaurant.bookingURL == nil)
     }
+
+    @Test func swipeIsSentInSnakeCaseWithAnISODate() throws {
+        let swipe = SwipeRecord(
+            id: UUID(),
+            restaurantId: "0b9f6a7e-3c1d-4e2f-8a5b-6c7d8e9f0a1b",
+            deckId: nil,
+            position: 3,
+            action: SwipeAction.save.rawValue,
+            clientTs: Date(timeIntervalSince1970: 1_797_000_000)
+        )
+        let json = try #require(String(data: APIClient.encoder.encode(swipe), encoding: .utf8))
+        #expect(json.contains("\"restaurant_id\":\"0b9f6a7e-3c1d-4e2f-8a5b-6c7d8e9f0a1b\""))
+        #expect(json.contains("\"client_ts\":\"2026-12-11T14:40:00Z\""))
+        #expect(json.contains("\"action\":\"save\""))
+        #expect(!json.contains("deck_id"))
+    }
 }
