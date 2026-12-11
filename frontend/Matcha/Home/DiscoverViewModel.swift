@@ -171,7 +171,7 @@ final class DiscoverViewModel {
 
     func useMyLocation() async {
         isAreaPickerPresented = false
-        guard let near = await location.current() else {
+        guard let near = await location.current(asking: true) else {
             isLocationDenied = true
             return
         }

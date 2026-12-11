@@ -14,10 +14,13 @@ final class LocationService {
         session = CLServiceSession(authorization: .whenInUse)
     }
 
-    func current() async -> CLLocationCoordinate2D? {
+    func current(asking: Bool = false) async -> CLLocationCoordinate2D? {
         let manager = CLLocationManager()
-        if manager.authorizationStatus == .notDetermined { requestPermission() }
-        guard ![.denied, .restricted].contains(manager.authorizationStatus) else { return nil }
+        if asking, manager.authorizationStatus == .notDetermined {
+            requestPermission()
+        } else {
+            guard [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) else { return nil }
+        }
         if let location = manager.location, location.timestamp.timeIntervalSinceNow > -300 {
             return location.coordinate
         }
