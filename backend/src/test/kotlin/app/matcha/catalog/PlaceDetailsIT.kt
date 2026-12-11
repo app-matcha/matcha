@@ -36,7 +36,15 @@ class PlaceDetailsIT(
         val noPhoto = ScrapeRows.newId()
         val rows =
             listOf(
-                ScrapeRows.placeFormat(complete, "Complete Place", extra = mapOf("imageUrl" to "https://photos.example/complete.jpg")),
+                ScrapeRows.placeFormat(
+                    complete,
+                    "Complete Place",
+                    extra =
+                        mapOf(
+                            "imageUrl" to "https://photos.example/complete.jpg",
+                            "imageUrls" to """["https://photos.example/complete.jpg","https://photos.example/inside.jpg"]""",
+                        ),
+                ),
                 ScrapeRows.placeFormat(noPhoto, "No Photo Place"),
             )
         val csv = ScrapeRows.csv(rows)
@@ -65,6 +73,13 @@ class PlaceDetailsIT(
         assertThat(
             jdbc.queryForObject("select hero_photo_url from catalog_restaurant where external_id = ?", String::class.java, complete),
         ).isEqualTo("https://photos.test/google/$complete")
+        assertThat(
+            jdbc.queryForList(
+                "select url from catalog_photo p join catalog_restaurant r on r.id = p.restaurant_id where r.external_id = ?",
+                String::class.java,
+                complete,
+            ),
+        ).containsExactly("https://photos.test/google/$complete-1")
         assertThat(details.run(command.read("google", file)).alreadyLive).isEqualTo(1)
     }
 

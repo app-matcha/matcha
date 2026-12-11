@@ -16,6 +16,7 @@ data class PlaceDetailsRow(
     val phone: String?,
     val price: String?,
     val heroPhotoUrl: String?,
+    val photoUrls: List<String> = emptyList(),
     val hours: Map<String, String>,
 )
 
@@ -46,6 +47,10 @@ class PlaceDetailsImport(
         rows.forEach { row ->
             try {
                 val photo = row.heroPhotoUrl?.let { photos.copy("${row.source}/${row.externalId}", it) }
+                val gallery =
+                    row.photoUrls
+                        .filter { it != row.heroPhotoUrl }
+                        .mapIndexedNotNull { i, url -> photos.copy("${row.source}/${row.externalId}-${i + 1}", url) }
                 tx.executeWithoutResult {
                     val restaurant = catalog.findBySource(row.source, row.externalId)
                     if (restaurant == null) {
@@ -68,6 +73,7 @@ class PlaceDetailsImport(
                         ?.takeIf {
                             restaurant.heroPhotoUrl == null || restaurant.heroPhotoUrl.contains("googleusercontent.com")
                         }?.let { curation.setHeroPhoto(id, it) }
+                    if (gallery.isNotEmpty()) curation.setPhotos(id, gallery)
                     updated++
                     val gaps = PublishRules.missing(requireNotNull(catalog.details(id)))
                     when {

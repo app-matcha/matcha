@@ -56,10 +56,17 @@ class PlaceDetailsCommand(
                     phone = row["phone"].text(),
                     price = row["price"].text(),
                     heroPhotoUrl = row["imageUrl"].text()?.takeIf { it.startsWith("https://") },
+                    photoUrls = urls(row["imageUrls"].text()),
                     hours = days(row["openingHours"].text()),
                 )
             }
     }
+
+    private fun urls(text: String?): List<String> =
+        text
+            ?.let { runCatching { json.readTree(it) }.getOrNull() }
+            ?.let { node -> (0 until node.size()).mapNotNull { node.get(it).asString().takeIf { url -> url.startsWith("https://") } } }
+            .orEmpty()
 
     private fun days(text: String?): Map<String, String> =
         text
