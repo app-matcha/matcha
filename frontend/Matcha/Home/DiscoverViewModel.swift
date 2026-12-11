@@ -15,7 +15,11 @@ final class DiscoverViewModel {
     }
 
     private let service: RestaurantService
+    private let interactions: InteractionsService
+    private var deckID: UUID?
+    private var positions: [Restaurant.ID: Int] = [:]
     private var lastSwipe: (restaurant: Restaurant, action: SwipeAction)?
+    private var lastSwipeID = UUID()
     private var likeCount = 0
     private var hasShownMatch = false
 
@@ -35,9 +39,11 @@ final class DiscoverViewModel {
 
     init(
         restaurants: RestaurantService = .init(),
-        rewards: RewardsService = .init()
+        rewards: RewardsService = .init(),
+        interactions: InteractionsService = .init()
     ) {
         service = restaurants
+        self.interactions = interactions
         balance = rewards.balance()
     }
 
@@ -64,6 +70,8 @@ final class DiscoverViewModel {
             }
             let deck = try await service.deck(areaID: selectedArea.id)
             cards = deck.restaurants
+            deckID = deck.id
+            positions = Dictionary(uniqueKeysWithValues: deck.restaurants.enumerated().map { ($1.id, $0) })
             isOffline = deck.isOffline
             lastSwipe = nil
             undoRestaurant = nil
@@ -85,7 +93,17 @@ final class DiscoverViewModel {
     func swipe(_ action: SwipeAction, restaurantID: Restaurant.ID, savedStore: SavedStore) {
         guard cards.first?.id == restaurantID else { return }
         let restaurant = cards.removeFirst()
+        let swipe = SwipeRecord(
+            id: UUID(),
+            restaurantId: restaurant.id,
+            deckId: deckID,
+            position: positions[restaurant.id],
+            action: action.rawValue,
+            clientTs: .now
+        )
+        Task { try? await interactions.record(swipe) }
         lastSwipe = (restaurant, action)
+        lastSwipeID = swipe.id
         undoRestaurant = nil
         switch action {
         case .like:
@@ -107,6 +125,7 @@ final class DiscoverViewModel {
 
     func rewind(savedStore: SavedStore) {
         guard let lastSwipe else { return }
+        undo(lastSwipeID)
         switch lastSwipe.action {
         case .like: likeCount -= 1
         case .skip: break
@@ -117,6 +136,7 @@ final class DiscoverViewModel {
 
     func undoSave(savedStore: SavedStore) {
         guard let undoRestaurant else { return }
+        undo(lastSwipeID)
         savedStore.unsave(undoRestaurant.id)
         restore(undoRestaurant)
     }
@@ -150,6 +170,10 @@ final class DiscoverViewModel {
 
     func dismissWhy() {
         isWhyPresented = false
+    }
+
+    private func undo(_ swipeID: UUID) {
+        Task { try? await interactions.undo(swipeID: swipeID) }
     }
 
     private func restore(_ restaurant: Restaurant) {
