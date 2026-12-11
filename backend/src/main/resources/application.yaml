@@ -1,9 +1,18 @@
 spring:
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 10s
   application:
     name: matcha
   threads:
     virtual:
       enabled: true
+  task:
+    execution:
+      shutdown:
+        await-termination: true
+        await-termination-period: 30s
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:54332/postgres}
     username: ${DATABASE_USER:postgres}
@@ -68,6 +77,7 @@ management:
 matcha:
   supabase:
     url: ${SUPABASE_URL:http://127.0.0.1:54331}
+    service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
   outbox:
     retry-after: 30s
     retry-every: 15s

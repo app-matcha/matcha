@@ -364,7 +364,6 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Matcha-Info.plist";
-				INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription = "Matcha adds your table booking to your calendar so you don’t miss it.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -399,7 +398,6 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Matcha-Info.plist";
-				INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription = "Matcha adds your table booking to your calendar so you don’t miss it.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -499,7 +497,7 @@
 			repositoryURL = "https://github.com/supabase/supabase-swift";
 			requirement = {
 				kind = exactVersion;
-				version = 2.55.4;
+				version = 2.55.8;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

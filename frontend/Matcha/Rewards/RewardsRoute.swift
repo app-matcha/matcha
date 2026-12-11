@@ -4,7 +4,7 @@
 //
 
 enum RewardsRoute: Identifiable, Hashable {
-    case checkIn(Booking)
+    case checkIn(Restaurant.ID)
     case writeReview(Restaurant.ID)
 
     var id: Self { self }

@@ -1,0 +1,107 @@
+package app.matcha.catalog.domain
+
+import java.time.Instant
+import java.util.UUID
+
+data class NewRestaurant(
+    val id: UUID,
+    val slug: String,
+    val name: String,
+    val source: String,
+    val externalId: String,
+)
+
+data class DeckQuery(
+    val areaId: String?,
+    val near: GeoPoint?,
+    val radiusM: Double?,
+    val limit: Int,
+    val excluded: Set<UUID>,
+)
+
+data class DeckEntry(
+    val id: UUID,
+    val distanceM: Int?,
+)
+
+interface CatalogRepository {
+    fun upsertCity(city: City)
+
+    fun upsertArea(area: AreaBoundary): Boolean
+
+    fun assignMissingAreas(): Int
+
+    fun areas(near: GeoPoint?): List<AreaSummary>
+
+    fun tags(): List<Tag>
+
+    fun deck(query: DeckQuery): List<DeckEntry>
+
+    fun tagsBySlug(slugs: Collection<String>): List<Tag>
+
+    fun findBySource(
+        source: String,
+        externalId: String,
+    ): Restaurant?
+
+    fun lock(id: UUID): Restaurant?
+
+    fun idBySlug(slug: String): UUID?
+
+    fun exists(id: UUID): Boolean
+
+    fun details(id: UUID): RestaurantDetails?
+
+    fun slugTaken(slug: String): Boolean
+
+    fun insert(restaurant: NewRestaurant)
+
+    fun save(restaurant: Restaurant)
+
+    fun assignArea(id: UUID): String?
+
+    fun setStatus(
+        id: UUID,
+        status: RestaurantStatus,
+        reason: String? = null,
+    )
+
+    fun replaceHours(
+        id: UUID,
+        hours: List<OpeningInterval>,
+    )
+
+    fun addTags(
+        id: UUID,
+        tagIds: Collection<UUID>,
+    )
+
+    fun replaceTags(
+        id: UUID,
+        tagIds: Collection<UUID>,
+    )
+
+    fun replacePhotos(
+        id: UUID,
+        urls: List<String>,
+    )
+
+    fun replaceDishes(
+        id: UUID,
+        dishes: List<Dish>,
+    )
+
+    fun recordChange(
+        id: UUID,
+        source: String,
+        fields: List<String>,
+    )
+
+    fun markVerified(
+        id: UUID,
+        at: Instant,
+        staleBefore: Instant,
+    )
+
+    fun flagUnverifiedSince(cutoff: Instant): Int
+}

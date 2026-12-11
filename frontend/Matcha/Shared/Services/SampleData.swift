@@ -10,11 +10,21 @@ enum SampleData {
     static let restaurants: [Restaurant] = [fornoDaGraca, ramenAlfama, sardinhaFeliz, taberna1910, ramenKoi]
 
     static let areas: [Area] = [
-        Area(id: "principe-real", name: "Príncipe Real", distance: .init(value: 0.2, unit: .kilometers)),
-        Area(id: "chiado", name: "Chiado", distance: .init(value: 1.1, unit: .kilometers)),
-        Area(id: "alfama", name: "Alfama", distance: .init(value: 2.4, unit: .kilometers)),
-        Area(id: "graca", name: "Graça", distance: .init(value: 2.9, unit: .kilometers)),
-        Area(id: "cais-do-sodre", name: "Cais do Sodré", distance: .init(value: 1.6, unit: .kilometers))
+        Area(
+            id: "principe-real",
+            name: "Príncipe Real",
+            distance: .init(value: 0.2, unit: .kilometers),
+            placeCount: 42
+        ),
+        Area(id: "chiado", name: "Chiado", distance: .init(value: 1.1, unit: .kilometers), placeCount: 42),
+        Area(id: "alfama", name: "Alfama", distance: .init(value: 2.4, unit: .kilometers), placeCount: 42),
+        Area(id: "graca", name: "Graça", distance: .init(value: 2.9, unit: .kilometers), placeCount: 42),
+        Area(
+            id: "cais-do-sodre",
+            name: "Cais do Sodré",
+            distance: .init(value: 1.6, unit: .kilometers),
+            placeCount: 42
+        )
     ]
 
     static let defaultAreaID: Area.ID = "principe-real"
@@ -22,13 +32,6 @@ enum SampleData {
     static let savedRestaurantIDs: [Restaurant.ID] = [
         "forno-da-graca", "sardinha-feliz", "ramen-alfama", "taberna-1910", "ramen-koi"
     ]
-
-    static let upcomingBooking = Booking(
-        id: UUID(),
-        restaurantID: "forno-da-graca",
-        date: Calendar.current.date(bySettingHour: 20, minute: 30, second: 0, of: .now) ?? .now,
-        people: 2
-    )
 
     static let balance = LeavesBalance(leaves: 1250, cupsThisMonth: 4)
 
@@ -109,7 +112,6 @@ extension SampleData {
             "You liked 3 pizza spots and often save places in Graça.",
             comment: "Restaurant detail: taste match summary"
         ),
-        craving: LocalizedStringResource("pizza", comment: "Booked: food word in “Enjoy the …!”, lowercase"),
         matchReasons: [
             MatchReason(
                 id: 0,
@@ -150,7 +152,8 @@ extension SampleData {
         ],
         photos: [.photoPizza, .photoSardines, .photoRamen, .photoPizza, .photoSardines],
         address: "Largo da Graça 12, Lisboa",
-        phone: "+351 21 000 0000"
+        phone: "+351 21 000 0000",
+        bookingURL: URL(string: "https://www.thefork.pt")
     )
 
     private static let ramenAlfama = Restaurant(
@@ -171,7 +174,6 @@ extension SampleData {
             "You liked 4 ramen spots and often save places in Alfama.",
             comment: "Restaurant detail: taste match summary"
         ),
-        craving: LocalizedStringResource("ramen", comment: "Booked: food word in “Enjoy the …!”, lowercase"),
         matchReasons: [
             MatchReason(
                 id: 0,
@@ -230,7 +232,6 @@ extension SampleData {
             "You saved 3 seafood spots and often eat near the river.",
             comment: "Restaurant detail: taste match summary"
         ),
-        craving: LocalizedStringResource("sardines", comment: "Booked: food word in “Enjoy the …!”, lowercase"),
         matchReasons: [MatchReason(id: 0, kind: .price, text: samePrice)],
         dishes: [
             Dish(
@@ -263,7 +264,6 @@ extension SampleData {
             "You often save late-night places in Chiado.",
             comment: "Restaurant detail: taste match summary"
         ),
-        craving: LocalizedStringResource("seafood", comment: "Booked: food word in “Enjoy the …!”, lowercase"),
         matchReasons: [MatchReason(id: 0, kind: .price, text: samePrice)],
         dishes: [
             Dish(
@@ -296,7 +296,6 @@ extension SampleData {
             "You liked 4 ramen spots and often pick cheaper places.",
             comment: "Restaurant detail: taste match summary"
         ),
-        craving: LocalizedStringResource("ramen", comment: "Booked: food word in “Enjoy the …!”, lowercase"),
         matchReasons: [MatchReason(id: 0, kind: .price, text: samePrice)],
         dishes: [
             Dish(

@@ -8,14 +8,30 @@ import Foundation
 @MainActor
 @Observable
 final class RestaurantDetailViewModel {
-    let restaurant: Restaurant?
-    let nextSlot: TimeSlot?
+    private(set) var restaurant: Restaurant?
+    private(set) var isLoading = false
     var isBookingPresented: Bool
-    var confirmedBooking: Booking?
 
-    init(route: RestaurantRoute, restaurants: RestaurantService = .init(), bookings: BookingService = .init()) {
-        restaurant = restaurants.restaurant(id: route.restaurantID)
-        nextSlot = bookings.nextAvailableSlot(restaurantID: route.restaurantID)
+    private let restaurantID: Restaurant.ID
+    private let service: RestaurantService
+    private var hasLoaded = false
+
+    init(route: RestaurantRoute, restaurants: RestaurantService = .init()) {
+        restaurantID = route.restaurantID
+        service = restaurants
+        let cached = restaurants.restaurant(id: route.restaurantID)
+        restaurant = cached
+        isLoading = cached == nil
         isBookingPresented = route.startsBooking
+    }
+
+    func load() async {
+        guard !hasLoaded else { return }
+        hasLoaded = true
+        isLoading = true
+        if let loaded = try? await service.detail(id: restaurantID) {
+            restaurant = loaded
+        }
+        isLoading = false
     }
 }

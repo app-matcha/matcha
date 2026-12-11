@@ -16,7 +16,6 @@ enum SampleScenario: String, Sendable {
     case homeEmpty
     case savedLoading
     case savedEmpty
-    case fullyBooked
 
     static let defaultsKey = "sampleScenario"
 

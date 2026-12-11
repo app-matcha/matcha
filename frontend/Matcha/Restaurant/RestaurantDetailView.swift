@@ -7,9 +7,7 @@ import SwiftUI
 
 struct RestaurantDetailView: View {
     @State private var viewModel: RestaurantDetailViewModel
-    @State private var pendingBooking: Booking?
     @Environment(SavedStore.self) private var savedStore
-    @Environment(AccountStore.self) private var account
 
     init(route: RestaurantRoute) {
         _viewModel = State(initialValue: RestaurantDetailViewModel(route: route))
@@ -23,11 +21,7 @@ struct RestaurantDetailView: View {
                     Color.v2Subtle
                         .frame(height: 340)
                         .overlay {
-                            if let photo = restaurant.photos.first {
-                                Image(photo)
-                                    .resizable()
-                                    .scaledToFill()
-                            }
+                            RestaurantPhoto(restaurant: restaurant)
                         }
                         .clipped()
                         .accessibilityHidden(true)
@@ -48,35 +42,47 @@ struct RestaurantDetailView: View {
                         }
 
                         FlowLayout {
-                            MetaLabel(.rating(restaurant.rating, reviews: restaurant.reviewCount))
-                            MetaLabel(.distance(restaurant.distance))
-                            MetaLabel(.openUntil(restaurant.closesAt))
+                            if let rating = restaurant.rating {
+                                MetaLabel(.rating(rating, reviews: restaurant.reviewCount))
+                            }
+                            if let distance = restaurant.distance {
+                                MetaLabel(.distance(distance))
+                            }
+                            if let closesAt = restaurant.closesAt {
+                                MetaLabel(.openUntil(closesAt))
+                            }
                         }
 
-                        TasteMatchSummary(
-                            percent: restaurant.tasteFit,
-                            title: Text(
-                                "\(restaurant.tasteFit)% your taste",
-                                comment: "Restaurant detail: taste match title"
-                            ),
-                            message: Text(restaurant.summary)
-                        )
+                        if let tasteFit = restaurant.tasteFit {
+                            TasteMatchSummary(
+                                percent: tasteFit,
+                                title: Text(
+                                    "\(tasteFit)% your taste",
+                                    comment: "Taste match percent on Restaurant detail and in Home card VoiceOver"
+                                ),
+                                message: restaurant.summary.map { Text($0) } ?? Text(verbatim: "")
+                            )
+                        }
 
-                        SectionHeader(title: LocalizedStringResource(
-                            "Popular dishes",
-                            comment: "Restaurant detail: section title"
-                        ))
+                        if !restaurant.dishes.isEmpty {
+                            SectionHeader(title: LocalizedStringResource(
+                                "Popular dishes",
+                                comment: "Restaurant detail: section title"
+                            ))
+                        }
                     }
                     .padding(24)
 
-                    ScrollView(.horizontal) {
-                        HStack(alignment: .top, spacing: 12) {
-                            ForEach(restaurant.dishes) { DishCard(dish: $0) }
+                    if !restaurant.dishes.isEmpty {
+                        ScrollView(.horizontal) {
+                            HStack(alignment: .top, spacing: 12) {
+                                ForEach(restaurant.dishes) { DishCard(dish: $0) }
+                            }
+                            .padding(.horizontal, 24)
                         }
-                        .padding(.horizontal, 24)
+                        .scrollIndicators(.hidden)
+                        .padding(.bottom, 24)
                     }
-                    .scrollIndicators(.hidden)
-                    .padding(.bottom, 24)
                 }
             }
             .ignoresSafeArea(edges: .top)
@@ -88,29 +94,17 @@ struct RestaurantDetailView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                ReserveBar(slot: viewModel.nextSlot) { viewModel.isBookingPresented = true }
-            }
-            // NOTE: Booked presents from onDismiss; presenting while the sheet is still dismissing is dropped.
-            .sheet(isPresented: $viewModel.isBookingPresented) {
-                viewModel.confirmedBooking = pendingBooking
-                pendingBooking = nil
-            } content: {
-                // NOTE: a guest sees the account prompt first; once they have an account it becomes the booking.
-                if account.isGuest {
-                    AccountPromptSheet(gate: .book(
-                        restaurantName: restaurant.name,
-                        time: viewModel.nextSlot?.date(on: .now)
-                    )) {}
-                } else {
-                    BookTableSheet(restaurant: restaurant) { booking in
-                        pendingBooking = booking
-                        viewModel.isBookingPresented = false
-                    }
+                ReserveBar(takesBookingsOnTheFork: restaurant.bookingURL != nil) {
+                    viewModel.isBookingPresented = true
                 }
             }
-            .fullScreenCover(item: $viewModel.confirmedBooking) { booking in
-                BookedView(booking: booking, restaurant: restaurant) { viewModel.confirmedBooking = nil }
+            .sheet(isPresented: $viewModel.isBookingPresented) {
+                BookTableSheet(restaurant: restaurant)
             }
+            .task { await viewModel.load() }
+        } else if viewModel.isLoading {
+            ProgressView()
+                .task { await viewModel.load() }
         } else {
             ContentUnavailableView {
                 Label {
@@ -132,7 +126,6 @@ struct RestaurantDetailView: View {
         RestaurantDetailView(route: RestaurantRoute(restaurantID: "forno-da-graca"))
     }
     .environment(SavedStore())
-    .environment(AccountStore())
 }
 
 #Preview("Dark") {
@@ -140,6 +133,5 @@ struct RestaurantDetailView: View {
         RestaurantDetailView(route: RestaurantRoute(restaurantID: "forno-da-graca"))
     }
     .environment(SavedStore())
-    .environment(AccountStore())
     .preferredColorScheme(.dark)
 }

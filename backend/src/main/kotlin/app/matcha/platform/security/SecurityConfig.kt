@@ -27,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper
 @ConfigurationProperties("matcha.supabase")
 data class SupabaseProperties(
     val url: String,
+    val serviceRoleKey: String = "",
 ) {
     val issuer: String get() = "${url.trimEnd('/')}/auth/v1"
     val jwksUri: String get() = "$issuer/.well-known/jwks.json"

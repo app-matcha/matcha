@@ -48,9 +48,9 @@ struct RewardsView: View {
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: RewardsRoute.self) { route in
                 switch route {
-                case .checkIn(let booking):
-                    CheckInView(booking: booking) {
-                        path.append(.writeReview(booking.restaurantID))
+                case .checkIn(let restaurantID):
+                    CheckInView(restaurantID: restaurantID) {
+                        path.append(.writeReview(restaurantID))
                     }
                 case .writeReview(let restaurantID):
                     WriteReviewView(restaurantID: restaurantID) {
@@ -79,7 +79,7 @@ struct RewardsView: View {
     private func route(for task: RewardTask) -> RewardsRoute? {
         switch task.id {
         case .review: .writeReview("forno-da-graca")
-        case .checkIn: .checkIn(SampleData.upcomingBooking)
+        case .checkIn: .checkIn("forno-da-graca")
         case .bookWithFriends: nil
         }
     }

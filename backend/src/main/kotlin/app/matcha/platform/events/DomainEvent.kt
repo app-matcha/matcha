@@ -9,6 +9,8 @@ interface DomainEvent {
     fun aggregate(): AggregateRef
 
     fun messageKey(): String
+
+    fun payloadExcludes(): Set<String> = emptySet()
 }
 
 data class EventMeta(

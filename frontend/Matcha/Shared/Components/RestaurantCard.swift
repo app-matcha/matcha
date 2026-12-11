@@ -16,14 +16,10 @@ struct RestaurantCard: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if let photo = restaurant.photos.first {
-                Image(photo)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 64, height: 64)
-                    .clipShape(.rect(cornerRadius: 12))
-                    .accessibilityHidden(true)
-            }
+            RestaurantPhoto(restaurant: restaurant)
+                .frame(width: 64, height: 64)
+                .clipShape(.rect(cornerRadius: 12))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: restaurant.name)
                     .font(.matchaTitleSmall)

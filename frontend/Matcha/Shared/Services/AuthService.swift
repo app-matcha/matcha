@@ -30,7 +30,7 @@ final class AuthService: Authenticator {
     }
 
     /// Shared so the launch observer and a code request racing after a sign-out make one guest, not two.
-    private static var pendingGuest: Task<Void, any Error>?
+    private static var pendingGuests: [ObjectIdentifier: Task<Void, any Error>] = [:]
 
     func sessionChanges() -> AsyncStream<AccountSession?> {
         let changes = client.authStateChanges
@@ -48,12 +48,13 @@ final class AuthService: Authenticator {
     }
 
     func startGuestSession() async throws {
-        if let pending = Self.pendingGuest { return try await pending.value }
+        let key = ObjectIdentifier(client)
+        if let pending = Self.pendingGuests[key] { return try await pending.value }
         guard client.currentSession == nil else { return }
         let client = client
         let guest = Task { _ = try await client.signInAnonymously() }
-        Self.pendingGuest = guest
-        defer { Self.pendingGuest = nil }
+        Self.pendingGuests[key] = guest
+        defer { Self.pendingGuests[key] = nil }
         try await guest.value
     }
 
@@ -98,19 +99,34 @@ final class AuthService: Authenticator {
     }
 
     func verifyCode(_ code: String, for request: EmailCodeRequest) async throws {
+        let guest = request.linksGuest ? nil : await guestToken()
         try await client.verifyOTP(email: request.email, token: code, type: request.linksGuest ? .emailChange : .email)
+        await claim(guest)
     }
 
     /// Links Apple to the guest; if that Apple ID or its email already has an account, signs into it.
     func continueWithApple(idToken: String, nonce: String) async throws {
         let credentials = OpenIDConnectCredentials(provider: .apple, idToken: idToken, nonce: nonce)
+        var guest: String?
         if client.currentUser?.isAnonymous == true {
             do {
                 try await client.linkIdentityWithIdToken(credentials: credentials)
                 return
             } catch let error as AuthError where [.identityAlreadyExists, .emailExists].contains(error.errorCode) {}
+            guest = await guestToken()
         }
         try await client.signInWithIdToken(credentials: credentials)
+        await claim(guest)
+    }
+
+    private func guestToken() async -> String? {
+        guard client.currentUser?.isAnonymous == true else { return nil }
+        return try? await client.session.accessToken
+    }
+
+    private func claim(_ guestToken: String?) async {
+        guard let guestToken else { return }
+        try? await APIClient(auth: client).request("POST", "v1/me/claim-guest", body: ["guest_token": guestToken])
     }
 
     /// Signs out this phone only, so the person's other devices stay signed in.
@@ -120,12 +136,7 @@ final class AuthService: Authenticator {
 
     /// Only the backend holds the key that can delete a Supabase user.
     func deleteAccount() async throws {
-        guard let url = URL(string: Constants.backendURL)?.appending(path: "users/me") else { throw URLError(.badURL) }
-        var request = URLRequest(url: url)
-        request.httpMethod = "DELETE"
-        request.setValue("Bearer \(try await client.session.accessToken)", forHTTPHeaderField: "Authorization")
-        let (_, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 204 else { throw URLError(.badServerResponse) }
+        try await APIClient(auth: client).request("DELETE", "v1/me")
         // The account is gone; clearing the local session can't fail the delete.
         try? await client.signOut(scope: .local)
     }

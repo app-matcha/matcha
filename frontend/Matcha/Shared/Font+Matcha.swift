@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-extension Font {
+nonisolated extension Font {
     // NOTE: .weight(.black) on the variable Nunito stops at ExtraBold (800); the named Black instance is 900.
     static let matchaDisplay = Font.custom("Nunito-Black", size: 40, relativeTo: .largeTitle)
     static let matchaTitle = Font.custom("Nunito-Black", size: 28, relativeTo: .title)

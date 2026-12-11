@@ -52,8 +52,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
     delete:
       tags:
       - Me
@@ -83,6 +87,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Preferences'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/me/devices:
@@ -127,6 +133,8 @@ paths:
       responses:
         '204':
           description: Merged
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -137,6 +145,7 @@ paths:
       - Catalog
       operationId: listAreas
       summary: Areas with place counts and distance
+      description: Sorted by distance when lat and lng are given, otherwise by name. Give both or neither.
       parameters:
       - name: lat
         in: query
@@ -144,12 +153,16 @@ paths:
         description: Latitude
         schema:
           type: number
+          minimum: -90
+          maximum: 90
       - name: lng
         in: query
         required: false
         description: Longitude
         schema:
           type: number
+          minimum: -180
+          maximum: 180
       responses:
         '200':
           description: OK
@@ -159,6 +172,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Area'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/tags:
@@ -184,6 +199,8 @@ paths:
       - Catalog
       operationId: getRestaurant
       summary: Restaurant detail with taste fit and match reasons
+      description: Only published restaurants are found. Taste fit, match reasons and is_saved are absent until
+        the user's taste and saves are known.
       parameters:
       - name: id
         in: path
@@ -198,6 +215,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RestaurantDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
         '401':
@@ -244,6 +263,9 @@ paths:
       - Discovery
       operationId: getDeck
       summary: A ranked deck of restaurant cards
+      description: Live restaurants in an area, or nearest first around lat and lng. Give area_id, or lat and lng.
+        Leaves out places the user saved, and places they liked or skipped in the last 14 days unless that swipe was
+        rewound. Ranking, taste fit, match reasons and the filters other than distance_km are not applied yet.
       parameters:
       - name: area_id
         in: query
@@ -318,6 +340,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Deck'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/swipes:
@@ -326,6 +350,8 @@ paths:
       - Interactions
       operationId: postSwipes
       summary: Record a batch of swipes
+      description: A swipe whose id was already recorded counts once. A save swipe also saves the place. Swipes on
+        restaurants that do not exist are not accepted. matches stays empty until taste fit exists.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -349,6 +375,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SwipeBatchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/swipes/{id}:
@@ -357,6 +385,7 @@ paths:
       - Interactions
       operationId: undoSwipe
       summary: Rewind a swipe
+      description: Rewinding a save also unsaves the place. Rewinding twice is a no-op.
       parameters:
       - name: id
         in: path
@@ -367,6 +396,8 @@ paths:
       responses:
         '204':
           description: Undone
+        '404':
+          $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/recommendations/{restaurant_id}/reject:
@@ -392,20 +423,8 @@ paths:
       tags:
       - Interactions
       operationId: listSaved
-      summary: Saved restaurants with taste fit
-      parameters:
-      - name: q
-        in: query
-        required: false
-        description: Search text
-        schema:
-          type: string
-      - name: category
-        in: query
-        required: false
-        description: Category tag slug
-        schema:
-          type: string
+      summary: Saved restaurants, newest first
+      description: Only live restaurants are listed; a saved place that closes or pauses drops out until it is live again.
       responses:
         '200':
           description: OK
@@ -423,6 +442,7 @@ paths:
       - Interactions
       operationId: saveRestaurant
       summary: Save a restaurant
+      description: Saving a place that is already saved is a no-op.
       parameters:
       - name: restaurant_id
         in: path
@@ -433,6 +453,8 @@ paths:
       responses:
         '204':
           description: Saved
+        '404':
+          $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
     delete:
@@ -928,8 +950,21 @@ components:
         format: uuid
       description: Makes a retried write safe
   responses:
+    BadRequest:
+      description: The request is malformed or a field is invalid; code is invalid_request or a more specific code
+        such as invalid_guest_token
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: The change conflicts with existing data; code is username_taken
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Unauthorized:
-      description: Missing or invalid token
+      description: Missing or invalid token, or the account was deleted or merged (code account_closed)
       content:
         application/problem+json:
           schema:
@@ -1067,8 +1102,10 @@ components:
           type: string
         place_count:
           type: integer
+          description: Published restaurants in the area
         distance_m:
           type: integer
+          description: Metres from the given point to the area's edge; 0 inside it
     Tag:
       type: object
       required:
@@ -1113,10 +1150,10 @@ components:
           additionalProperties: true
     RestaurantCard:
       type: object
+      description: taste_fit is absent until the user's taste is known.
       required:
       - id
       - name
-      - taste_fit
       properties:
         id:
           type: string
@@ -1164,60 +1201,123 @@ components:
         is_sponsored:
           type: boolean
           default: false
-    RestaurantDetail:
-      allOf:
-      - $ref: '#/components/schemas/RestaurantCard'
-      - type: object
-        required: []
-        properties:
-          address:
-            type: string
-          phone:
-            type: string
-          summary_reason:
+        match_reasons:
+          type: array
+          items:
             $ref: '#/components/schemas/MatchReason'
-          match_reasons:
-            type: array
-            items:
-              $ref: '#/components/schemas/MatchReason'
-          dishes:
-            type: array
-            items:
-              type: object
-              required:
-              - name
-              properties:
-                name:
-                  type: string
-                price_cents:
-                  type: integer
-                photo_url:
-                  type: string
-          hours:
-            type: array
-            items:
-              type: object
-              required:
-              - weekday
-              - opens
-              - closes
-              properties:
-                weekday:
-                  type: integer
-                opens:
-                  type: string
-                closes:
-                  type: string
-          is_saved:
-            type: boolean
-          booking:
+    RestaurantDetail:
+      type: object
+      description: A restaurant card's fields plus detail. taste_fit is optional here.
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        cuisine_line:
+          type: string
+          description: For example Pizza · Italian
+        category:
+          type: string
+        price_level:
+          type: integer
+          minimum: 1
+          maximum: 4
+        area:
+          type: string
+        rating:
+          type: number
+        review_count:
+          type: integer
+        distance_m:
+          type: integer
+        closes_at:
+          type: string
+          description: Local time HH:mm
+        is_open_now:
+          type: boolean
+        is_top_rated:
+          type: boolean
+        taste_fit:
+          type: integer
+          minimum: 0
+          maximum: 100
+        hero_photo_url:
+          type: string
+        photo_urls:
+          type: array
+          items:
+            type: string
+        location:
+          $ref: '#/components/schemas/Point'
+        is_sponsored:
+          type: boolean
+          default: false
+        address:
+          type: string
+        phone:
+          type: string
+        summary_reason:
+          $ref: '#/components/schemas/MatchReason'
+        match_reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchReason'
+        dishes:
+          type: array
+          items:
             type: object
-            required: []
+            required:
+            - name
             properties:
-              provider:
+              name:
                 type: string
-              url:
+              price_cents:
+                type: integer
+              photo_url:
                 type: string
+        hours:
+          type: array
+          items:
+            type: object
+            required:
+            - weekday
+            - opens
+            - closes
+            properties:
+              weekday:
+                type: integer
+                minimum: 1
+                maximum: 7
+                description: ISO 8601, 1 is Monday
+              opens:
+                type: string
+                description: Local time HH:mm
+              closes:
+                type: string
+                description: Local time HH:mm, 24:00 for midnight; earlier than opens when it closes after midnight
+        is_saved:
+          type: boolean
+        booking:
+          type: object
+          description: Where to book a table. Absent when the restaurant has no booking link; the app then falls back to Google Maps.
+          required:
+          - provider
+          - url
+          properties:
+            provider:
+              type: string
+              enum:
+              - thefork
+            url:
+              type: string
+              format: uri
+              description: The restaurant's public page on TheFork, added by a curator.
     Deck:
       type: object
       required:
@@ -1232,15 +1332,7 @@ components:
         cards:
           type: array
           items:
-            allOf:
-            - $ref: '#/components/schemas/RestaurantCard'
-            - type: object
-              required: []
-              properties:
-                match_reasons:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/MatchReason'
+            $ref: '#/components/schemas/RestaurantCard'
     SwipeInput:
       type: object
       required:

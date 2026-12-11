@@ -7,7 +7,7 @@ import SwiftUI
 
 struct NameStepView: View {
     let onClose: () -> Void
-    let onContinue: () -> Void
+    let onContinue: (String) -> Void
 
     @AppStorage(Constants.firstNameKey) private var firstName = ""
 
@@ -49,12 +49,12 @@ struct NameStepView: View {
     private func continueIfNamed() {
         guard !trimmedName.isEmpty else { return }
         firstName = trimmedName
-        onContinue()
+        onContinue(trimmedName)
     }
 }
 
 #Preview {
     NavigationStack {
-        NameStepView(onClose: {}, onContinue: {})
+        NameStepView(onClose: {}, onContinue: { _ in })
     }
 }

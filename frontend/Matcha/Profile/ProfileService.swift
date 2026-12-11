@@ -3,12 +3,10 @@
 //  Matcha
 //
 
-/// Simulated profile store. Edits live in memory for the session, shared by every instance.
 final class ProfileService {
-    private static var current = UserProfile(
+    private static var sample = UserProfile(
         name: "Joana Martins",
         username: "@joana.eats",
-        homeAreaID: "principe-real",
         memberSinceYear: 2025,
         liked: 48,
         saved: 12,
@@ -16,21 +14,50 @@ final class ProfileService {
         tasteShares: [(.pizza, 32), (.ramen, 18), (.seafood, 14)]
     )
 
-    private let delay: Duration
+    private static let blank = UserProfile(
+        name: "", username: "", memberSinceYear: 0, liked: 0, saved: 0, reviews: 0, tasteShares: []
+    )
 
-    init(delay: Duration = .milliseconds(400)) {
+    private static var remote: UserProfile?
+
+    private let delay: Duration
+    private let api: APIClient
+    private let usesBackend: Bool
+
+    init(delay: Duration = .milliseconds(400), api: APIClient = .init(), usesBackend: Bool = Constants.usesBackend) {
         self.delay = delay
+        self.api = api
+        self.usesBackend = usesBackend
     }
 
     func profile() -> UserProfile {
-        Self.current
+        usesBackend ? Self.remote ?? Self.blank : Self.sample
     }
 
-    func update(name: String, username: String, homeAreaID: Area.ID) async throws -> UserProfile {
-        try await Task.sleep(for: delay)
-        Self.current.name = name
-        Self.current.username = username
-        Self.current.homeAreaID = homeAreaID
-        return Self.current
+    func refresh() async throws -> UserProfile {
+        guard usesBackend else { return Self.sample }
+        let response: MeResponse = try await api.request("GET", "v1/me")
+        Self.remote = response.profile
+        return response.profile
+    }
+
+    func update(name: String, username: String) async throws -> UserProfile {
+        guard usesBackend else {
+            try await Task.sleep(for: delay)
+            Self.sample.name = name
+            Self.sample.username = username
+            return Self.sample
+        }
+        let changes = ["name": name, "username": String(username.trimmingPrefix("@"))]
+        let response: MeResponse = try await api.request("PATCH", "v1/me", body: changes)
+        Self.remote = response.profile
+        return response.profile
+    }
+
+    func sync(name: String) async {
+        guard usesBackend else { return }
+        if let response: MeResponse = try? await api.request("PATCH", "v1/me", body: ["name": name]) {
+            Self.remote = response.profile
+        }
     }
 }

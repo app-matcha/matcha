@@ -12,20 +12,16 @@ struct RestaurantRow: View {
 
     private var subtitle: String {
         let price = String(repeating: "€", count: restaurant.priceLevel)
-        let distance = restaurant.distance.formatted(.measurement(width: .abbreviated, usage: .asProvided))
-        return "\(String(localized: restaurant.cuisine)) · \(price) · \(distance)"
+        let distance = restaurant.distance?.formatted(.measurement(width: .abbreviated, usage: .asProvided))
+        return [String(localized: restaurant.cuisine), price, distance].compactMap(\.self).joined(separator: " · ")
     }
 
     var body: some View {
         HStack {
-            if let photo = restaurant.photos.first {
-                Image(photo)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: photoSize, height: photoSize)
-                    .clipShape(.rect(cornerRadius: 12))
-                    .accessibilityHidden(true)
-            }
+            RestaurantPhoto(restaurant: restaurant)
+                .frame(width: photoSize, height: photoSize)
+                .clipShape(.rect(cornerRadius: 12))
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading) {
                 Text(verbatim: restaurant.name)
@@ -37,7 +33,9 @@ struct RestaurantRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            TasteRing(percent: restaurant.tasteFit, size: .small)
+            if let tasteFit = restaurant.tasteFit {
+                TasteRing(percent: tasteFit, size: .small)
+            }
         }
     }
 }

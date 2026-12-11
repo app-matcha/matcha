@@ -9,7 +9,7 @@ import Testing
 
 @MainActor @Suite(.serialized)
 struct EditProfileViewModelTests {
-    private let service = ProfileService(delay: .zero)
+    private let service = ProfileService(delay: .zero, usesBackend: false)
     private let defaults: UserDefaults
 
     init() throws {
@@ -26,14 +26,12 @@ struct EditProfileViewModelTests {
     @Test func saveUpdatesProfile() async throws {
         let viewModel = EditProfileViewModel(service: service, defaults: defaults)
         viewModel.username = "@joana.bakes"
-        viewModel.homeAreaID = "chiado"
         let saved = await viewModel.save()
         let updated = service.profile()
         // NOTE: the profile is shared session state, so restore the sample after reading it.
-        _ = try await service.update(name: "Joana Martins", username: "@joana.eats", homeAreaID: "principe-real")
+        _ = try await service.update(name: "Joana Martins", username: "@joana.eats")
         #expect(saved)
         #expect(updated.username == "@joana.bakes")
-        #expect(updated.homeAreaID == "chiado")
     }
 
     @Test func nameComesFromAndSavesToTheFirstName() async throws {
@@ -42,7 +40,7 @@ struct EditProfileViewModelTests {
         #expect(viewModel.name == "Joana")
         viewModel.name = " Rita "
         let saved = await viewModel.save()
-        _ = try await service.update(name: "Joana Martins", username: "@joana.eats", homeAreaID: "principe-real")
+        _ = try await service.update(name: "Joana Martins", username: "@joana.eats")
         #expect(saved)
         #expect(defaults.string(forKey: Constants.firstNameKey) == "Rita")
     }

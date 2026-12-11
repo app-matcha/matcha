@@ -27,8 +27,7 @@ struct DeleteAccountDialog: View {
                 .foregroundStyle(.v2Text)
                 .accessibilityAddTraits(.isHeader)
             Text(
-                // swiftlint:disable:next line_length
-                "Your saves, reviews, \(leaves, format: .number) leaves and passport stamps will be gone for good. Upcoming bookings are cancelled.",
+                "Your saves, reviews, \(leaves, format: .number) leaves and passport stamps will be gone for good.",
                 comment: "Delete account dialog: what is lost; the value is the leaves balance"
             )
             .font(.matchaBody)

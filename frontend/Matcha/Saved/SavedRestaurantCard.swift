@@ -13,15 +13,22 @@ struct SavedRestaurantCard: View {
 
     private let distanceStyle = Measurement<UnitLength>.FormatStyle.measurement(width: .abbreviated, usage: .asProvided)
 
+    private var caption: String {
+        [
+            restaurant.tasteFit.map { (Double($0) / 100).formatted(.percent) },
+            restaurant.distance?.formatted(distanceStyle)
+        ]
+        .compactMap(\.self)
+        .joined(separator: " · ")
+    }
+
     var body: some View {
         VStack(alignment: .leading) {
             Color.v2Subtle
                 .aspectRatio(1, contentMode: .fit)
                 .overlay {
-                    if let photo = restaurant.photos.first, redactionReasons.isEmpty {
-                        Image(photo)
-                            .resizable()
-                            .scaledToFill()
+                    if redactionReasons.isEmpty {
+                        RestaurantPhoto(restaurant: restaurant)
                     }
                 }
                 .clipShape(.rect(cornerRadius: 20))
@@ -33,17 +40,16 @@ struct SavedRestaurantCard: View {
                 .font(.matchaTitleSmall)
                 .foregroundStyle(.v2Text)
 
-            HStack {
-                Circle()
-                    .fill(.v2Matcha)
-                    .frame(width: dotSize, height: dotSize)
-                    .accessibilityHidden(true)
-                Text(
-                    "\(restaurant.tasteFit)% · \(restaurant.distance, format: distanceStyle)",
-                    comment: "Saved grid card: taste match percent, then distance, e.g. 93% · 0.6 km"
-                )
-                    .font(.matchaLabelSmall)
-                    .foregroundStyle(.v2Text2)
+            if !caption.isEmpty {
+                HStack {
+                    Circle()
+                        .fill(.v2Matcha)
+                        .frame(width: dotSize, height: dotSize)
+                        .accessibilityHidden(true)
+                    Text(verbatim: caption)
+                        .font(.matchaLabelSmall)
+                        .foregroundStyle(.v2Text2)
+                }
             }
         }
     }

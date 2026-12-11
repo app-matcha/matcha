@@ -88,3 +88,11 @@ buildServer.json
 
 # Local Supabase JWT signing key
 supabase/signing_keys.json
+
+# Server secrets for deploy/
+deploy/**/secrets/
+deploy/**/*.crt
+
+__pycache__/
+*.pyc
+.coverage

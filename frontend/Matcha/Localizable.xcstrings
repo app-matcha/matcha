@@ -7,26 +7,20 @@
     "%@ (%@)" : {
       "comment" : "Restaurant meta label: rating then review count in brackets, such as 4.7 (312)"
     },
-    "%@ available" : {
-      "comment" : "Restaurant detail: reserve bar; the value is the next free time tonight"
-    },
     "%@ away" : {
       "comment" : "Match screen: distance reason, such as 0.9 km"
+    },
+    "%@ doesn’t take online bookings. Open it in Google Maps to call or get there." : {
+      "comment" : "Book a table: lede when the place has no booking site; the value is its name"
     },
     "%@ is saved on this phone. Add your email so it’s not lost if you switch phones." : {
       "comment" : "Account prompt after the first save; the value is the restaurant name"
     },
-    "%@ sends your confirmation and any changes by email. Your swipes and saves come with you." : {
-      "comment" : "Account prompt before booking; the value is the restaurant name"
+    "%@ takes bookings on TheFork." : {
+      "comment" : "Book a table: lede; the value is the restaurant name"
     },
     "%@ · %@ · %@" : {
       "comment" : "Booked: booking summary; the values are the day, the time and the party size\nCheck in: booking summary; the values are the day, the time and the party size\nRestaurant detail: cuisine, price level and neighbourhood\nYour booking: booking summary; the values are the day, the time and the party size"
-    },
-    "%@, %@" : {
-      "comment" : "Your booking: date row; the values are the day and the time"
-    },
-    "%@, %@, %@, %lld%% your taste" : {
-      "comment" : "Home card: VoiceOver label; name, food category, distance and taste match"
     },
     "%@, locked" : {
       "comment" : "Lisbon passport: an area stamp not earned yet"
@@ -75,29 +69,6 @@
     "%lld of %lld stars" : {
       "comment" : "Write a review: star rating value"
     },
-    "%lld people" : {
-      "comment" : "Book a table: party size\nBooked: party size in the booking summary\nCheck in: party size in the booking summary\nYour booking: party size row",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld person"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld people"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld percent match" : {
       "comment" : "Taste ring: accessibility label for how well a place fits the user’s taste"
     },
@@ -125,22 +96,13 @@
       }
     },
     "%lld%% your taste" : {
-      "comment" : "Restaurant detail: taste match title"
-    },
-    "%lld%% · %@" : {
-      "comment" : "Saved grid card: taste match percent, then distance, e.g. 93% · 0.6 km"
+      "comment" : "Taste match percent on Restaurant detail and in Home card VoiceOver"
     },
     "+%lld" : {
       "comment" : "Leaves earned: the leaves just earned, such as +50\nRewards: leaves a task earns\nRewards: monthly goal bonus in leaves"
     },
     "+%lld leaves" : {
       "comment" : "Leaves earned: spoken count"
-    },
-    "+%lld leaves when you check in" : {
-      "comment" : "Booked: note on the leaves a check-in earns"
-    },
-    "+30 leaves when you check in" : {
-      "comment" : "Account prompt before booking: pill with the leaves a check-in earns"
     },
     "1 / %lld" : {
       "comment" : "Home card: photo pager position, current photo of the total"
@@ -166,12 +128,6 @@
     "Account" : {
       "comment" : "Settings: section kicker"
     },
-    "Add to calendar" : {
-      "comment" : "Booked: primary button that adds the booking to the calendar"
-    },
-    "Add your email to book" : {
-      "comment" : "Account prompt: title when a guest books"
-    },
     "Add your email to book tables, earn leaves and fill your passport." : {
       "comment" : "Profile: guest card message explaining what an account unlocks"
     },
@@ -180,9 +136,6 @@
     },
     "Add your email to post a review" : {
       "comment" : "Account prompt: title when a guest writes a review"
-    },
-    "Added to calendar" : {
-      "comment" : "Booked: primary button label once the booking is in the calendar"
     },
     "All" : {
       "comment" : "Saved tab: category chip for every saved place"
@@ -193,14 +146,17 @@
     "Based only on what you do in Matcha. Never shared with restaurants." : {
       "comment" : "Why this match sheet: privacy note on how the match is worked out"
     },
-    "Book %@ · %lld people" : {
-      "comment" : "Book a table: primary button; the first value is the time, the second the party size"
-    },
     "Book a table" : {
-      "comment" : "Match screen: primary button that books the matched place\nRestaurant detail: reserve bar button that opens the booking sheet"
+      "comment" : "Book a table: sheet title\nMatch screen: primary button that books the matched place\nRestaurant detail: reserve bar button that opens the booking sheet"
     },
     "Book a table with friends" : {
       "comment" : "Rewards: earn-leaves task title"
+    },
+    "Book on TheFork" : {
+      "comment" : "Book a table: opens the restaurant on TheFork"
+    },
+    "Bookings on" : {
+      "comment" : "Restaurant detail: reserve bar kicker above the booking site name"
     },
     "Brunch & pastries" : {
       "comment" : "Onboarding craving step: option row for brunch and pastries"
@@ -211,9 +167,6 @@
     "Cancel" : {
       "comment" : "Account prompt: backs out of an action that needs an account"
     },
-    "Cancel booking" : {
-      "comment" : "Your booking: destructive text button that cancels the booking"
-    },
     "Can’t find it? Check spam or promotions. The code works for 10 minutes." : {
       "comment" : "Enter code: help text under the code boxes"
     },
@@ -222,9 +175,6 @@
     },
     "Change photo" : {
       "comment" : "Edit profile: button that picks a new profile photo"
-    },
-    "Change time" : {
-      "comment" : "Your booking: primary button that reopens the booking sheet"
     },
     "Cheap and cosy, like your saves" : {
       "comment" : "Discover card: why it fits"
@@ -268,12 +218,6 @@
     "Cosy" : {
       "comment" : "Write a review: tag chip"
     },
-    "Couldn’t add this booking to your calendar. Check Calendar access in Settings." : {
-      "comment" : "Booked: notice when adding the booking to the calendar fails or is denied"
-    },
-    "Couldn’t cancel your booking. Try again." : {
-      "comment" : "Your booking: notice when cancelling the booking fails"
-    },
     "Couldn’t check the code. Check your connection and try again." : {
       "comment" : "Enter code: error under the code boxes when the code can't be checked"
     },
@@ -297,9 +241,6 @@
     },
     "Date-worthy" : {
       "comment" : "Write a review: tag chip"
-    },
-    "Day" : {
-      "comment" : "Book a table: section label above the day chips"
     },
     "Delete account" : {
       "comment" : "Delete account dialog: destructive button that confirms\nSettings: button that opens the delete account dialog"
@@ -333,9 +274,6 @@
     },
     "Email" : {
       "comment" : "Continue with email: email field label; also the Settings account row"
-    },
-    "Enjoy the %@! We’ll remind you an hour before." : {
-      "comment" : "Booked: message; the value is the food craved, such as pizza"
     },
     "Enter the 6-digit code we sent to" : {
       "comment" : "Enter code: instruction; the email address follows on the next line"
@@ -372,9 +310,6 @@
     "Friendly" : {
       "comment" : "Write a review: tag chip"
     },
-    "Fully booked tonight. Try tomorrow or join the waitlist." : {
-      "comment" : "Book a table: notice when no time is free on the chosen day"
-    },
     "Get started" : {
       "comment" : "Welcome: primary button that starts onboarding"
     },
@@ -398,9 +333,6 @@
     },
     "Home" : {
       "comment" : "Tab bar: Home tab, the swipe deck"
-    },
-    "Home area" : {
-      "comment" : "Edit profile: home area picker label"
     },
     "How was %@?" : {
       "comment" : "Write a review: title; the value is the restaurant name"
@@ -489,6 +421,9 @@
     "Open" : {
       "comment" : "Home card: VoiceOver action that shows details"
     },
+    "Open in Google Maps" : {
+      "comment" : "Book a table: opens the restaurant in Google Maps"
+    },
     "Open late, like your saves" : {
       "comment" : "Discover card: why it fits"
     },
@@ -507,9 +442,6 @@
     "or" : {
       "comment" : "Continue with email: divider between the email field and Continue with Apple"
     },
-    "People" : {
-      "comment" : "Book a table: party size stepper\nBook a table: section label above the party size stepper"
-    },
     "Photo" : {
       "comment" : "Write a review: button that adds a photo"
     },
@@ -519,14 +451,8 @@
     "Pick another area" : {
       "comment" : "Home empty state: button that opens the area picker"
     },
-    "Pick another time" : {
-      "comment" : "Book a table: primary button when no time is free"
-    },
     "Pick up on any phone, anytime" : {
       "comment" : "Account prompt after the first save: third benefit of an account"
-    },
-    "pizza" : {
-      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
     },
     "Pizza" : {
       "comment" : "Food category name on filter and taste chips"
@@ -557,9 +483,6 @@
     },
     "Quick" : {
       "comment" : "Write a review: tag chip, for fast service"
-    },
-    "ramen" : {
-      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
     },
     "Ramen" : {
       "comment" : "Food category name on filter and taste chips"
@@ -609,9 +532,6 @@
     "Sardine pizza" : {
       "comment" : "Dish name on the restaurant detail"
     },
-    "sardines" : {
-      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
-    },
     "Save" : {
       "comment" : "Home card: VoiceOver action"
     },
@@ -632,9 +552,6 @@
     },
     "Saved for later" : {
       "comment" : "Home: toast after saving a place from the deck"
-    },
-    "seafood" : {
-      "comment" : "Booked: food word in “Enjoy the …!”, lowercase"
     },
     "Seafood" : {
       "comment" : "Food category name on filter and taste chips"
@@ -702,14 +619,14 @@
     "Swipe. Eat. Repeat." : {
       "comment" : "Launch screen: tagline under the Matcha wordmark"
     },
-    "Table booked!" : {
-      "comment" : "Booked: title after a table is booked"
-    },
     "Thanks for the review! Your taste ring just got sharper." : {
       "comment" : "Leaves earned: thank-you message after posting a review"
     },
     "That code doesn’t match. Check it or get a new one." : {
       "comment" : "Enter code: error under the code boxes when the code is wrong or expired"
+    },
+    "That username is taken." : {
+      "comment" : "Edit profile: error under the username field when someone else has it"
     },
     "That’s all of %@ for now. Widen your range or try another area." : {
       "comment" : "Home empty state: message; the value is the area name"
@@ -717,20 +634,8 @@
     "The margherita was perfect. Tiny place, book ahead." : {
       "comment" : "Write a review: example text shown in the empty review field"
     },
-    "Time" : {
-      "comment" : "Book a table: section label above the time chips"
-    },
-    "Today" : {
-      "comment" : "Book a table: day chip and booking summary for today"
-    },
-    "Tomorrow" : {
-      "comment" : "Book a table: day chip and booking summary for tomorrow"
-    },
-    "Tonight" : {
-      "comment" : "Restaurant detail: reserve bar kicker above the next free time"
-    },
-    "Tonight · %@" : {
-      "comment" : "Account prompt before booking: when the table is; the value is a time"
+    "Today · %@" : {
+      "comment" : "Check in: when the visit is; the value is the current time"
     },
     "Tonkotsu ramen" : {
       "comment" : "Dish name on the restaurant detail"
@@ -758,6 +663,9 @@
     },
     "Vegetarian options, like your filters" : {
       "comment" : "Why this match: reason about dietary filters"
+    },
+    "We’ll open it so you can pick a time. Check in here after your meal for +30 leaves." : {
+      "comment" : "Book a table: explains the link out to TheFork"
     },
     "We’ll send you a 6-digit code. New or returning, it’s the same step. No password to remember." : {
       "comment" : "Continue with email: subtitle under the title"
@@ -819,13 +727,10 @@
     "you@example.com" : {
       "comment" : "Continue with email: email field placeholder, a sample email address"
     },
-    "Your booking" : {
-      "comment" : "Your booking: screen title"
-    },
     "Your saves and likes come with you" : {
       "comment" : "Account prompt after the first save: first benefit of an account"
     },
-    "Your saves, reviews, %@ leaves and passport stamps will be gone for good. Upcoming bookings are cancelled." : {
+    "Your saves, reviews, %@ leaves and passport stamps will be gone for good." : {
       "comment" : "Delete account dialog: what is lost; the value is the leaves balance"
     },
     "your taste" : {

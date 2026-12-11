@@ -8,7 +8,7 @@ import Testing
 
 @MainActor
 struct ProfileServiceTests {
-    private let service = ProfileService(delay: .zero)
+    private let service = ProfileService(delay: .zero, usesBackend: false)
 
     // NOTE: the profile is shared session state, so tests that edit it keep the name and restore the rest.
     @Test func sampleProfileIsJoana() {
@@ -22,10 +22,9 @@ struct ProfileServiceTests {
     }
 
     @Test func updateIsReturnedByNextRead() async throws {
-        _ = try await service.update(name: "Joana Martins", username: "@joana.cooks", homeAreaID: "alfama")
+        _ = try await service.update(name: "Joana Martins", username: "@joana.cooks")
         let updated = service.profile()
-        _ = try await service.update(name: "Joana Martins", username: "@joana.eats", homeAreaID: "principe-real")
+        _ = try await service.update(name: "Joana Martins", username: "@joana.eats")
         #expect(updated.username == "@joana.cooks")
-        #expect(updated.homeAreaID == "alfama")
     }
 }

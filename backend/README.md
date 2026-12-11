@@ -42,12 +42,14 @@ other environment, set:
 
 | Variable | Example |
 | --- | --- |
-| `DATABASE_URL` | `jdbc:postgresql://db.<ref>.supabase.co:5432/postgres` (dedicated pooler or direct, not the shared pooler) |
+| `DATABASE_URL` | `jdbc:postgresql://db.<ref>.supabase.co:5432/postgres` (direct; the dedicated pooler on `:6543` also works, not the shared pooler) |
 | `DATABASE_USER`, `DATABASE_PASSWORD` | |
 | `DATABASE_POOL_SIZE` | `10` for the API, `5` for a consumer process |
 | `SUPABASE_URL` | `https://<ref>.supabase.co` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` |
 | `MANAGEMENT_ADDRESS` | `0.0.0.0` inside the internal Docker network; defaults to `127.0.0.1` |
+
+Production runs on Hetzner with Docker Compose; see [`deploy/README.md`](../deploy/README.md).
 
 Run Flyway over the direct connection (`db.<ref>.supabase.co:5432`). The
 dedicated pooler (`:6543`) is transaction mode only. Both need IPv6 unless the
@@ -65,6 +67,60 @@ docker build .         # production image
 
 Integration tests start Postgres and Kafka in Docker through Testcontainers,
 so Docker must be running. The first run pulls the images.
+
+## Importing places
+
+The Ingestion module loads a Google Maps scrape (the CSV in `app-matcha/dataset`)
+into places and Catalog drafts. From Google it keeps only the place id, name,
+location, closure flags and the tags we derive from its categories. It does not
+keep the raw rows, ratings, phone numbers, websites, addresses, prices or
+opening hours; curators set those. It is safe to run again: unchanged rows do
+nothing, changed rows update the draft and record what changed, and an older
+scrape never overwrites a newer one.
+
+```bash
+./gradlew bootJar
+java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
+  --matcha.ingestion.import-file=../../dataset/maps.csv
+```
+
+On production, run it as a one-off container next to the live api (no ports
+are published, and the outbox relay is slowed so only the api sends events):
+
+```bash
+cd /opt/matcha && docker compose run --rm --no-deps \
+  -v /tmp/maps.csv:/data/maps.csv:ro -e JAVA_TOOL_OPTIONS=-Xmx768m api \
+  --matcha.ingestion.import-file=/data/maps.csv --matcha.outbox.retry-every=PT24H
+```
+
+It logs a report (rows, rejected rows, merged duplicates, new, changed, paused
+and closed places) and stores it in `ingestion_run`. Only places in Portugal
+become drafts; the rest stay as ingestion records. A place Google marks as
+temporarily closed is paused, and goes back to live (or draft, if it was never
+published) when it reopens, unless a curator paused it. Drafts are hidden from the app until a
+curator publishes them, which needs a hero photo, name, address, location,
+area, cuisine tag, price level and opening hours.
+
+## Booking links
+
+Restaurants can carry a link to their public page on TheFork, which the app
+shows as the way to book. TheFork's terms forbid scraping or bulk-copying its
+content, and there is no open API or Portuguese affiliate programme, so links
+are not matched automatically: a curator finds each restaurant on TheFork and
+adds its page. Load them from a CSV with a `restaurant` column (id or slug) and
+a `thefork_url` column. A blank URL is skipped, and `remove` removes a link:
+
+```bash
+java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
+  --matcha.catalog.booking-links-file=thefork-links.csv
+```
+
+Only https links to a restaurant page on thefork.pt or thefork.com are
+accepted, and tracking parameters are dropped. The report lists unknown restaurants and refused links.
+
+Areas come from `src/main/resources/catalog/areas-lisbon.geojson`: Lisbon's 24
+parishes from CAOP 2025 (Direção-Geral do Território), loaded at startup.
+Restaurants are assigned to the area that contains them.
 
 ## Layout
 

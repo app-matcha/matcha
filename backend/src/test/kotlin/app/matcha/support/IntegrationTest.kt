@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Import
 @SpringBootTest(
     properties = [
         "matcha.supabase.url=${TestTokens.SUPABASE_URL}",
+        "matcha.supabase.service-role-key=",
         "spring.kafka.producer.properties.max.block.ms=2000",
         "spring.kafka.producer.properties.request.timeout.ms=2000",
         "spring.kafka.producer.properties.delivery.timeout.ms=4000",

@@ -14,10 +14,6 @@ struct EditProfileView: View {
     @State private var isSaving = false
     @State private var isPickingPhoto = false
 
-    private var homeAreaName: String {
-        viewModel.areas.first { $0.id == viewModel.homeAreaID }?.name ?? ""
-    }
-
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
@@ -44,39 +40,13 @@ struct EditProfileView: View {
                 LabeledTextField(title: LocalizedStringResource(
                     "Username",
                     comment: "Edit profile: username field label"
-                )) {
+                ), error: viewModel.usernameError) {
                     TextField(text: $viewModel.username) {
                         Text("Username", comment: "Edit profile: username field label")
                     }
                     .textContentType(.username)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                }
-
-                LabeledTextField(title: LocalizedStringResource(
-                    "Home area",
-                    comment: "Edit profile: home area picker label"
-                )) {
-                    Menu {
-                        Picker(selection: $viewModel.homeAreaID) {
-                            ForEach(viewModel.areas) { area in
-                                Text(verbatim: area.name).tag(area.id)
-                            }
-                        } label: {
-                            Text("Home area", comment: "Edit profile: home area picker label")
-                        }
-                    } label: {
-                        HStack {
-                            Text(verbatim: homeAreaName)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Image(systemName: "chevron.up.chevron.down")
-                                .font(.matchaLabel)
-                                .foregroundStyle(.v2Text2)
-                                .accessibilityHidden(true)
-                        }
-                        .contentShape(.rect)
-                    }
-                    .accessibilityValue(Text(verbatim: homeAreaName))
                 }
             }
             .padding(24)

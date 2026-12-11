@@ -17,7 +17,7 @@ struct FeaturedRestaurantCard: View {
     var body: some View {
         let price = String(repeating: "€", count: restaurant.priceLevel)
         VStack(alignment: .leading, spacing: 12) {
-            PhotoPager(count: restaurant.photos.count)
+            PhotoPager(count: max(restaurant.photos.count, restaurant.photoURLs.count))
 
             Spacer(minLength: 0)
 
@@ -44,19 +44,27 @@ struct FeaturedRestaurantCard: View {
             .foregroundStyle(.v2On)
 
             FlowLayout {
-                GlassPill(isGlass: false) { MetaLabel(.rating(restaurant.rating, reviews: nil)) }
-                GlassPill(isGlass: false) { MetaLabel(.distance(restaurant.distance)) }
-                GlassPill(isGlass: false) { MetaLabel(.openNow) }
+                if let rating = restaurant.rating {
+                    GlassPill(isGlass: false) { MetaLabel(.rating(rating, reviews: nil)) }
+                }
+                if let distance = restaurant.distance {
+                    GlassPill(isGlass: false) { MetaLabel(.distance(distance)) }
+                }
+                if restaurant.closesAt != nil {
+                    GlassPill(isGlass: false) { MetaLabel(.openNow) }
+                }
             }
 
-            Label {
-                Text(restaurant.highlight)
-                    .foregroundStyle(.v2On)
-            } icon: {
-                Image(systemName: "heart.fill")
-                    .foregroundStyle(.v2Primary)
+            if let highlight = restaurant.highlight {
+                Label {
+                    Text(highlight)
+                        .foregroundStyle(.v2On)
+                } icon: {
+                    Image(systemName: "heart.fill")
+                        .foregroundStyle(.v2Primary)
+                }
+                .font(.matchaLabel)
             }
-            .font(.matchaLabel)
         }
         .padding(.horizontal, 24)
         .padding(.top, topInset)
@@ -74,10 +82,8 @@ struct FeaturedRestaurantCard: View {
                             startPoint: .top,
                             endPoint: .bottom
                         )
-                    } else if let photo = restaurant.photos.first {
-                        Image(photo)
-                            .resizable()
-                            .scaledToFill()
+                    } else {
+                        RestaurantPhoto(restaurant: restaurant)
                     }
                 }
                 .overlay {
