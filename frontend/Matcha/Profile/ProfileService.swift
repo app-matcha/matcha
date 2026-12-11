@@ -54,6 +54,11 @@ final class ProfileService {
         return response.profile
     }
 
+    func sync(cravings: [String]) async {
+        guard usesBackend else { return }
+        try? await api.request("PUT", "v1/me/preferences", body: ["cravings": cravings])
+    }
+
     func sync(name: String) async {
         guard usesBackend else { return }
         if let response: MeResponse = try? await api.request("PATCH", "v1/me", body: ["name": name]) {

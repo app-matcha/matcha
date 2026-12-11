@@ -35,6 +35,8 @@ final class OnboardingViewModel {
 
     func continueFromCraving() {
         path.append(.notifications)
+        let cravings = CravingOption.allCases.filter(selectedCravings.contains).map(\.rawValue)
+        Task { await profiles.sync(cravings: cravings) }
     }
 
     func close() {
