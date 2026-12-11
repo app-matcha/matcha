@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-enum CravingOption: CaseIterable {
+enum CravingOption: String, CaseIterable {
     case cosy, pizza, seafood, light, brunch
 
     var title: LocalizedStringResource {

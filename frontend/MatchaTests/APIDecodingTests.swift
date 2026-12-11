@@ -92,4 +92,18 @@ struct APIDecodingTests {
         #expect(json.contains("\"action\":\"save\""))
         #expect(!json.contains("deck_id"))
     }
+
+    @Test func matchReasonsBecomeLocalisedRows() throws {
+        let json = Data("""
+        {"id":"r1","name":"Forno","taste_fit":93,"match_reasons":[
+          {"kind":"liked","values":{"count":4,"tag":"pizza"}},
+          {"kind":"distance","values":{"meters":350}},
+          {"kind":"friends","values":{}}
+        ]}
+        """.utf8)
+        let restaurant = try APIClient.decoder.decode(RestaurantResponse.self, from: json).restaurant
+        #expect(restaurant.tasteFit == 93)
+        #expect(restaurant.matchReasons.map(\.kind) == [.liked, .distance])
+        #expect(String(localized: restaurant.matchReasons[0].text) == "You liked 4 pizza spots")
+    }
 }

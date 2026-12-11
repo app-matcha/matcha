@@ -24,6 +24,7 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
     let address: String?
     let phone: String?
     let booking: Booking?
+    let matchReasons: [MatchReasonResponse]?
 
     var restaurant: Restaurant {
         let cuisine = cuisineLine ?? ""
@@ -44,7 +45,7 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
             isTopRated: isTopRated ?? false,
             highlight: nil,
             summary: nil,
-            matchReasons: [],
+            matchReasons: (matchReasons ?? []).enumerated().compactMap { $1.reason(id: $0) },
             dishes: [],
             photos: [],
             address: address ?? "",

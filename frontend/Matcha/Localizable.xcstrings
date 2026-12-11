@@ -750,6 +750,15 @@
     },
     "You’ve seen every spot nearby!" : {
       "comment" : "Home empty state: title when the deck ran out"
+    },
+    "You liked %lld %@ spots" : {
+      "comment" : "Why this match: reason, a count of liked places and a cuisine"
+    },
+    "%lld m from you" : {
+      "comment" : "Why this match: reason, distance in metres"
+    },
+    "Fits your dietary needs" : {
+      "comment" : "Why this match: reason about dietary needs"
     }
   },
   "version" : "1.0"
