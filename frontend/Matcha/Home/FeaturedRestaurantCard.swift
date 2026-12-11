@@ -11,13 +11,14 @@ struct FeaturedRestaurantCard: View {
     var topInset: CGFloat = 0
     /// The photo's size, fixed to the screen so it never rescales while the card is dragged. Nil fills the card.
     var photoSize: CGSize?
+    var photoIndex = 0
 
     @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
         let price = String(repeating: "€", count: restaurant.priceLevel)
         VStack(alignment: .leading, spacing: 12) {
-            PhotoPager(count: max(restaurant.photos.count, restaurant.photoURLs.count))
+            PhotoPager(current: photoIndex, count: restaurant.photoCount)
 
             Spacer(minLength: 0)
 
@@ -83,7 +84,7 @@ struct FeaturedRestaurantCard: View {
                             endPoint: .bottom
                         )
                     } else {
-                        RestaurantPhoto(restaurant: restaurant)
+                        RestaurantPhoto(restaurant: restaurant, index: photoIndex)
                     }
                 }
                 .overlay {
@@ -106,16 +107,20 @@ struct FeaturedRestaurantCard: View {
     }
 
     private struct PhotoPager: View {
+        let current: Int
         let count: Int
 
         var body: some View {
             HStack(spacing: 4) {
                 ForEach(0..<count, id: \.self) { index in
                     Capsule()
-                        .fill(.white.opacity(index == 0 ? 1 : 0.35))
+                        .fill(.white.opacity(index == current ? 1 : 0.35))
                         .frame(height: 4)
                 }
-                Text("1 / \(count)", comment: "Home card: photo pager position, current photo of the total")
+                Text(
+                    "\(current + 1) / \(count)",
+                    comment: "Home card: photo pager position, current photo of the total"
+                )
                     .font(.matchaCaption)
                     .foregroundStyle(.v2On)
                     .fixedSize()
