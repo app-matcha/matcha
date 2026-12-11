@@ -22,7 +22,7 @@ object Contracts {
         pointer: String,
         document: String,
     ): List<String> {
-        val root = (asyncApi.deepCopy<JsonNode>() as ObjectNode).put("\$ref", "#$pointer")
+        val root = (asyncApi.deepCopy() as ObjectNode).put("\$ref", "#$pointer")
         return schemas
             .getSchema(root)
             .validate(json.readTree(document)) { it.executionConfig { config -> config.formatAssertionsEnabled(true) } }
