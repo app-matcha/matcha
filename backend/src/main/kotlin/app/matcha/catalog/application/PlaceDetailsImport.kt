@@ -1,6 +1,7 @@
 package app.matcha.catalog.application
 
 import app.matcha.catalog.domain.CatalogRepository
+import app.matcha.catalog.domain.PhotoStore
 import app.matcha.catalog.domain.PublishRules
 import app.matcha.catalog.domain.RestaurantInfo
 import app.matcha.catalog.domain.RestaurantStatus
@@ -33,6 +34,7 @@ class PlaceDetailsImport(
     private val catalog: CatalogRepository,
     private val curation: Curation,
     private val tx: TransactionTemplate,
+    private val photos: PhotoStore,
 ) {
     fun run(rows: List<PlaceDetailsRow>): PlaceDetailsReport {
         var unknown = 0
@@ -43,6 +45,7 @@ class PlaceDetailsImport(
         val missing = mutableMapOf<String, Int>()
         rows.forEach { row ->
             try {
+                val photo = row.heroPhotoUrl?.let { photos.copy("${row.source}/${row.externalId}", it) }
                 tx.executeWithoutResult {
                     val restaurant = catalog.findBySource(row.source, row.externalId)
                     if (restaurant == null) {
@@ -61,7 +64,10 @@ class PlaceDetailsImport(
                     )
                     val hours = ScrapedDetails.hours(row.hours)
                     if (hours.isNotEmpty()) curation.setHours(id, hours)
-                    row.heroPhotoUrl?.takeIf { restaurant.heroPhotoUrl == null }?.let { curation.setHeroPhoto(id, it) }
+                    photo
+                        ?.takeIf {
+                            restaurant.heroPhotoUrl == null || restaurant.heroPhotoUrl.contains("googleusercontent.com")
+                        }?.let { curation.setHeroPhoto(id, it) }
                     updated++
                     val gaps = PublishRules.missing(requireNotNull(catalog.details(id)))
                     when {
