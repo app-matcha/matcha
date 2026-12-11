@@ -16,6 +16,12 @@ updates:
       semver-major-days: 7
       semver-minor-days: 5
       semver-patch-days: 3
+    ignore:
+      # openapi-request-validator 3.0.0 is compiled against json-schema-validator 2.x;
+      # 3.x (Jackson 3) breaks it at runtime. Drop when it supports 3.x.
+      - dependency-name: "com.networknt:json-schema-validator"
+        update-types:
+          - "version-update:semver-major"
     groups:
       backend:
         update-types:
