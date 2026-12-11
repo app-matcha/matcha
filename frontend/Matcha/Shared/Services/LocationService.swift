@@ -16,7 +16,8 @@ final class LocationService {
 
     func current() async -> CLLocationCoordinate2D? {
         let manager = CLLocationManager()
-        guard [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus) else { return nil }
+        if manager.authorizationStatus == .notDetermined { requestPermission() }
+        guard ![.denied, .restricted].contains(manager.authorizationStatus) else { return nil }
         if let location = manager.location, location.timestamp.timeIntervalSinceNow > -300 {
             return location.coordinate
         }

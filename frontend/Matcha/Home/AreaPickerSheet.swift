@@ -20,11 +20,7 @@ struct AreaPickerSheet: View {
 
             List {
                 Button {
-                    // NOTE: no CoreLocation yet; the nearest sample area stands in for the user's location.
-                    let measured = viewModel.areas.compactMap { area in area.distance.map { (area, $0) } }
-                    if let nearest = measured.min(by: { $0.1 < $1.1 })?.0 {
-                        Task { await viewModel.selectArea(nearest) }
-                    }
+                    Task { await viewModel.useMyLocation() }
                 } label: {
                     Label {
                         Text("Use my location", comment: "Area picker sheet: row that picks the area nearest the user")

@@ -759,6 +759,18 @@
     },
     "Fits your dietary needs" : {
       "comment" : "Why this match: reason about dietary needs"
+    },
+    "Location is off" : {
+      "comment" : "Home: alert title when location access is denied",
+      "extractionState" : "manual"
+    },
+    "Open Settings" : {
+      "comment" : "Home: location alert button that opens the app's settings",
+      "extractionState" : "manual"
+    },
+    "Allow location in Settings to see places near you." : {
+      "comment" : "Home: location alert message",
+      "extractionState" : "manual"
     }
   },
   "version" : "1.0"
