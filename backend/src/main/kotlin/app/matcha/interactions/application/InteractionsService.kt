@@ -5,6 +5,8 @@ import app.matcha.catalog.RestaurantCards
 import app.matcha.identity.UserDeleted
 import app.matcha.identity.UserMerged
 import app.matcha.interactions.DeckExclusions
+import app.matcha.interactions.Matches
+import app.matcha.interactions.RecommendationRejected
 import app.matcha.interactions.RestaurantSaved
 import app.matcha.interactions.RestaurantUnsaved
 import app.matcha.interactions.SwipeRecorded
@@ -50,6 +52,7 @@ class InteractionsService(
     private val restaurants: RestaurantCards,
     private val events: ApplicationEventPublisher,
     private val clock: Clock,
+    private val matches: Matches,
 ) : DeckExclusions {
     fun record(
         userId: UUID,
@@ -63,13 +66,20 @@ class InteractionsService(
                 Swipe(input.id, userId, input.restaurantId, action, input.deckId, input.position, input.dwellMs, input.clientTs)
             }
         val accepted = swipes.filter { restaurants.exists(it.restaurantId) }
-        accepted.filter(interactions::insert).forEach { swipe ->
+        val made = mutableListOf<MatchView>()
+        accepted.forEach { swipe ->
+            val fit = if (swipe.action == SwipeAction.LIKE) matches.matchFit(userId, swipe.restaurantId) else null
+            if (!interactions.insert(swipe)) return@forEach
             events.publishEvent(
                 SwipeRecorded(userId, swipe.id, swipe.restaurantId, swipe.action.value, swipe.deckId, swipe.position, swipe.dwellMs),
             )
             if (swipe.action == SwipeAction.SAVE) saveIfNew(userId, swipe.restaurantId)
+            if (fit != null) {
+                matches.matched(userId, swipe.restaurantId, swipe.deckId, fit)
+                made += MatchView(swipe.restaurantId, fit)
+            }
         }
-        return SwipeBatchView(accepted.size, emptyList())
+        return SwipeBatchView(accepted.size, made)
     }
 
     fun undo(
@@ -96,6 +106,14 @@ class InteractionsService(
         restaurantId: UUID,
     ) {
         if (interactions.unsave(userId, restaurantId)) events.publishEvent(RestaurantUnsaved(userId, restaurantId))
+    }
+
+    fun reject(
+        userId: UUID,
+        restaurantId: UUID,
+    ) {
+        if (!restaurants.exists(restaurantId)) throw NotFoundException("No such restaurant")
+        if (interactions.reject(userId, restaurantId)) events.publishEvent(RecommendationRejected(userId, restaurantId))
     }
 
     @Transactional(readOnly = true)

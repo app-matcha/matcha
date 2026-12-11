@@ -1,24 +1,38 @@
 package app.matcha.discovery.application
 
 import app.matcha.catalog.CardQuery
+import app.matcha.catalog.MatchReason
 import app.matcha.catalog.Point
 import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.RestaurantCards
+import app.matcha.discovery.DeckServed
 import app.matcha.interactions.DeckExclusions
 import app.matcha.platform.web.BadRequestException
+import com.fasterxml.jackson.annotation.JsonUnwrapped
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
+
+data class DeckCard(
+    @get:JsonUnwrapped val card: RestaurantCard,
+    val tasteFit: Int?,
+    val matchReasons: List<MatchReason>?,
+)
 
 data class DeckView(
     val deckId: UUID,
     val algorithmVersion: String,
-    val cards: List<RestaurantCard>,
+    val cards: List<DeckCard>,
 )
 
 @Service
+@Transactional
 class DeckService(
     private val restaurants: RestaurantCards,
     private val exclusions: DeckExclusions,
+    private val tastes: TasteService,
+    private val events: ApplicationEventPublisher,
 ) {
     fun deck(
         userId: UUID,
@@ -37,12 +51,48 @@ class DeckService(
             throw BadRequestException("invalid_request", "distance_km needs lat and lng and must be positive")
         }
         if (limit !in 1..MAX_CARDS) throw BadRequestException("invalid_request", "limit must be between 1 and $MAX_CARDS")
-        val query = CardQuery(areaId, near, distanceKm?.times(1000), limit, exclusions.hiddenFromDeck(userId))
-        return DeckView(UUID.randomUUID(), UNRANKED, restaurants.live(query))
+        val pool = restaurants.live(CardQuery(areaId, near, distanceKm?.times(1000), POOL, exclusions.hiddenFromDeck(userId)))
+        val traits = restaurants.traits(pool.map { it.id })
+        val taste = tastes.taste(userId)
+        val ranked =
+            pool
+                .map { card ->
+                    val fit = if (taste.isKnown) taste.fit(traits[card.id]) else null
+                    Ranked(DeckCard(card, fit, fit?.let { taste.reasons(card, traits[card.id]) }), traits[card.id]?.cuisines?.firstOrNull())
+                }.sortedByDescending { it.card.tasteFit ?: 0 }
+        val cards = spread(ranked).take(limit).map { it.card }
+        val deck = DeckView(UUID.randomUUID(), if (taste.isKnown) TASTE else UNRANKED, cards)
+        events.publishEvent(DeckServed(userId, deck.deckId, areaId, deck.algorithmVersion, cards.map { it.card.id }))
+        return deck
     }
+
+    private fun spread(ranked: List<Ranked>): List<Ranked> {
+        val left = ranked.toMutableList()
+        val spread = mutableListOf<Ranked>()
+        while (left.isNotEmpty()) {
+            val streak =
+                spread
+                    .takeLast(MAX_SAME_CUISINE)
+                    .map { it.cuisine }
+                    .distinct()
+                    .singleOrNull()
+                    ?.takeIf { spread.size >= MAX_SAME_CUISINE }
+            val next = left.indexOfFirst { streak == null || it.cuisine != streak }.coerceAtLeast(0)
+            spread += left.removeAt(next)
+        }
+        return spread
+    }
+
+    private data class Ranked(
+        val card: DeckCard,
+        val cuisine: String?,
+    )
 
     private companion object {
         const val MAX_CARDS = 50
+        const val POOL = 100
+        const val MAX_SAME_CUISINE = 2
         const val UNRANKED = "unranked-1"
+        const val TASTE = "taste-1"
     }
 }

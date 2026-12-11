@@ -21,6 +21,7 @@ class TestRestaurants(
     fun published(
         name: String,
         at: Pair<Double, Double> = ScrapeRows.BELEM_TOWER,
+        tags: List<String> = emptyList(),
     ): UUID {
         val externalId = ScrapeRows.newId()
         import.run("google", "test", format.read(StringReader(ScrapeRows.csv(listOf(ScrapeRows.placeFormat(externalId, name, at))))))
@@ -28,6 +29,7 @@ class TestRestaurants(
         curation.setInfo(id, RestaurantInfo("Avenida Brasília, 1400-038 Lisboa", "+351213620034", null, 2))
         curation.setHours(id, (1..7).map { OpeningInterval(it, 720, 900) })
         curation.setHeroPhoto(id, "https://photos.matcha.test/$id.jpg")
+        if (tags.isNotEmpty()) curation.setTags(id, tags)
         curation.publish(id)
         return id
     }

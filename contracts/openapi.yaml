@@ -264,8 +264,10 @@ paths:
       operationId: getDeck
       summary: A ranked deck of restaurant cards
       description: Live restaurants in an area, or nearest first around lat and lng. Give area_id, or lat and lng.
-        Leaves out places the user saved, and places they liked or skipped in the last 14 days unless that swipe was
-        rewound. Ranking, taste fit, match reasons and the filters other than distance_km are not applied yet.
+        Leaves out places the user saved or marked Not for me, and places they liked or skipped in the last 14 days
+        unless that swipe was rewound. Once the user's taste is known from cravings or swipes, cards are ordered by
+        taste fit, with at most two of the same cuisine in a row, and carry taste_fit and match_reasons. The filters
+        other than distance_km are not applied yet.
       parameters:
       - name: area_id
         in: query
@@ -351,7 +353,8 @@ paths:
       operationId: postSwipes
       summary: Record a batch of swipes
       description: A swipe whose id was already recorded counts once. A save swipe also saves the place. Swipes on
-        restaurants that do not exist are not accepted. matches stays empty until taste fit exists.
+        restaurants that do not exist are not accepted. A like on a place whose taste fit was at or above the match
+        threshold, 90 by default, is returned in matches.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -406,6 +409,8 @@ paths:
       - Interactions
       operationId: rejectRecommendation
       summary: Not for me, show fewer like this
+      description: The place leaves the deck, and similar places rank lower than after a skip. Rejecting twice is a
+        no-op.
       parameters:
       - name: restaurant_id
         in: path
@@ -416,6 +421,8 @@ paths:
       responses:
         '204':
           description: Recorded
+        '404':
+          $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/me/saved:
@@ -1146,7 +1153,8 @@ components:
           - friends
         values:
           type: object
-          description: Numbers and names the app puts into the localised sentence
+          description: Numbers and names the app puts into the localised sentence. liked has count and tag (a tag
+            slug), price has level, distance has meters, open_until has time.
           additionalProperties: true
     RestaurantCard:
       type: object
