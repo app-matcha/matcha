@@ -47,7 +47,19 @@ data class OpeningHours(
 
     fun isOpen(at: ZonedDateTime) = closesAt(at) != null
 
+    fun isOpenLate(at: ZonedDateTime): Boolean {
+        val weekday = at.dayOfWeek.value
+        val yesterday = if (weekday == 1) 7 else weekday - 1
+        val minute = at.toLocalTime().toSecondOfDay() / 60
+        return intervals.any {
+            (it.weekday == weekday && (it.overnight || it.closesMinute >= LATE_MINUTE)) ||
+                (it.weekday == yesterday && it.overnight && minute < it.closesMinute)
+        }
+    }
+
     companion object {
+        private const val LATE_MINUTE = 23 * 60
+
         fun closingLabel(minute: Int): String = OpeningInterval.format(minute % OpeningInterval.MINUTES_PER_DAY)
     }
 }

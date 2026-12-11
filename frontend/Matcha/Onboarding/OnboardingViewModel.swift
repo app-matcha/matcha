@@ -11,9 +11,11 @@ final class OnboardingViewModel {
     var path: [OnboardingRoute] = []
     private(set) var selectedCravings: Set<CravingOption> = []
     private let profiles: ProfileService
+    private let location: LocationService
 
-    init(profiles: ProfileService = .init()) {
+    init(profiles: ProfileService = .init(), location: LocationService = .shared) {
         self.profiles = profiles
+        self.location = location
     }
 
     func getStarted() {
@@ -30,6 +32,11 @@ final class OnboardingViewModel {
     }
 
     func continueFromLocation() {
+        location.requestPermission()
+        path.append(.craving)
+    }
+
+    func skipLocation() {
         path.append(.craving)
     }
 

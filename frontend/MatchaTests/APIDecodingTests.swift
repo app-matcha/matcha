@@ -106,4 +106,17 @@ struct APIDecodingTests {
         #expect(restaurant.matchReasons.map(\.kind) == [.liked, .distance])
         #expect(String(localized: restaurant.matchReasons[0].text) == "You liked 4 pizza spots")
     }
+
+    @Test func filtersBecomeDeckQueryItems() {
+        var filters = DiscoverFilters()
+        #expect(filters.queryItems(nearby: false).isEmpty)
+        filters.prices = [2, 1]
+        filters.openNow = true
+        filters.vegetarian = true
+        filters.glutenFree = true
+        let query = filters.queryItems(nearby: true).map { "\($0.name)=\($0.value ?? "")" }
+        #expect(query == [
+            "distance_km=1.0", "prices=1", "prices=2", "open_now=true", "dietary=vegetarian", "dietary=gluten_free"
+        ])
+    }
 }

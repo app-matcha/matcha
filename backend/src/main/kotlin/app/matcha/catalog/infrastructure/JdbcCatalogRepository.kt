@@ -106,6 +106,10 @@ class JdbcCatalogRepository(
                 where r.status = 'live'
                   and (cast(:areaId as text) is null or r.area_id = :areaId)
                   and not (r.id = any(cast(:excluded as uuid[])))
+                  and (cardinality(cast(:prices as int[])) = 0 or r.price_level = any(cast(:prices as int[])))
+                  and (select count(*) from catalog_restaurant_tag rt join catalog_tag t on t.id = rt.tag_id
+                       where rt.restaurant_id = r.id and t.kind = 'dietary' and t.slug = any(cast(:dietary as text[])))
+                      = cardinality(cast(:dietary as text[]))
                   and (cast(:radius as double precision) is null
                        or ST_DWithin(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography, :radius))
                 order by distance_m nulls last, random()
@@ -117,6 +121,8 @@ class JdbcCatalogRepository(
             .param("radius", query.radiusM, java.sql.Types.DOUBLE)
             .param("limit", query.limit)
             .param("excluded", query.excluded.joinToString(",", "{", "}"))
+            .param("prices", query.prices.joinToString(",", "{", "}"))
+            .param("dietary", query.dietary.joinToString(",", "{", "}"))
             .query { rs, _ -> DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject("distance_m") as Int?) }
             .list()
 

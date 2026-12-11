@@ -20,6 +20,21 @@ data class DeckCard(
     val matchReasons: List<MatchReason>?,
 )
 
+data class DeckFilters(
+    val prices: Set<Int> = emptySet(),
+    val openNow: Boolean = false,
+    val lateNight: Boolean = false,
+    val dietary: Set<String> = emptySet(),
+) {
+    fun asMap(): Map<String, Any> =
+        buildMap {
+            if (prices.isNotEmpty()) put("prices", prices.sorted())
+            if (openNow) put("open_now", true)
+            if (lateNight) put("late_night", true)
+            if (dietary.isNotEmpty()) put("dietary", dietary.sorted())
+        }
+}
+
 data class DeckView(
     val deckId: UUID,
     val algorithmVersion: String,
@@ -40,6 +55,7 @@ class DeckService(
         lat: Double?,
         lng: Double?,
         distanceKm: Double?,
+        filters: DeckFilters,
         limit: Int,
     ): DeckView {
         if ((lat == null) != (lng == null)) throw BadRequestException("invalid_request", "Give both lat and lng, or neither")
@@ -51,18 +67,38 @@ class DeckService(
             throw BadRequestException("invalid_request", "distance_km needs lat and lng and must be positive")
         }
         if (limit !in 1..MAX_CARDS) throw BadRequestException("invalid_request", "limit must be between 1 and $MAX_CARDS")
-        val pool = restaurants.live(CardQuery(areaId, near, distanceKm?.times(1000), POOL, exclusions.hiddenFromDeck(userId)))
+        if (filters.prices.any { it !in 1..4 }) throw BadRequestException("invalid_request", "prices must be between 1 and 4")
+        val diets =
+            filters.dietary.map {
+                DIETS[it]
+                    ?: throw BadRequestException("invalid_request", "dietary must be vegetarian, vegan or gluten_free")
+            }
+        val query =
+            CardQuery(
+                areaId,
+                near,
+                distanceKm?.times(1000),
+                POOL,
+                exclusions.hiddenFromDeck(userId),
+                filters.prices,
+                diets.toSet(),
+                filters.openNow,
+                filters.lateNight,
+            )
+        val pool = restaurants.live(query)
+        val dietary = filters.dietary.takeIf { it.isNotEmpty() }?.let { MatchReason("dietary", mapOf("diets" to it.sorted())) }
         val traits = restaurants.traits(pool.map { it.id })
         val taste = tastes.taste(userId)
         val ranked =
             pool
                 .map { card ->
                     val fit = if (taste.isKnown) taste.fit(traits[card.id]) else null
-                    Ranked(DeckCard(card, fit, fit?.let { taste.reasons(card, traits[card.id]) }), traits[card.id]?.cuisines?.firstOrNull())
+                    val reasons = fit?.let { taste.reasons(card, traits[card.id]) + listOfNotNull(dietary) }
+                    Ranked(DeckCard(card, fit, reasons), traits[card.id]?.cuisines?.firstOrNull())
                 }.sortedByDescending { it.card.tasteFit ?: 0 }
         val cards = spread(ranked).take(limit).map { it.card }
         val deck = DeckView(UUID.randomUUID(), if (taste.isKnown) TASTE else UNRANKED, cards)
-        events.publishEvent(DeckServed(userId, deck.deckId, areaId, deck.algorithmVersion, cards.map { it.card.id }))
+        events.publishEvent(DeckServed(userId, deck.deckId, areaId, deck.algorithmVersion, cards.map { it.card.id }, filters.asMap()))
         return deck
     }
 
@@ -94,5 +130,6 @@ class DeckService(
         const val MAX_SAME_CUISINE = 2
         const val UNRANKED = "unranked-1"
         const val TASTE = "taste-1"
+        val DIETS = mapOf("vegetarian" to "vegetarian", "vegan" to "vegan", "gluten_free" to "gluten-free")
     }
 }

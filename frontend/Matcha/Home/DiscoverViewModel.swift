@@ -16,6 +16,8 @@ final class DiscoverViewModel {
 
     private let service: RestaurantService
     private let interactions: InteractionsService
+    private let location: LocationService
+    private var isNearby = true
     private var deckID: UUID?
     private var positions: [Restaurant.ID: Int] = [:]
     private var lastSwipe: (restaurant: Restaurant, action: SwipeAction)?
@@ -40,10 +42,12 @@ final class DiscoverViewModel {
     init(
         restaurants: RestaurantService = .init(),
         rewards: RewardsService = .init(),
-        interactions: InteractionsService = .init()
+        interactions: InteractionsService = .init(),
+        location: LocationService = .shared
     ) {
         service = restaurants
         self.interactions = interactions
+        self.location = location
         balance = rewards.balance()
     }
 
@@ -68,7 +72,8 @@ final class DiscoverViewModel {
                 state = .empty
                 return
             }
-            let deck = try await service.deck(areaID: selectedArea.id)
+            let near = isNearby ? await location.current() : nil
+            let deck = try await service.deck(areaID: selectedArea.id, near: near, filters: filters)
             cards = deck.restaurants
             deckID = deck.id
             positions = Dictionary(uniqueKeysWithValues: deck.restaurants.enumerated().map { ($1.id, $0) })
@@ -165,6 +170,7 @@ final class DiscoverViewModel {
 
     func selectArea(_ area: Area) async {
         selectedArea = area
+        isNearby = false
         await load()
     }
 

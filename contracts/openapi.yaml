@@ -266,8 +266,9 @@ paths:
       description: Live restaurants in an area, or nearest first around lat and lng. Give area_id, or lat and lng.
         Leaves out places the user saved or marked Not for me, and places they liked or skipped in the last 14 days
         unless that swipe was rewound. Once the user's taste is known from cravings or swipes, cards are ordered by
-        taste fit, with at most two of the same cuisine in a row, and carry taste_fit and match_reasons. The filters
-        other than distance_km are not applied yet.
+        taste fit, with at most two of the same cuisine in a row, and carry taste_fit and match_reasons. Every card
+        satisfies all filters given. late_night means the place closes at 23:00 or later today, and dietary means
+        the place has every tag asked for.
       parameters:
       - name: area_id
         in: query
@@ -296,6 +297,8 @@ paths:
       - name: prices
         in: query
         required: false
+        style: form
+        explode: true
         description: Allowed price levels
         schema:
           type: array
@@ -318,6 +321,8 @@ paths:
       - name: dietary
         in: query
         required: false
+        style: form
+        explode: true
         description: Dietary filters
         schema:
           type: array
@@ -1154,7 +1159,8 @@ components:
         values:
           type: object
           description: Numbers and names the app puts into the localised sentence. liked has count and tag (a tag
-            slug), price has level, distance has meters, open_until has time.
+            slug), price has level, distance has meters, open_until has time,
+            dietary has diets.
           additionalProperties: true
     RestaurantCard:
       type: object

@@ -24,6 +24,7 @@ data class DeckServed(
     val areaId: String?,
     val algorithmVersion: String,
     val restaurantIds: List<UUID>,
+    val filters: Map<String, Any>,
     override val meta: EventMeta = EventMeta(actorId = userId),
 ) : DiscoveryEvent
 

@@ -3,6 +3,7 @@
 //  Matcha
 //
 
+import CoreLocation
 import Foundation
 
 final class RestaurantService {
@@ -26,12 +27,22 @@ final class RestaurantService {
         self.usesBackend = usesBackend
     }
 
-    func deck(areaID: Area.ID) async throws -> Deck {
+    func deck(
+        areaID: Area.ID,
+        near: CLLocationCoordinate2D? = nil,
+        filters: DiscoverFilters = .init()
+    ) async throws -> Deck {
         if usesBackend {
+            let place = near.map {
+                [
+                    URLQueryItem(name: "lat", value: String($0.latitude)),
+                    URLQueryItem(name: "lng", value: String($0.longitude))
+                ]
+            } ?? [URLQueryItem(name: "area_id", value: areaID)]
             let response: DeckResponse = try await api.request(
                 "GET",
                 "v1/deck",
-                query: [URLQueryItem(name: "area_id", value: areaID)]
+                query: place + filters.queryItems(nearby: near != nil)
             )
             let restaurants = response.cards.map { remember($0.restaurant) }
             return Deck(id: response.deckId, restaurants: restaurants, isOffline: false)
