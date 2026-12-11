@@ -106,8 +106,17 @@ class CatalogQueries(
 
     override fun live(query: CardQuery): List<RestaurantCard> =
         catalog
-            .deck(DeckQuery(query.areaId, query.near?.let { GeoPoint(it.lat, it.lng) }, query.radiusM, query.limit, query.excluded))
-            .mapNotNull { entry -> liveDetails(entry.id)?.card(entry.distanceM) }
+            .deck(
+                DeckQuery(
+                    query.areaId,
+                    query.near?.let { GeoPoint(it.lat, it.lng) },
+                    query.radiusM,
+                    query.limit,
+                    query.excluded,
+                    query.prices,
+                    query.dietary,
+                ),
+            ).mapNotNull { entry -> liveDetails(entry.id)?.takeIf { it.matches(query) }?.card(entry.distanceM) }
 
     override fun live(ids: List<UUID>): List<RestaurantCard> = ids.mapNotNull { liveDetails(it)?.card(null) }
 
@@ -150,6 +159,11 @@ class CatalogQueries(
             summaryReason = fit?.matchReasons?.firstOrNull(),
             matchReasons = fit?.matchReasons,
         )
+    }
+
+    private fun RestaurantDetails.matches(query: CardQuery): Boolean {
+        val now = clock.instant().atZone(ZoneId.of(timezone ?: DEFAULT_ZONE))
+        return (!query.openNow || hours.isOpen(now)) && (!query.lateNight || hours.isOpenLate(now))
     }
 
     private fun RestaurantDetails.card(distanceM: Int?): RestaurantCard {

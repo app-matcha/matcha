@@ -18,6 +18,8 @@ data class DeckQuery(
     val radiusM: Double?,
     val limit: Int,
     val excluded: Set<UUID>,
+    val prices: Set<Int> = emptySet(),
+    val dietary: Set<String> = emptySet(),
 )
 
 data class DeckEntry(

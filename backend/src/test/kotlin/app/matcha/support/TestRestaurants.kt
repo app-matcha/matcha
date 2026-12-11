@@ -22,12 +22,14 @@ class TestRestaurants(
         name: String,
         at: Pair<Double, Double> = ScrapeRows.BELEM_TOWER,
         tags: List<String> = emptyList(),
+        price: Int = 2,
+        hours: List<OpeningInterval> = (1..7).map { OpeningInterval(it, 720, 900) },
     ): UUID {
         val externalId = ScrapeRows.newId()
         import.run("google", "test", format.read(StringReader(ScrapeRows.csv(listOf(ScrapeRows.placeFormat(externalId, name, at))))))
         val id = jdbc.queryForObject("select id from catalog_restaurant where external_id = ?", UUID::class.java, externalId)!!
-        curation.setInfo(id, RestaurantInfo("Avenida Brasília, 1400-038 Lisboa", "+351213620034", null, 2))
-        curation.setHours(id, (1..7).map { OpeningInterval(it, 720, 900) })
+        curation.setInfo(id, RestaurantInfo("Avenida Brasília, 1400-038 Lisboa", "+351213620034", null, price))
+        curation.setHours(id, hours)
         curation.setHeroPhoto(id, "https://photos.matcha.test/$id.jpg")
         if (tags.isNotEmpty()) curation.setTags(id, tags)
         curation.publish(id)

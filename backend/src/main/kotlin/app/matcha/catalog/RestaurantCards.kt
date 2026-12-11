@@ -29,6 +29,10 @@ data class CardQuery(
     val radiusM: Double?,
     val limit: Int,
     val excluded: Set<UUID>,
+    val prices: Set<Int> = emptySet(),
+    val dietary: Set<String> = emptySet(),
+    val openNow: Boolean = false,
+    val lateNight: Boolean = false,
 )
 
 data class RestaurantTraits(
