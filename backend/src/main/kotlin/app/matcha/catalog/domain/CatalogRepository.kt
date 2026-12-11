@@ -16,6 +16,7 @@ data class DeckQuery(
     val near: GeoPoint?,
     val radiusM: Double?,
     val limit: Int,
+    val excluded: Set<UUID>,
 )
 
 data class DeckEntry(

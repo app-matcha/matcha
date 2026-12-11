@@ -1,5 +1,9 @@
 package app.matcha.catalog.application
 
+import app.matcha.catalog.CardQuery
+import app.matcha.catalog.Point
+import app.matcha.catalog.RestaurantCard
+import app.matcha.catalog.RestaurantCards
 import app.matcha.catalog.domain.AreaSummary
 import app.matcha.catalog.domain.BookingLinks
 import app.matcha.catalog.domain.CatalogRepository
@@ -33,11 +37,6 @@ data class TagView(
     val label: String,
 )
 
-data class PointView(
-    val lat: Double,
-    val lng: Double,
-)
-
 data class HoursView(
     val weekday: Int,
     val opens: String,
@@ -55,28 +54,6 @@ data class DishView(
     val photoUrl: String?,
 )
 
-data class RestaurantCardView(
-    val id: UUID,
-    val slug: String,
-    val name: String,
-    val cuisineLine: String?,
-    val category: String?,
-    val priceLevel: Int?,
-    val area: String?,
-    val distanceM: Int?,
-    val closesAt: String?,
-    val isOpenNow: Boolean?,
-    val heroPhotoUrl: String?,
-    val photoUrls: List<String>,
-    val location: PointView?,
-)
-
-data class DeckView(
-    val deckId: UUID,
-    val algorithmVersion: String,
-    val cards: List<RestaurantCardView>,
-)
-
 data class RestaurantDetailView(
     val id: UUID,
     val slug: String,
@@ -89,7 +66,7 @@ data class RestaurantDetailView(
     val isOpenNow: Boolean?,
     val heroPhotoUrl: String?,
     val photoUrls: List<String>,
-    val location: PointView?,
+    val location: Point?,
     val address: String?,
     val phone: String?,
     val dishes: List<DishView>,
@@ -102,7 +79,7 @@ data class RestaurantDetailView(
 class CatalogQueries(
     private val catalog: CatalogRepository,
     private val clock: Clock,
-) {
+) : RestaurantCards {
     fun areas(
         lat: Double?,
         lng: Double?,
@@ -120,29 +97,19 @@ class CatalogQueries(
 
     fun tags(): List<TagView> = catalog.tags().map { TagView(it.id, it.kind.value, it.slug, it.label) }
 
-    fun deck(
-        areaId: String?,
-        lat: Double?,
-        lng: Double?,
-        distanceKm: Double?,
-        limit: Int,
-    ): DeckView {
-        val near = point(lat, lng)
-        if ((areaId == null) == (near == null)) throw BadRequestException("invalid_request", "Give area_id, or lat and lng")
-        if (distanceKm != null && (near == null || distanceKm <= 0)) {
-            throw BadRequestException("invalid_request", "distance_km needs lat and lng and must be positive")
-        }
-        if (limit !in 1..MAX_DECK) throw BadRequestException("invalid_request", "limit must be between 1 and $MAX_DECK")
-        val cards =
-            catalog.deck(DeckQuery(areaId, near, distanceKm?.times(1000), limit)).mapNotNull { entry ->
-                catalog.details(entry.id)?.takeIf { it.restaurant.status == RestaurantStatus.LIVE }?.card(entry.distanceM)
-            }
-        return DeckView(UUID.randomUUID(), UNRANKED, cards)
-    }
+    override fun live(query: CardQuery): List<RestaurantCard> =
+        catalog
+            .deck(DeckQuery(query.areaId, query.near?.let { GeoPoint(it.lat, it.lng) }, query.radiusM, query.limit, query.excluded))
+            .mapNotNull { entry -> liveDetails(entry.id)?.card(entry.distanceM) }
+
+    override fun live(ids: List<UUID>): List<RestaurantCard> = ids.mapNotNull { liveDetails(it)?.card(null) }
+
+    override fun exists(id: UUID) = catalog.exists(id)
+
+    private fun liveDetails(id: UUID) = catalog.details(id)?.takeIf { it.restaurant.status == RestaurantStatus.LIVE }
 
     fun restaurant(id: UUID): RestaurantDetailView {
-        val details =
-            catalog.details(id)?.takeIf { it.restaurant.status == RestaurantStatus.LIVE } ?: throw NotFoundException("No such restaurant")
+        val details = liveDetails(id) ?: throw NotFoundException("No such restaurant")
         val restaurant = details.restaurant
         val card = details.card(null)
         return RestaurantDetailView(
@@ -169,10 +136,10 @@ class CatalogQueries(
         )
     }
 
-    private fun RestaurantDetails.card(distanceM: Int?): RestaurantCardView {
+    private fun RestaurantDetails.card(distanceM: Int?): RestaurantCard {
         val now = clock.instant().atZone(ZoneId.of(timezone ?: DEFAULT_ZONE))
         val closesAt = hours.closesAt(now)
-        return RestaurantCardView(
+        return RestaurantCard(
             id = restaurant.id,
             slug = restaurant.slug,
             name = restaurant.name,
@@ -189,7 +156,7 @@ class CatalogQueries(
             isOpenNow = if (hours.isKnown) closesAt != null else null,
             heroPhotoUrl = restaurant.heroPhotoUrl,
             photoUrls = photoUrls,
-            location = restaurant.location?.let { PointView(it.lat, it.lng) },
+            location = restaurant.location?.let { Point(it.lat, it.lng) },
         )
     }
 
@@ -197,7 +164,5 @@ class CatalogQueries(
 
     private companion object {
         const val DEFAULT_ZONE = "Europe/Lisbon"
-        const val MAX_DECK = 50
-        const val UNRANKED = "unranked-1"
     }
 }

@@ -1,0 +1,124 @@
+package app.matcha.interactions.application
+
+import app.matcha.catalog.RestaurantCard
+import app.matcha.catalog.RestaurantCards
+import app.matcha.identity.UserDeleted
+import app.matcha.identity.UserMerged
+import app.matcha.interactions.DeckExclusions
+import app.matcha.interactions.RestaurantSaved
+import app.matcha.interactions.RestaurantUnsaved
+import app.matcha.interactions.SwipeRecorded
+import app.matcha.interactions.SwipeUndone
+import app.matcha.interactions.domain.InteractionsRepository
+import app.matcha.interactions.domain.Swipe
+import app.matcha.interactions.domain.SwipeAction
+import app.matcha.platform.web.BadRequestException
+import app.matcha.platform.web.NotFoundException
+import org.springframework.context.ApplicationEventPublisher
+import org.springframework.modulith.events.ApplicationModuleListener
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.util.UUID
+
+data class SwipeInput(
+    val id: UUID,
+    val restaurantId: UUID,
+    val deckId: UUID?,
+    val position: Int?,
+    val action: String,
+    val dwellMs: Int?,
+    val clientTs: Instant,
+)
+
+data class MatchView(
+    val restaurantId: UUID,
+    val tasteFit: Int,
+)
+
+data class SwipeBatchView(
+    val accepted: Int,
+    val matches: List<MatchView>,
+)
+
+@Service
+@Transactional
+class InteractionsService(
+    private val interactions: InteractionsRepository,
+    private val restaurants: RestaurantCards,
+    private val events: ApplicationEventPublisher,
+    private val clock: Clock,
+) : DeckExclusions {
+    fun record(
+        userId: UUID,
+        inputs: List<SwipeInput>,
+    ): SwipeBatchView {
+        if (inputs.size > MAX_BATCH) throw BadRequestException("invalid_request", "Send at most $MAX_BATCH swipes at once")
+        val swipes =
+            inputs.map { input ->
+                val action =
+                    SwipeAction.of(input.action) ?: throw BadRequestException("invalid_request", "action must be like, skip or save")
+                Swipe(input.id, userId, input.restaurantId, action, input.deckId, input.position, input.dwellMs, input.clientTs)
+            }
+        val accepted = swipes.filter { restaurants.exists(it.restaurantId) }
+        accepted.filter(interactions::insert).forEach { swipe ->
+            events.publishEvent(
+                SwipeRecorded(userId, swipe.id, swipe.restaurantId, swipe.action.value, swipe.deckId, swipe.position, swipe.dwellMs),
+            )
+            if (swipe.action == SwipeAction.SAVE) saveIfNew(userId, swipe.restaurantId)
+        }
+        return SwipeBatchView(accepted.size, emptyList())
+    }
+
+    fun undo(
+        userId: UUID,
+        swipeId: UUID,
+    ) {
+        val swipe = interactions.lockSwipe(swipeId, userId) ?: throw NotFoundException("No such swipe")
+        if (swipe.undoneAt != null) return
+        interactions.markUndone(swipe.id, clock.instant())
+        events.publishEvent(SwipeUndone(userId, swipe.id, swipe.restaurantId, swipe.action.value))
+        if (swipe.action == SwipeAction.SAVE) unsave(userId, swipe.restaurantId)
+    }
+
+    fun save(
+        userId: UUID,
+        restaurantId: UUID,
+    ) {
+        if (!restaurants.exists(restaurantId)) throw NotFoundException("No such restaurant")
+        saveIfNew(userId, restaurantId)
+    }
+
+    fun unsave(
+        userId: UUID,
+        restaurantId: UUID,
+    ) {
+        if (interactions.unsave(userId, restaurantId)) events.publishEvent(RestaurantUnsaved(userId, restaurantId))
+    }
+
+    @Transactional(readOnly = true)
+    fun saved(userId: UUID): List<RestaurantCard> = restaurants.live(interactions.savedIds(userId))
+
+    @Transactional(readOnly = true)
+    override fun hiddenFromDeck(userId: UUID): Set<UUID> = interactions.hiddenFromDeck(userId, clock.instant().minus(SWIPE_MEMORY))
+
+    @ApplicationModuleListener
+    fun on(event: UserDeleted) = interactions.deleteUser(event.userId)
+
+    @ApplicationModuleListener
+    fun on(event: UserMerged) = interactions.mergeUser(from = event.fromUserId, into = event.userId)
+
+    private fun saveIfNew(
+        userId: UUID,
+        restaurantId: UUID,
+    ) {
+        if (interactions.save(userId, restaurantId)) events.publishEvent(RestaurantSaved(userId, restaurantId))
+    }
+
+    private companion object {
+        const val MAX_BATCH = 50
+        val SWIPE_MEMORY: Duration = Duration.ofDays(14)
+    }
+}
