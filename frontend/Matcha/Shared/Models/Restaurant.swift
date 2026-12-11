@@ -32,6 +32,10 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     var bookingURL: URL?
     var photoURLs: [URL] = []
 
+    var photoCount: Int {
+        max(photos.count, photoURLs.count)
+    }
+
     var mapsURL: URL? {
         var components = URLComponents(string: "https://www.google.com/maps/search/")
         components?.queryItems = [

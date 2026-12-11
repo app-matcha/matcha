@@ -14,6 +14,7 @@ struct SwipeDeck: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var offset: CGSize = .zero
     @State private var size: CGSize = .zero
+    @State private var photoIndex = 0
 
     private let likeThreshold = 0.35
     private let saveThreshold = 0.25
@@ -66,9 +67,19 @@ struct SwipeDeck: View {
                 Button {
                     onOpen(restaurant)
                 } label: {
-                    FeaturedRestaurantCard(restaurant: restaurant, topInset: topInset, photoSize: photoSize)
+                    FeaturedRestaurantCard(
+                        restaurant: restaurant,
+                        topInset: topInset,
+                        photoSize: photoSize,
+                        photoIndex: isTop ? photoIndex : 0
+                    )
                 }
                 .buttonStyle(.plain)
+                .overlay {
+                    if isTop, restaurant.photoCount > 1 {
+                        PhotoTapZones(index: $photoIndex, count: restaurant.photoCount)
+                    }
+                }
                 .overlay {
                     if isTop {
                         Stamps(
@@ -100,6 +111,7 @@ struct SwipeDeck: View {
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .onChange(of: cards.first?.id) { photoIndex = 0 }
         .sensoryFeedback(.impact(weight: .light), trigger: cards.count) { old, new in new < old }
     }
 
