@@ -103,7 +103,9 @@ area, cuisine tag, price level and opening hours.
 
 The dataset CSV is curated, so its address, phone, price, photo and opening
 hours can fill those in. This publishes every draft that is then complete and
-logs what the rest are missing:
+logs what the rest are missing. Google photo links expire, so each photo is
+copied into the public `restaurant-photos` Storage bucket, which needs
+`SUPABASE_SERVICE_ROLE_KEY`; run it on a fresh scrape:
 
 ```bash
 cd /opt/matcha && docker compose run --rm --no-deps \

@@ -2,6 +2,7 @@ package app.matcha.catalog
 
 import app.matcha.catalog.api.PlaceDetailsCommand
 import app.matcha.catalog.application.PlaceDetailsImport
+import app.matcha.catalog.domain.PhotoStore
 import app.matcha.ingestion.ScrapeRows
 import app.matcha.ingestion.application.PlaceImport
 import app.matcha.ingestion.domain.PlaceFormat
@@ -10,6 +11,9 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Primary
 import org.springframework.jdbc.core.JdbcTemplate
 import tools.jackson.databind.json.JsonMapper
 import java.io.StringReader
@@ -58,6 +62,22 @@ class PlaceDetailsIT(
         assertThat(
             jdbc.queryForObject("select price_level from catalog_restaurant where external_id = ?", Int::class.java, complete),
         ).isEqualTo(3)
+        assertThat(
+            jdbc.queryForObject("select hero_photo_url from catalog_restaurant where external_id = ?", String::class.java, complete),
+        ).isEqualTo("https://photos.test/google/$complete")
         assertThat(details.run(command.read("google", file)).alreadyLive).isEqualTo(1)
+    }
+
+    @TestConfiguration
+    class Photos {
+        @Bean
+        @Primary
+        fun photoStore() =
+            object : PhotoStore {
+                override fun copy(
+                    key: String,
+                    sourceUrl: String,
+                ) = "https://photos.test/$key"
+            }
     }
 }
