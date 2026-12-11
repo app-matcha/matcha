@@ -60,7 +60,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation(libs.openapi.request.validator.mockmvc)
     testImplementation(libs.json.schema.validator)
-    testImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
+    testImplementation("tools.jackson.dataformat:jackson-dataformat-yaml")
     testImplementation("com.nimbusds:nimbus-jose-jwt")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

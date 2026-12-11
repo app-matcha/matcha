@@ -14,7 +14,7 @@ class AsyncApiContractTest {
 
     @Test
     fun `topics are the contract's channels`() {
-        val addresses = channels.properties().map { it.value["address"].asText() }
+        val addresses = channels.properties().map { it.value["address"].asString() }
         assertThat(Topic.entries.map { it.address }).containsExactlyInAnyOrderElementsOf(addresses)
     }
 
@@ -32,12 +32,12 @@ class AsyncApiContractTest {
                 assertThat(DomainEvent::class.java.isAssignableFrom(type)).describedAs("$type implements DomainEvent").isTrue
                 val annotation = type.getAnnotation(EventType::class.java)
                 val channel =
-                    channels.properties().firstOrNull { it.value["address"].asText() == annotation.topic.address }?.value
+                    channels.properties().firstOrNull { it.value["address"].asString() == annotation.topic.address }?.value
                         ?: error("No channel for ${annotation.topic}")
                 val names =
                     channel["messages"].properties().map { (_, ref) ->
-                        val message = ref["\$ref"].asText().substringAfterLast('/')
-                        Contracts.asyncApi["components"]["messages"][message]["name"].asText()
+                        val message = ref["\$ref"].asString().substringAfterLast('/')
+                        Contracts.asyncApi["components"]["messages"][message]["name"].asString()
                     }
                 assertThat(names).describedAs("messages on ${annotation.topic.address}").contains(annotation.name)
             }
