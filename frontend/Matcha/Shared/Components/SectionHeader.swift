@@ -8,6 +8,7 @@ import SwiftUI
 struct SectionHeader: View {
     let title: LocalizedStringResource
     var trailing: Text?
+    var action: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -16,7 +17,18 @@ struct SectionHeader: View {
                 .foregroundStyle(.v2Text)
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if let trailing {
+            if let trailing, let action {
+                Button(action: action) {
+                    HStack(spacing: 4) {
+                        trailing
+                        Image(systemName: "chevron.forward")
+                            .imageScale(.small)
+                            .accessibilityHidden(true)
+                    }
+                    .font(.matchaBodyStrong)
+                    .foregroundStyle(.v2SkyText)
+                }
+            } else if let trailing {
                 trailing
                     .font(.matchaLabel)
                     .foregroundStyle(.v2Text2)

@@ -207,7 +207,7 @@
       "comment" : "Saved tab: button that empties the search field"
     },
     "Close" : {
-      "comment" : "Leaves earned: button that closes the reward"
+      "comment" : "Leaves earned: button that closes the reward\nPhoto viewer: closes the full-screen photos"
     },
     "Closed" : {
       "comment" : "Restaurant detail: weekly hours, a day it doesn't open"
@@ -327,6 +327,9 @@
     },
     "Friendly" : {
       "comment" : "Write a review: tag chip"
+    },
+    "Full menu" : {
+      "comment" : "Restaurant detail: opens the restaurant's menu page"
     },
     "Get directions" : {
       "comment" : "Booking drawer: opens directions when the place takes no bookings"
@@ -499,6 +502,9 @@
     "Photo" : {
       "comment" : "Write a review: button that adds a photo"
     },
+    "Photos" : {
+      "comment" : "Restaurant detail: VoiceOver label of the top photo"
+    },
     "Pick a few favourites and we’ll tune your feed." : {
       "comment" : "Onboarding craving step: message under the title"
     },
@@ -619,8 +625,11 @@
     "Search saved places" : {
       "comment" : "Saved tab: search field prompt"
     },
-    "See the full menu" : {
-      "comment" : "Restaurant detail: opens the restaurant's menu page"
+    "See all %lld" : {
+      "comment" : "Restaurant detail: opens every dish, e.g. See all 14"
+    },
+    "See all %lld photos" : {
+      "comment" : "Restaurant detail: opens every photo full screen, e.g. See all 23 photos"
     },
     "Send a new code" : {
       "comment" : "Enter code: button that emails a fresh code"
