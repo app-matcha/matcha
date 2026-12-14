@@ -15,6 +15,10 @@ struct PhotoViewerCover: View {
             PhotoViewer(count: restaurant.photoCount, startIndex: index) {
                 RestaurantPhoto(restaurant: restaurant, index: $0)
             }
+        case .menu(let index):
+            PhotoViewer(count: restaurant.menuPhotoURLs.count, startIndex: index, aspectRatio: 3 / 4) {
+                RemotePhoto(url: restaurant.menuPhotoURLs[$0])
+            }
         case .dish(let id):
             let dishes = restaurant.dishes.filter { $0.photo != nil || $0.photoURL != nil }
             PhotoViewer(

@@ -11,7 +11,14 @@ struct RestaurantDetailView: View {
     @State private var viewer: PhotoViewerItem?
     @State private var isDishGridShown = false
 
+    @State private var isPastHero = false
+
     private static let shelfLimit = 6
+    static let heroHeight = 360.0
+
+    private func showsBar(_ restaurant: Restaurant) -> Bool {
+        isPastHero || restaurant.photoCount == 0
+    }
 
     @Environment(\.openURL) private var openURL
     @ScaledMetric(relativeTo: .body) private var dishWidth = 140.0
@@ -24,7 +31,9 @@ struct RestaurantDetailView: View {
         if let restaurant = viewModel.restaurant {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    PhotoPager(restaurant: restaurant) { viewer = .photos($0) }
+                    if restaurant.photoCount > 0 {
+                        RestaurantPhotoPager(restaurant: restaurant) { viewer = .photos($0) }
+                    }
 
                     VStack(alignment: .leading, spacing: 24) {
                         Header(restaurant: restaurant)
@@ -68,7 +77,7 @@ struct RestaurantDetailView: View {
                         .padding(.bottom, 24)
                     }
 
-                    if !restaurant.menuPhotoURLs.isEmpty || restaurant.menuURL != nil {
+                    if !restaurant.menuPhotoURLs.isEmpty {
                         SectionHeader(
                             title: LocalizedStringResource("On the menu", comment: "Restaurant detail: section title"),
                             trailing: restaurant.menuURL.map { _ in
@@ -78,13 +87,19 @@ struct RestaurantDetailView: View {
                         )
                             .padding(.horizontal, .screenMargin)
                             .padding(.bottom, 16)
-                        if !restaurant.menuPhotoURLs.isEmpty {
-                            MenuSection(photoURLs: restaurant.menuPhotoURLs)
-                                .padding(.bottom, 24)
-                        }
+                        MenuSection(photoURLs: restaurant.menuPhotoURLs) { viewer = .menu($0) }
+                            .padding(.bottom, 24)
+                    } else if let menuURL = restaurant.menuURL {
+                        LinkRow(
+                            systemImage: "menucard.fill",
+                            text: Text("Full menu", comment: "Restaurant detail: opens the restaurant's menu page")
+                        ) { openURL(menuURL) }
+                            .linkCard()
+                            .padding(.horizontal, .screenMargin)
+                            .padding(.bottom, 24)
                     }
 
-                    if !restaurant.address.isEmpty || !restaurant.phone.isEmpty {
+                    if !restaurant.address.isEmpty || ContactCard.phoneURL(restaurant.phone) != nil {
                         VStack(alignment: .leading, spacing: 16) {
                             SectionHeader(title: LocalizedStringResource(
                                 "When & where",
@@ -98,9 +113,16 @@ struct RestaurantDetailView: View {
                 }
             }
             .background(.v2Bg)
-            .ignoresSafeArea(edges: .top)
+            .onScrollGeometryChange(for: Bool.self) {
+                $0.contentOffset.y + $0.contentInsets.top > Self.heroHeight - 120
+            } action: { _, past in
+                isPastHero = past
+            }
+            .ignoresSafeArea(edges: restaurant.photoCount > 0 ? .top : [])
+            .scrollEdgeEffectStyle(.hard, for: .top)
+            .navigationTitle(showsBar(restaurant) ? Text(verbatim: restaurant.name) : Text(verbatim: ""))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .toolbarBackgroundVisibility(showsBar(restaurant) ? .automatic : .hidden, for: .navigationBar)
             .toolbar {
                 let isSaved = savedStore.isSaved(restaurant.id)
                 Button {
@@ -156,52 +178,6 @@ struct RestaurantDetailView: View {
         }
     }
 
-    private struct PhotoPager: View {
-        let restaurant: Restaurant
-        let onOpen: (Int) -> Void
-
-        @State private var selection = 0
-
-        var body: some View {
-            TabView(selection: $selection) {
-                ForEach(0..<max(restaurant.photoCount, 1), id: \.self) { index in
-                    Button {
-                        onOpen(index)
-                    } label: {
-                        Color.v2Subtle
-                            .overlay { RestaurantPhoto(restaurant: restaurant, index: index) }
-                            .clipped()
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(restaurant.photoCount == 0)
-                    .accessibilityLabel(Text("Photos", comment: "Restaurant detail: VoiceOver label of the top photo"))
-                    .tag(index)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(height: 360)
-            .overlay(alignment: .bottom) {
-                if restaurant.photoCount > 1 {
-                    Button {
-                        onOpen(selection)
-                    } label: {
-                        Text(
-                            "See all \(restaurant.photoCount) photos",
-                            comment: "Restaurant detail: opens every photo full screen, e.g. See all 23 photos"
-                        )
-                        .font(.matchaBodyStrong)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(.black.opacity(0.5), in: .capsule)
-                    }
-                    .padding(.bottom, 12)
-                }
-            }
-            .onAppear { PhotoLoader.shared.prefetch(restaurant.photoURLs) }
-        }
-    }
-
     private struct Header: View {
         let restaurant: Restaurant
 
@@ -213,7 +189,10 @@ struct RestaurantDetailView: View {
                     .lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
 
-                MetaLine(restaurant: restaurant)
+                if restaurant.rating != nil || restaurant.priceRange != nil || restaurant.priceLevel > 0
+                    || !restaurant.cuisineTags.isEmpty {
+                    MetaLine(restaurant: restaurant)
+                }
 
                 if !restaurant.neighbourhood.isEmpty {
                     HStack(spacing: 12) {
@@ -239,7 +218,9 @@ struct RestaurantDetailView: View {
         var body: some View {
             let price = restaurant.priceRange.map {
                 Text("\($0) per person", comment: "Restaurant detail: price range per person, e.g. €15–20")
-            } ?? Text(verbatim: String(repeating: "€", count: restaurant.priceLevel))
+            } ?? (restaurant.priceLevel > 0
+                ? Text(verbatim: String(repeating: "€", count: restaurant.priceLevel))
+                : nil)
             let cuisine = restaurant.cuisineTags.first.map { Text(verbatim: $0) }
             let parts = [cuisine, price].compactMap(\.self)
             HStack(spacing: 6) {
@@ -249,7 +230,7 @@ struct RestaurantDetailView: View {
                         .accessibilityHidden(true)
                     Text(rating, format: .number.precision(.fractionLength(1)))
                         .foregroundStyle(.v2Text)
-                    Text(verbatim: "·")
+                    if !parts.isEmpty { Text(verbatim: "·") }
                 }
                 ForEach(parts.indices, id: \.self) { index in
                     if index > 0 { Text(verbatim: "·") }
