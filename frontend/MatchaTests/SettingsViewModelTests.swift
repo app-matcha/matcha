@@ -15,10 +15,18 @@ struct SettingsViewModelTests {
 
     init() throws {
         defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        viewModel = makeViewModel(granting: true)
+        viewModel = Self.makeViewModel(auth: auth, defaults: defaults, granting: true)
     }
 
     private func makeViewModel(granting: Bool) -> SettingsViewModel {
+        Self.makeViewModel(auth: auth, defaults: defaults, granting: granting)
+    }
+
+    private static func makeViewModel(
+        auth: FakeAuthenticator,
+        defaults: UserDefaults,
+        granting: Bool
+    ) -> SettingsViewModel {
         SettingsViewModel(
             auth: auth,
             defaults: defaults,
