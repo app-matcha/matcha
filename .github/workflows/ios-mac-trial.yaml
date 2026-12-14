@@ -1,0 +1,63 @@
+name: iOS tests on Mac (trial)
+
+# NOTE: a trial, not a gate. It runs the unit tests as a Mac Catalyst app, to see what the iOS job
+# would cost without a simulator.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/ios-mac-trial.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-mac-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trial:
+    name: iOS tests on Mac (trial)
+    runs-on: xcode-27
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Cache Swift packages
+        uses: actions/cache@v5
+        with:
+          path: frontend/SourcePackages
+          key: swift-packages-${{ hashFiles('frontend/Matcha.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Show the machine
+        run: |
+          sw_vers
+          sysctl -n hw.ncpu hw.memsize
+          xcodebuild -version
+
+      - name: Test
+        run: >
+          xcodebuild test
+          -project Matcha.xcodeproj
+          -scheme Matcha
+          -destination "platform=macOS,variant=Mac Catalyst"
+          -clonedSourcePackagesDirPath SourcePackages
+          -resultBundlePath TestResults.xcresult
+          SUPPORTS_MACCATALYST=YES
+          TARGETED_DEVICE_FAMILY=1,2
+          CODE_SIGN_IDENTITY=-
+          CODE_SIGN_STYLE=Manual
+          CODE_SIGN_ENTITLEMENTS=
+          DEVELOPMENT_TEAM=
+          PROVISIONING_PROFILE_SPECIFIER=
+          ENABLE_HARDENED_RUNTIME=NO
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-mac-trial-results
+          path: frontend/TestResults.xcresult
