@@ -134,26 +134,25 @@ extension SampleData {
             Dish(
                 id: "margherita",
                 name: LocalizedStringResource("Margherita", comment: "Dish name on the restaurant detail"),
-                price: 11,
                 photo: .photoPizza
             ),
             Dish(
                 id: "ramen-bianco",
                 name: LocalizedStringResource("Ramen bianco", comment: "Dish name on the restaurant detail"),
-                price: 14,
                 photo: .photoRamen
             ),
             Dish(
                 id: "sardine-pizza",
                 name: LocalizedStringResource("Sardine pizza", comment: "Dish name on the restaurant detail"),
-                price: 15,
                 photo: .photoSardines
             )
         ],
         photos: [.photoPizza, .photoSardines, .photoRamen, .photoPizza, .photoSardines],
         address: "Largo da Graça 12, Lisboa",
         phone: "+351 21 000 0000",
-        bookingURL: URL(string: "https://www.thefork.pt")
+        booking: URL(string: "https://www.thefork.pt").map { Restaurant.Booking(provider: "TheFork", url: $0) },
+        priceRange: "€15–20",
+        hours: (1...7).map { OpeningInterval(weekday: $0, opens: 720, closes: 1380) }
     )
 
     private static let ramenAlfama = Restaurant(
@@ -199,13 +198,11 @@ extension SampleData {
             Dish(
                 id: "tonkotsu",
                 name: LocalizedStringResource("Tonkotsu ramen", comment: "Dish name on the restaurant detail"),
-                price: 14,
                 photo: .photoRamen
             ),
             Dish(
                 id: "miso-ramen",
                 name: LocalizedStringResource("Miso ramen", comment: "Dish name on the restaurant detail"),
-                price: 13,
                 photo: .photoRamen
             )
         ],
@@ -237,7 +234,6 @@ extension SampleData {
             Dish(
                 id: "grilled-sardines",
                 name: LocalizedStringResource("Grilled sardines", comment: "Dish name on the restaurant detail"),
-                price: 13,
                 photo: .photoSardines
             )
         ],
@@ -269,7 +265,6 @@ extension SampleData {
             Dish(
                 id: "clams",
                 name: LocalizedStringResource("Clams à Bulhão Pato", comment: "Dish name on the restaurant detail"),
-                price: 16,
                 photo: .photoSardines
             )
         ],
@@ -301,7 +296,6 @@ extension SampleData {
             Dish(
                 id: "shoyu-ramen",
                 name: LocalizedStringResource("Shoyu ramen", comment: "Dish name on the restaurant detail"),
-                price: 10,
                 photo: .photoRamen
             )
         ],
