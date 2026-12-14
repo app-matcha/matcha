@@ -6,8 +6,7 @@
 import SwiftUI
 
 struct TasteChip: View {
-    let category: FoodCategory
-    let percent: Int
+    let share: TasteShare
     let face: Color
     let text: Color
 
@@ -15,8 +14,8 @@ struct TasteChip: View {
 
     var body: some View {
         Text(
-            "\(Text(category.title)) \(Double(percent) / 100, format: .percent)",
-            comment: "Profile: taste chip; the values are a food category and its share, such as Pizza 32%"
+            "\(share.label) \(Double(share.percent) / 100, format: .percent)",
+            comment: "Profile: taste chip; the values are a cuisine and its share of liked and saved places"
         )
         .font(.matchaLabelSmall)
         .foregroundStyle(text)
@@ -28,8 +27,8 @@ struct TasteChip: View {
 
 #Preview("Light") {
     HStack {
-        TasteChip(category: .pizza, percent: 32, face: .v2PrimaryTint, text: .v2PrimaryText)
-        TasteChip(category: .ramen, percent: 18, face: .v2SkyTint, text: .v2SkyText)
+        TasteChip(share: TasteShare(label: "Pizza", percent: 32), face: .v2PrimaryTint, text: .v2PrimaryText)
+        TasteChip(share: TasteShare(label: "Ramen", percent: 18), face: .v2SkyTint, text: .v2SkyText)
     }
     .padding()
     .background(.v2Bg)
@@ -37,8 +36,8 @@ struct TasteChip: View {
 
 #Preview("Dark") {
     HStack {
-        TasteChip(category: .pizza, percent: 32, face: .v2PrimaryTint, text: .v2PrimaryText)
-        TasteChip(category: .ramen, percent: 18, face: .v2SkyTint, text: .v2SkyText)
+        TasteChip(share: TasteShare(label: "Pizza", percent: 32), face: .v2PrimaryTint, text: .v2PrimaryText)
+        TasteChip(share: TasteShare(label: "Ramen", percent: 18), face: .v2SkyTint, text: .v2SkyText)
     }
     .padding()
     .background(.v2Bg)

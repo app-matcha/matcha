@@ -25,7 +25,15 @@ struct OnboardingView: View {
                     case .craving:
                         CravingStepView(viewModel: viewModel)
                     case .notifications:
-                        NotificationsStepView(onClose: viewModel.close, onFinish: finish)
+                        NotificationsStepView(onClose: viewModel.close) {
+                            Task {
+                                await viewModel.enableNotifications()
+                                finish()
+                            }
+                        } onNotNow: {
+                            viewModel.skipNotifications()
+                            finish()
+                        }
                     case .continueWithEmail:
                         ContinueWithEmailView(onDone: finish)
                     }

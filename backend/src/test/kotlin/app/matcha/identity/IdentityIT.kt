@@ -248,6 +248,32 @@ class IdentityIT(
     }
 
     @Test
+    fun `preferences are read back so Settings can change one choice`() {
+        val token = TestTokens.account()
+        mvc
+            .get("/v1/me/preferences") { header("Authorization", bearer(token)) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.notifications_enabled") { value(false) }
+                jsonPath("$.use_location") { value(false) }
+            }.matchesContract()
+        mvc
+            .put("/v1/me/preferences") {
+                header("Authorization", bearer(token))
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"cravings":["ramen"],"notifications_enabled":true,"use_location":true}"""
+            }.andExpect { status { isOk() } }
+        mvc
+            .get("/v1/me/preferences") { header("Authorization", bearer(token)) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.cravings[0]") { value("ramen") }
+                jsonPath("$.notifications_enabled") { value(true) }
+                jsonPath("$.use_location") { value(true) }
+            }.matchesContract()
+    }
+
+    @Test
     fun `claiming a guest needs an account and a valid guest token`() {
         mvc
             .post("/v1/me/claim-guest") {

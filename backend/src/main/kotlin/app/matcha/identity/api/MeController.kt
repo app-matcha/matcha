@@ -39,8 +39,11 @@ class MeController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(user: CurrentUser) = profiles.delete(user)
 
+    @GetMapping("/preferences")
+    fun preferences(user: CurrentUser): PreferencesView = profiles.preferences(user)
+
     @PutMapping("/preferences")
-    fun preferences(
+    fun setPreferences(
         user: CurrentUser,
         @RequestBody input: PreferencesInput,
     ): PreferencesView = profiles.setPreferences(user, input)

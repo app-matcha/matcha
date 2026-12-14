@@ -69,6 +69,20 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/me/preferences:
+    get:
+      tags:
+      - Me
+      operationId: getPreferences
+      summary: Read cravings, dietary needs and notification and location choices
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     put:
       tags:
       - Me
@@ -1064,8 +1078,10 @@ components:
             properties:
               category:
                 type: string
+                description: Display label of a cuisine, or of a category for places without one, such as Pizza
               percent:
                 type: integer
+                description: Share of the user's liked and saved places in this category, largest first
     MeUpdate:
       type: object
       required: []

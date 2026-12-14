@@ -39,7 +39,10 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle(isOn: $viewModel.notificationsOn) {
+                    Toggle(isOn: Binding(
+                        get: { viewModel.notificationsOn },
+                        set: { isOn in Task { await viewModel.setNotifications(isOn) } }
+                    )) {
                         SettingsRow(
                             title: LocalizedStringResource("Notifications", comment: "Settings: preferences toggle"),
                             systemImage: "bell.fill",
@@ -47,13 +50,28 @@ struct SettingsView: View {
                             tileColor: .v2PrimaryTint
                         )
                     }
-                    Toggle(isOn: $viewModel.useLocationOn) {
+                    if viewModel.isNotificationsBlocked {
+                        BlockedPermissionNote(text: Text(
+                            "Notifications are turned off for Matcha in iOS Settings.",
+                            comment: "Settings: note under the Notifications toggle when iOS has notifications off"
+                        ))
+                    }
+                    Toggle(isOn: Binding(
+                        get: { viewModel.useLocationOn },
+                        set: { isOn in Task { await viewModel.setUseLocation(isOn) } }
+                    )) {
                         SettingsRow(
                             title: LocalizedStringResource("Use my location", comment: "Settings: preferences toggle"),
                             systemImage: "mappin",
                             iconColor: .v2Matcha,
                             tileColor: .v2MatchaTint
                         )
+                    }
+                    if viewModel.isLocationBlocked {
+                        BlockedPermissionNote(text: Text(
+                            "Location is turned off for Matcha in iOS Settings.",
+                            comment: "Settings: note under the Use my location toggle when iOS has location off"
+                        ))
                     }
                     SettingsRow(
                         title: LocalizedStringResource("Dietary preferences", comment: "Settings: preferences row"),

@@ -10,7 +10,7 @@ nonisolated struct MeResponse: Decodable, Sendable {
         let reviews: Int?
     }
 
-    struct TasteShare: Decodable, Sendable {
+    struct Share: Decodable, Sendable {
         let category: String
         let percent: Int
     }
@@ -19,7 +19,7 @@ nonisolated struct MeResponse: Decodable, Sendable {
     let username: String?
     let memberSince: String?
     let stats: Stats?
-    let tasteShares: [TasteShare]?
+    let tasteShares: [Share]?
 
     var profile: UserProfile {
         UserProfile(
@@ -29,9 +29,7 @@ nonisolated struct MeResponse: Decodable, Sendable {
             liked: stats?.liked ?? 0,
             saved: stats?.saved ?? 0,
             reviews: stats?.reviews ?? 0,
-            tasteShares: (tasteShares ?? []).compactMap { share in
-                FoodCategory(rawValue: share.category).map { ($0, share.percent) }
-            }
+            tasteShares: (tasteShares ?? []).map { TasteShare(label: $0.category, percent: $0.percent) }
         )
     }
 }

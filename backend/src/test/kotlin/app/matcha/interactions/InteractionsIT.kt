@@ -163,6 +163,29 @@ class InteractionsIT(
     }
 
     @Test
+    fun `profile counts likes and saves and shows taste shares by cuisine`() {
+        val pizza = restaurants.published("Taste Pizza", tags = listOf("pizza"))
+        val pizzaToo = restaurants.published("Taste Pizza Too", tags = listOf("pizza"))
+        val sushi = restaurants.published("Taste Sushi", tags = listOf("sushi"))
+        val skipped = restaurants.published("Taste Skipped", tags = listOf("seafood"))
+        postSwipes(swipe(pizza, "like"), swipe(sushi, "like"), swipe(skipped, "skip"))
+        mvc.put("/v1/me/saved/$pizzaToo") { header("Authorization", token) }
+
+        mvc
+            .get("/v1/me") { header("Authorization", token) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.stats.liked") { value(2) }
+                jsonPath("$.stats.saved") { value(1) }
+                jsonPath("$.taste_shares[0].category") { value("Pizza") }
+                jsonPath("$.taste_shares[0].percent") { value(67) }
+                jsonPath("$.taste_shares[1].category") { value("Sushi") }
+                jsonPath("$.taste_shares[1].percent") { value(33) }
+                jsonPath("$.taste_shares.length()") { value(2) }
+            }.matchesContract()
+    }
+
+    @Test
     fun `places are saved and unsaved directly, newest first`() {
         val first = restaurants.published("Saved First")
         val second = restaurants.published("Saved Second")

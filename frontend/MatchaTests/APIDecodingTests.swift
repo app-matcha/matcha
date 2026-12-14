@@ -13,14 +13,18 @@ struct APIDecodingTests {
         let json = Data("""
         {"id":"7f0c2b3e-2a8d-4d2b-9a57-1c1f2a3b4c5d","is_guest":false,"name":"Rita","username":"rita.eats",
          "home_area_id":"alfama","member_since":"2026-12-10","stats":{"liked":3,"saved":2,"reviews":1,"leaves":0},
-         "taste_shares":[{"category":"ramen","percent":60},{"category":"tacos","percent":40}]}
+         "taste_shares":[{"category":"Ramen","percent":60},{"category":"Mexican","percent":40}]}
         """.utf8)
         let profile = try APIClient.decoder.decode(MeResponse.self, from: json).profile
         #expect(profile.name == "Rita")
         #expect(profile.username == "rita.eats")
         #expect(profile.memberSinceYear == 2026)
         #expect(profile.liked == 3)
-        #expect(profile.tasteShares.map(\.0) == [.ramen])
+        #expect(profile.saved == 2)
+        #expect(profile.tasteShares == [
+            TasteShare(label: "Ramen", percent: 60),
+            TasteShare(label: "Mexican", percent: 40)
+        ])
     }
 
     @Test func newGuestHasBlankProfile() throws {
