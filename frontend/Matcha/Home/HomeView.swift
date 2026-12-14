@@ -166,7 +166,6 @@ struct HomeView: View {
                     DiscoverTopBar(
                         areaName: viewModel.isNearby ? nil : viewModel.selectedArea?.name,
                         cups: viewModel.balance.cupsThisMonth,
-                        leaves: viewModel.balance.leaves,
                         onPhoto: isOnPhoto,
                         onPickArea: viewModel.pickAnotherArea
                     )
@@ -176,6 +175,8 @@ struct HomeView: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
+            // NOTE: the root's default large-title mode reserved a title row under the bar, pushing the card down.
+            .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             // NOTE: nil kept the loading scheme, leaving the status bar white on the empty and error states.
             .toolbarColorScheme(isOnPhoto ? .dark : colorScheme, for: .navigationBar)
