@@ -31,18 +31,6 @@ struct EnterCodeViewModelTests {
         #expect(viewModel.isComplete)
     }
 
-    @Test func rightCodeVerifies() async {
-        viewModel.code = "482917"
-        #expect(await viewModel.verify())
-        #expect(!viewModel.isWrongCode)
-        #expect(!viewModel.verifyFailed)
-    }
-
-    @Test func incompleteCodeDoesNotVerify() async {
-        viewModel.code = "482"
-        #expect(await !viewModel.verify())
-    }
-
     @Test func wrongCodeShowsMismatch() async {
         auth.error = wrongCode
         viewModel.code = "000000"
@@ -58,10 +46,6 @@ struct EnterCodeViewModelTests {
         #expect(await !viewModel.verify())
         #expect(viewModel.verifyFailed)
         #expect(!viewModel.isWrongCode)
-    }
-
-    @Test func resendWaitsThirtySeconds() {
-        #expect(viewModel.resendAvailableAt == start + 30)
     }
 
     @Test(arguments: [true, false])

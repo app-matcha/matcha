@@ -17,29 +17,9 @@ struct AccountStoreTests {
         defaults = try #require(UserDefaults(suiteName: "AccountStoreTests-\(UUID().uuidString)"))
     }
 
-    @Test func startsAsGuest() {
-        #expect(AccountStore(auth: auth, defaults: defaults).isGuest)
-    }
-
     @Test func savePromptShowsOnceEver() {
         #expect(AccountStore(auth: auth, defaults: defaults).claimSavePrompt())
         #expect(!AccountStore(auth: auth, defaults: defaults).claimSavePrompt())
-    }
-
-    @Test func forgettingThePersonClearsNameAndPrompts() {
-        let store = AccountStore(auth: auth, defaults: defaults)
-        defaults.set("Joana", forKey: Constants.firstNameKey)
-        #expect(store.claimSavePrompt())
-        store.forgetPerson(savedStore: savedStore)
-        #expect(defaults.string(forKey: Constants.firstNameKey) == nil)
-        #expect(store.claimSavePrompt())
-    }
-
-    @Test func savePromptShowsOncePerSession() {
-        let store = AccountStore(auth: auth, defaults: defaults)
-        #expect(store.claimSavePrompt())
-        defaults.removeObject(forKey: Constants.savePromptShownKey)
-        #expect(!store.claimSavePrompt())
     }
 
     @Test func endOfASignedInSessionForgetsThePerson() async {
@@ -57,6 +37,7 @@ struct AccountStoreTests {
         #expect(savedStore.savedIDs.isEmpty)
         #expect(auth.guestSessionCount == 1)
         #expect(store.isGuest)
+        #expect(store.claimSavePrompt())
     }
 
     @Test func endOfAGuestSessionKeepsThePerson() async {

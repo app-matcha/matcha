@@ -10,7 +10,6 @@ import Foundation
 @MainActor
 final class FakeAuthenticator: Authenticator {
     var error: (any Error)?
-    var emailHasAccount = false
     private(set) var resendCount = 0
     private(set) var appleNonce: String?
     private(set) var guestSessionCount = 0
@@ -31,7 +30,7 @@ final class FakeAuthenticator: Authenticator {
 
     func sendCode(to email: String) async throws -> EmailCodeRequest {
         try check()
-        return EmailCodeRequest(email: email, linksGuest: !emailHasAccount)
+        return EmailCodeRequest(email: email, linksGuest: true)
     }
 
     func resendCode(for request: EmailCodeRequest) async throws {
