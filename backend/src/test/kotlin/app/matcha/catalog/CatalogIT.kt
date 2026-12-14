@@ -409,7 +409,7 @@ class CatalogIT(
                 listOf(
                     BookingLinkRow(slug, "https://www.thefork.pt/restaurante/com-reserva-r1?cc=x"),
                     BookingLinkRow("no-such-place", "https://www.thefork.pt/restaurante/x-r2"),
-                    BookingLinkRow(id.toString(), "https://example.com/book"),
+                    BookingLinkRow(id.toString(), "http://example.com/book"),
                     BookingLinkRow(id.toString(), " "),
                 ),
             )
@@ -424,7 +424,7 @@ class CatalogIT(
         mvc
             .get("/v1/restaurants/$id") { header("Authorization", token) }
             .andExpect {
-                jsonPath("$.booking.provider") { value("thefork") }
+                jsonPath("$.booking.provider") { value("TheFork") }
                 jsonPath("$.booking.url") { value("https://www.thefork.pt/restaurante/com-reserva-r1") }
             }.matchesContract()
 
@@ -523,7 +523,7 @@ class CatalogIT(
     }
 
     @Test
-    fun `a deck for an area holds only its live restaurants`() {
+    fun `a deck for an area leads with its live restaurants`() {
         val (_, live) = importDraft("Deck Belém", ScrapeRows.BELEM_TOWER)
         publishReady(live)
         val (_, draft) = importDraft("Deck Draft", ScrapeRows.BELEM_TOWER)
@@ -541,14 +541,15 @@ class CatalogIT(
                 jsonPath("$.cards[?(@.id == '$live')].name") { value("Deck Belém") }
                 jsonPath("$.cards[?(@.id == '$live')].area") { value("Belém") }
                 jsonPath("$.cards[?(@.id == '$live')].hero_photo_url") { value("https://photos.matcha.test/$live.jpg") }
+                jsonPath("$.cards[?(@.id == '$live')].tier") { value("nearby") }
                 jsonPath("$.cards[?(@.id == '$draft')]") { isEmpty() }
-                jsonPath("$.cards[?(@.id == '$elsewhere')]") { isEmpty() }
+                jsonPath("$.cards[?(@.id == '$elsewhere' && @.tier == 'nearby')]") { isEmpty() }
                 jsonPath("$.cards[0].taste_fit") { doesNotExist() }
             }.matchesContract()
     }
 
     @Test
-    fun `a deck around a point is nearest first and kept within the distance`() {
+    fun `a deck around a point is kept within the distance asked for`() {
         val (_, near) = importDraft("Deck Near", ScrapeRows.BELEM_TOWER)
         publishReady(near)
         val (_, far) = importDraft("Deck Far", ScrapeRows.ROSSIO)
@@ -563,8 +564,8 @@ class CatalogIT(
                 param("limit", "50")
             }.andExpect {
                 status { isOk() }
-                jsonPath("$.cards[0].distance_m") { value(0) }
                 jsonPath("$.cards[?(@.id == '$near')].distance_m") { value(0) }
+                jsonPath("$.cards[?(@.id == '$near')].tier") { value("nearby") }
                 jsonPath("$.cards[?(@.id == '$far')]") { isEmpty() }
             }.matchesContract()
     }

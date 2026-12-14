@@ -277,12 +277,16 @@ paths:
       - Discovery
       operationId: getDeck
       summary: A ranked deck of restaurant cards
-      description: Live restaurants in an area, or nearest first around lat and lng. Give area_id, or lat and lng.
-        Leaves out places the user saved or marked Not for me, and places they liked or skipped in the last 14 days
-        unless that swipe was rewound. Once the user's taste is known from cravings or swipes, cards are ordered by
-        taste fit, with at most two of the same cuisine in a row, and carry taste_fit and match_reasons. Every card
-        satisfies all filters given. late_night means the place closes at 23:00 or later today, and dietary means
-        the place has every tag asked for.
+      description: Live restaurants for an area, or around lat and lng. Give area_id, or lat and lng. The deck is
+        built so it rarely runs dry. Places inside the area, or within 2 km of lat and lng, come first (tier nearby).
+        When fewer than limit are left, places further out follow, nearest first (tier further). When still fewer
+        are left, places the user skipped more than a day ago follow (tier second_look). Leaves out places the user
+        saved or marked Not for me, and places they liked or skipped in the last 14 days unless that swipe was
+        rewound or the place is a second look. Within a tier, cards are ordered by a score that starts from taste
+        fit, or from a neutral value until the user's taste is known, and drops with distance and when the place is
+        closed now, with at most two of the same cuisine in a row. Cards carry taste_fit and match_reasons once the
+        user's taste is known from cravings or swipes. Every card satisfies all filters given. late_night means the
+        place closes at 23:00 or later today, and dietary means the place has every tag asked for.
       parameters:
       - name: area_id
         in: query
@@ -305,7 +309,8 @@ paths:
       - name: distance_km
         in: query
         required: false
-        description: Maximum distance
+        description: Maximum distance from lat and lng, a hard limit on every tier. Leave it out to let the deck
+          reach further on its own.
         schema:
           type: number
       - name: prices
@@ -1235,6 +1240,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MatchReason'
+        tier:
+          type: string
+          description: Deck cards only. Why the deck reached this card, see GET /v1/deck.
+          enum:
+          - nearby
+          - further
+          - second_look
     RestaurantDetail:
       type: object
       description: A restaurant card's fields plus detail. taste_fit is optional here.
@@ -1258,6 +1270,9 @@ components:
           type: integer
           minimum: 1
           maximum: 4
+        price_range:
+          type: string
+          description: Per person, for example €15–20 or €50+
         area:
           type: string
         rating:
@@ -1292,6 +1307,13 @@ components:
           type: string
         phone:
           type: string
+        menu_url:
+          type: string
+          format: uri
+        menu_photo_urls:
+          type: array
+          items:
+            type: string
         summary_reason:
           $ref: '#/components/schemas/MatchReason'
         match_reasons:
@@ -1335,19 +1357,17 @@ components:
           type: boolean
         booking:
           type: object
-          description: Where to book a table. Absent when the restaurant has no booking link; the app then falls back to Google Maps.
+          description: Where to book a table online. Absent when the restaurant has no booking link; the app then offers a call or directions.
           required:
           - provider
           - url
           properties:
             provider:
               type: string
-              enum:
-              - thefork
+              description: Name to show, for example TheFork, UMAI or the restaurant's own site
             url:
               type: string
               format: uri
-              description: The restaurant's public page on TheFork, added by a curator.
     Deck:
       type: object
       required:

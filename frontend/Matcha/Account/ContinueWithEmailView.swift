@@ -34,7 +34,7 @@ struct ContinueWithEmailView: View {
                 OrDivider()
                 AppleSignInButton(onSignedIn: onDone)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.vertical, 8)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -49,7 +49,7 @@ struct ContinueWithEmailView: View {
                     .foregroundStyle(.v2Text2)
                     .multilineTextAlignment(.center)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.vertical)
             .background(.v2Bg)
         }

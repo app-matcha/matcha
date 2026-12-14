@@ -38,7 +38,7 @@ struct SheetHeader: View {
 
 #Preview("Light") {
     VStack {
-        SheetHeader(title: "Filters", actionTitle: "Reset") {}
+        SheetHeader(title: "Why this match?", actionTitle: "Done") {}
         SheetHeader(title: "Where are you eating?", actionTitle: "Done") {}
     }
     .padding()
@@ -47,7 +47,7 @@ struct SheetHeader: View {
 
 #Preview("Dark") {
     VStack {
-        SheetHeader(title: "Filters", actionTitle: "Reset") {}
+        SheetHeader(title: "Why this match?", actionTitle: "Done") {}
         SheetHeader(title: "Where are you eating?", actionTitle: "Done") {}
     }
     .padding()

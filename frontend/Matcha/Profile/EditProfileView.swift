@@ -49,7 +49,8 @@ struct EditProfileView: View {
                     .autocorrectionDisabled()
                 }
             }
-            .padding(24)
+            .padding(.horizontal, .screenMargin)
+            .padding(.vertical, 24)
         }
         .background(.v2Bg)
         .safeAreaInset(edge: .bottom) {
@@ -58,7 +59,7 @@ struct EditProfileView: View {
             }
             .buttonStyle(.matchaPrimary)
             .disabled(!viewModel.canSave || isSaving)
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.bottom, 12)
             .background(.v2Bg)
         }

@@ -149,23 +149,46 @@ struct DiscoverViewModelTests {
         #expect(viewModel.state == .empty)
     }
 
-    @Test func widenRangeSets2kmAndOpensFilters() {
-        let viewModel = makeViewModel()
-        viewModel.widenRange()
+    @Test func refillsWhenFewCardsAreLeft() async {
+        let viewModel = makeViewModel(scenario: .homeRefill)
+        await viewModel.load()
+        #expect(viewModel.cards.map(\.id) == SampleData.restaurants.prefix(3).map(\.id))
+        #expect(viewModel.refill == nil)
 
-        #expect(viewModel.filters.distanceKm == 2)
-        #expect(viewModel.isFiltersPresented)
+        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: SavedStore(savedIDs: []))
+        await viewModel.refill?.value
+
+        #expect(viewModel.cards.map(\.id) == SampleData.restaurants.dropFirst().map(\.id))
+        #expect(viewModel.state == .loaded)
     }
 
-    @Test func resetFiltersRestoresDefaults() {
-        let viewModel = makeViewModel()
-        viewModel.filters.distanceKm = 5
-        viewModel.filters.prices = [3]
-        viewModel.filters.vegan = true
+    @Test func swipingFasterThanTheRefillWaitsForItInsteadOfShowingEmpty() async {
+        let viewModel = makeViewModel(scenario: .homeRefill)
+        let store = SavedStore(savedIDs: [])
+        await viewModel.load()
+        for _ in 0..<3 {
+            viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: store)
+        }
+        #expect(viewModel.state == .loading)
 
-        viewModel.resetFilters()
+        await viewModel.refill?.value
 
-        #expect(viewModel.filters == DiscoverFilters())
+        #expect(viewModel.state == .loaded)
+        #expect(viewModel.cards.map(\.id) == SampleData.restaurants.dropFirst(3).map(\.id))
+    }
+
+    @Test func emptyOnlyAfterTheLastBatchIsSwiped() async {
+        let viewModel = makeViewModel(scenario: .homeRefill)
+        let store = SavedStore(savedIDs: [])
+        await viewModel.load()
+        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: store)
+        await viewModel.refill?.value
+        while let top = viewModel.cards.first {
+            viewModel.swipe(.skip, restaurantID: top.id, savedStore: store)
+        }
+
+        #expect(viewModel.refill == nil)
+        #expect(viewModel.state == .empty)
     }
 
     @Test func selectAreaReloads() async throws {

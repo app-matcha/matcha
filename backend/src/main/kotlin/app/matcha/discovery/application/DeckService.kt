@@ -1,11 +1,15 @@
 package app.matcha.discovery.application
 
+import app.matcha.catalog.CardCandidate
 import app.matcha.catalog.CardQuery
 import app.matcha.catalog.MatchReason
 import app.matcha.catalog.Point
 import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.RestaurantCards
+import app.matcha.catalog.RestaurantTraits
 import app.matcha.discovery.DeckServed
+import app.matcha.discovery.domain.DeckScore
+import app.matcha.discovery.domain.Taste
 import app.matcha.interactions.DeckExclusions
 import app.matcha.platform.web.BadRequestException
 import com.fasterxml.jackson.annotation.JsonUnwrapped
@@ -18,6 +22,7 @@ data class DeckCard(
     @get:JsonUnwrapped val card: RestaurantCard,
     val tasteFit: Int?,
     val matchReasons: List<MatchReason>?,
+    val tier: String,
 )
 
 data class DeckFilters(
@@ -73,11 +78,12 @@ class DeckService(
                 DIETS[it]
                     ?: throw BadRequestException("invalid_request", "dietary must be vegetarian, vegan or gluten_free")
             }
-        val query =
+        val taste = tastes.taste(userId)
+        val asked =
             CardQuery(
                 areaId,
                 near,
-                distanceKm?.times(1000),
+                distanceKm?.times(METERS_PER_KM),
                 POOL,
                 exclusions.hiddenFromDeck(userId),
                 filters.prices,
@@ -85,21 +91,67 @@ class DeckService(
                 filters.openNow,
                 filters.lateNight,
             )
-        val pool = restaurants.live(query)
+        val reaches = if (areaId == null) listOf(asked) else listOf(asked, asked.copy(beyondArea = true))
+        val fresh = fill(reaches, limit, taste, secondLook = false)
+        val again = if (fresh.size < limit) exclusions.secondLooks(userId) else emptySet()
+        val seen =
+            if (again.isEmpty()) {
+                emptyList()
+            } else {
+                fill(reaches.map { it.copy(excluded = emptySet(), only = again) }, limit - fresh.size, taste, secondLook = true)
+            }
+        val top = (fresh + seen).take(limit)
+        val loaded = restaurants.cards(top.map { it.candidate }).associateBy { it.id }
         val dietary = filters.dietary.takeIf { it.isNotEmpty() }?.let { MatchReason("dietary", mapOf("diets" to it.sorted())) }
-        val traits = restaurants.traits(pool.map { it.id })
-        val taste = tastes.taste(userId)
-        val ranked =
-            pool
-                .map { card ->
-                    val fit = if (taste.isKnown) taste.fit(traits[card.id]) else null
-                    val reasons = fit?.let { taste.reasons(card, traits[card.id]) + listOfNotNull(dietary) }
-                    Ranked(DeckCard(card, fit, reasons), traits[card.id]?.cuisines?.firstOrNull())
-                }.sortedByDescending { it.card.tasteFit ?: 0 }
-        val cards = spread(ranked).take(limit).map { it.card }
-        val deck = DeckView(UUID.randomUUID(), if (taste.isKnown) TASTE else UNRANKED, cards)
+        val cards =
+            top.mapNotNull { ranked ->
+                loaded[ranked.candidate.id]?.let { card ->
+                    val reasons = ranked.fit?.let { taste.reasons(card, ranked.traits) + listOfNotNull(dietary) }
+                    DeckCard(card, ranked.fit, reasons, ranked.tier.value)
+                }
+            }
+        val deck = DeckView(UUID.randomUUID(), if (taste.isKnown) TASTE else NEAREST, cards)
         events.publishEvent(DeckServed(userId, deck.deckId, areaId, deck.algorithmVersion, cards.map { it.card.id }, filters.asMap()))
         return deck
+    }
+
+    /** Ranked candidates from each reach in turn, stopping once [wanted] are found. */
+    private fun fill(
+        reaches: List<CardQuery>,
+        wanted: Int,
+        taste: Taste,
+        secondLook: Boolean,
+    ): List<Ranked> {
+        val found = mutableListOf<Ranked>()
+        for (reach in reaches) {
+            if (found.size >= wanted) break
+            found += ranked(restaurants.candidates(reach), taste, reach.beyondArea, secondLook)
+        }
+        return found
+    }
+
+    private fun ranked(
+        candidates: List<CardCandidate>,
+        taste: Taste,
+        beyondArea: Boolean,
+        secondLook: Boolean,
+    ): List<Ranked> {
+        val traits = restaurants.traits(candidates.map { it.id })
+        return candidates
+            .map { candidate ->
+                val fit = if (taste.isKnown) taste.fit(traits[candidate.id]) else null
+                val tier =
+                    when {
+                        secondLook -> Tier.SECOND_LOOK
+                        beyondArea || (candidate.distanceM ?: 0) > NEARBY_M -> Tier.FURTHER
+                        else -> Tier.NEARBY
+                    }
+                val score = DeckScore.of(fit, candidate.distanceM ?: candidate.awayM, candidate.isOpenNow)
+                Ranked(candidate, fit, traits[candidate.id], tier, score)
+            }.groupBy { it.tier }
+            .toSortedMap()
+            .values
+            .flatMap { cards -> spread(cards.sortedByDescending { it.score }) }
     }
 
     private fun spread(ranked: List<Ranked>): List<Ranked> {
@@ -120,16 +172,31 @@ class DeckService(
     }
 
     private data class Ranked(
-        val card: DeckCard,
-        val cuisine: String?,
-    )
+        val candidate: CardCandidate,
+        val fit: Int?,
+        val traits: RestaurantTraits?,
+        val tier: Tier,
+        val score: Double,
+    ) {
+        val cuisine get() = traits?.cuisines?.firstOrNull()
+    }
+
+    private enum class Tier(
+        val value: String,
+    ) {
+        NEARBY("nearby"),
+        FURTHER("further"),
+        SECOND_LOOK("second_look"),
+    }
 
     private companion object {
         const val MAX_CARDS = 50
-        const val POOL = 100
+        const val POOL = 300
         const val MAX_SAME_CUISINE = 2
-        const val UNRANKED = "unranked-1"
-        const val TASTE = "taste-1"
+        const val NEARBY_M = 2000
+        const val METERS_PER_KM = 1000
+        const val NEAREST = "nearest-1"
+        const val TASTE = "taste-2"
         val DIETS = mapOf("vegetarian" to "vegetarian", "vegan" to "vegan", "gluten_free" to "gluten-free")
     }
 }

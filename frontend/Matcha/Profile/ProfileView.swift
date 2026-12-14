@@ -13,12 +13,42 @@ struct ProfileView: View {
     @Environment(AccountStore.self) private var account
     @Environment(\.selectedTab) private var selectedTab
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .body) private var settingsSize = 44.0
 
     var body: some View {
         NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                ScreenHeader(title: LocalizedStringResource("Profile", comment: "Profile tab: screen title")) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    ProfileIdentityRow(
+                        name: displayName,
+                        isGuest: account.isGuest,
+                        memberSinceYear: profile.memberSinceYear
+                    )
+
+                    // NOTE: leaves stay off Profile until rewards are real; they live on the Rewards tab.
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: statColumns)) {
+                        StatColumn(value: profile.liked, label: LocalizedStringResource(
+                            "liked", comment: "Profile: stat label under the number of places liked"
+                        ))
+                        StatColumn(value: profile.saved, label: LocalizedStringResource(
+                            "saved", comment: "Profile: stat label under the number of places saved"
+                        ))
+                        StatColumn(value: profile.reviews, label: LocalizedStringResource(
+                            "reviews", comment: "Profile: stat label under the number of reviews written"
+                        ))
+                    }
+
+                    if account.isGuest {
+                        GuestAccountCard { path.append(.continueWithEmail) }
+                    }
+
+                    TasteSection(shares: profile.tasteShares)
+                }
+                .padding([.horizontal, .bottom], .screenMargin)
+            }
+            .background(.v2Bg)
+            .navigationTitle(Text("Profile", comment: "Profile tab: screen title"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         path.append(.settings)
                     } label: {
@@ -27,47 +57,9 @@ struct ProfileView: View {
                         } icon: {
                             Image(systemName: "gearshape")
                         }
-                        .labelStyle(.iconOnly)
-                        .font(.matchaSection)
-                        .foregroundStyle(.v2Text2)
-                        .frame(minWidth: settingsSize, minHeight: settingsSize)
-                        .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
-                }
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        ProfileIdentityRow(
-                            name: displayName,
-                            isGuest: account.isGuest,
-                            memberSinceYear: profile.memberSinceYear
-                        )
-
-                        // NOTE: leaves stay off Profile until rewards are real; they live on the Rewards tab.
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: statColumns)) {
-                            StatColumn(value: profile.liked, label: LocalizedStringResource(
-                                "liked", comment: "Profile: stat label under the number of places liked"
-                            ))
-                            StatColumn(value: profile.saved, label: LocalizedStringResource(
-                                "saved", comment: "Profile: stat label under the number of places saved"
-                            ))
-                            StatColumn(value: profile.reviews, label: LocalizedStringResource(
-                                "reviews", comment: "Profile: stat label under the number of reviews written"
-                            ))
-                        }
-
-                        if account.isGuest {
-                            GuestAccountCard { path.append(.continueWithEmail) }
-                        }
-
-                        TasteSection(shares: profile.tasteShares)
-                    }
-                    .padding([.horizontal, .bottom], 24)
                 }
             }
-            .background(.v2Bg)
-            .toolbarVisibility(.hidden, for: .navigationBar)
             // NOTE: refreshed each time the tab opens, so likes and saves made on Home show up.
             .task(id: selectedTab.wrappedValue) {
                 guard selectedTab.wrappedValue == .profile else { return }

@@ -48,7 +48,8 @@ struct CheckInView: View {
 
                     RestaurantCard(restaurant: restaurant, subtitle: summary)
                 }
-                .padding(24)
+                .padding(.horizontal, .screenMargin)
+                .padding(.vertical, 24)
             }
         }
         .defaultScrollAnchor(.center, for: .alignment)
@@ -69,7 +70,7 @@ struct CheckInView: View {
                 }
                 .buttonStyle(.matchaSecondary)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.bottom, 12)
             .background(.v2Bg)
         }

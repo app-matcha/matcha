@@ -83,6 +83,81 @@ class PlaceDetailsIT(
         assertThat(details.run(command.read("google", file)).alreadyLive).isEqualTo(1)
     }
 
+    @Test
+    fun `price range, menu, booking link, menu photos and dishes come from the scrape and the photos file`(
+        @TempDir dir: Path,
+    ) {
+        val withLink = ScrapeRows.newId()
+        val viaGoogle = ScrapeRows.newId()
+        val rows =
+            listOf(
+                ScrapeRows.placeFormat(
+                    withLink,
+                    "Booked Place",
+                    extra =
+                        mapOf(
+                            "menu" to "http://booked.example/menu",
+                            "tableReservationLinks" to
+                                """[{"name":"zenchef.com","url":"https://bookings.zenchef.com/results?rid=7&utm_source=google"}]""",
+                        ),
+                ),
+                ScrapeRows.placeFormat(
+                    viaGoogle,
+                    "Google Booked Place",
+                    extra =
+                        mapOf(
+                            "tableReservationProviders" to
+                                """[{"name":"UMAI Restaurant Solutions","reserveTableUrl":"https://www.google.com/maps/reserve/v/dine/c/abc?gei=x"}]""",
+                        ),
+                ),
+            )
+        val csv = ScrapeRows.csv(rows)
+        import.run("google", "test", format.read(StringReader(csv)))
+        val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
+        val photos =
+            dir.resolve("photos.csv").also {
+                Files.writeString(
+                    it,
+                    """
+                    place_id,kind,name,url
+                    $withLink,photo,,https://photos.example/front.jpg
+                    $withLink,menu,,https://photos.example/menu.jpg
+                    $withLink,dish,Lobster rice,https://photos.example/lobster.jpg
+                    """.trimIndent(),
+                )
+            }
+        val command =
+            PlaceDetailsCommand(
+                details,
+                json,
+                org.springframework.context.support
+                    .GenericApplicationContext(),
+            )
+
+        details.run(command.read("google", file, command.photos(photos)))
+
+        val restaurant = { id: String ->
+            jdbc.queryForMap(
+                "select id, price_range, menu_url, booking_url, booking_provider, hero_photo_url from catalog_restaurant where external_id = ?",
+                id,
+            )
+        }
+        val booked = restaurant(withLink)
+        assertThat(booked["price_range"]).isEqualTo("€20–40")
+        assertThat(booked["menu_url"]).isEqualTo("http://booked.example/menu")
+        assertThat(booked["booking_url"]).isEqualTo("https://bookings.zenchef.com/results?rid=7")
+        assertThat(booked["booking_provider"]).isEqualTo("Zenchef")
+        assertThat(booked["hero_photo_url"]).isEqualTo("https://photos.test/google/$withLink")
+        assertThat(jdbc.queryForList("select url from catalog_menu_photo where restaurant_id = ?", String::class.java, booked["id"]))
+            .containsExactly("https://photos.test/google/$withLink-menu-1")
+        assertThat(jdbc.queryForMap("select name, photo_url from catalog_dish where restaurant_id = ?", booked["id"]))
+            .containsEntry("name", "Lobster rice")
+            .containsEntry("photo_url", "https://photos.test/google/$withLink-dish-1")
+        val google = restaurant(viaGoogle)
+        assertThat(google["booking_url"]).isEqualTo("https://www.google.com/maps/reserve/v/dine/c/abc")
+        assertThat(google["booking_provider"]).isEqualTo("UMAI")
+    }
+
     @TestConfiguration
     class Photos {
         @Bean

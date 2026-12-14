@@ -13,7 +13,9 @@ final class RestaurantService {
     private let delay: Duration
     private let api: APIClient
     private let usesBackend: Bool
+    private static let batchSize = 20
     private var hasFailedDeck = false
+    private var hasDealtFirstBatch = false
 
     init(
         scenario: SampleScenario = .current,
@@ -27,11 +29,8 @@ final class RestaurantService {
         self.usesBackend = usesBackend
     }
 
-    func deck(
-        areaID: Area.ID,
-        near: CLLocationCoordinate2D? = nil,
-        filters: DiscoverFilters = .init()
-    ) async throws -> Deck {
+    /// The next batch of the deck. The server leaves out what the user already swiped, so asking again continues it.
+    func deck(areaID: Area.ID, near: CLLocationCoordinate2D? = nil) async throws -> Deck {
         if usesBackend {
             let place = near.map {
                 [
@@ -42,10 +41,15 @@ final class RestaurantService {
             let response: DeckResponse = try await api.request(
                 "GET",
                 "v1/deck",
-                query: place + filters.queryItems(nearby: near != nil)
+                query: place + [URLQueryItem(name: "limit", value: String(Self.batchSize))]
             )
             let restaurants = response.cards.map { remember($0.restaurant) }
-            return Deck(id: response.deckId, restaurants: restaurants, isOffline: false)
+            return Deck(
+                id: response.deckId,
+                restaurants: restaurants,
+                isOffline: false,
+                hasMore: response.cards.count >= Self.batchSize
+            )
         }
         try await Task.sleep(for: delay)
         switch scenario {
@@ -58,6 +62,11 @@ final class RestaurantService {
             return Deck(restaurants: [], isOffline: false)
         case .homeOffline:
             return Deck(restaurants: SampleData.savedRestaurantIDs.compactMap(restaurant(id:)), isOffline: true)
+        case .homeRefill where !hasDealtFirstBatch:
+            hasDealtFirstBatch = true
+            return Deck(restaurants: Array(SampleData.restaurants.prefix(3)), isOffline: false, hasMore: true)
+        case .homeRefill:
+            return Deck(restaurants: Array(SampleData.restaurants.dropFirst(3)), isOffline: false)
         default:
             return Deck(restaurants: SampleData.restaurants, isOffline: false)
         }

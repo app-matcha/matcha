@@ -64,6 +64,9 @@ data class Restaurant(
     val priceLevel: Int?,
     val heroPhotoUrl: String?,
     val bookingUrl: String?,
+    val bookingProvider: String?,
+    val priceRange: String?,
+    val menuUrl: String?,
     val source: String?,
     val externalId: String?,
     val verifiedAt: Instant?,
@@ -87,6 +90,7 @@ data class RestaurantDetails(
     val tags: List<Tag>,
     val hours: OpeningHours,
     val photoUrls: List<String>,
+    val menuPhotoUrls: List<String>,
     val dishes: List<Dish>,
 )
 

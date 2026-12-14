@@ -10,8 +10,8 @@ Supabase Auth.
 - **SwiftLint**: `brew install swiftlint`. It runs as a build phase, and every
   commit needs `--strict` to pass.
 - **AXe** (optional, for simulator automation): `brew install cameroncooke/axe/axe`
-- **[Pen](https://pen.dev)** in `/Applications` (optional), to open the designs and
-  give agents the `pencil` MCP server
+- **[Sketch](https://www.sketch.com)** (optional), to open the designs in the Matcha workspace
+  and give agents the `sketch` MCP server
 
 ## Running
 
@@ -32,7 +32,7 @@ xcodebuild -project Matcha.xcodeproj -scheme Matcha \
 swiftlint lint --strict --quiet
 ```
 
-CI doesn't build the iOS app yet, so run both before opening a pull request.
+CI runs both on every pull request. Run them before you push, so a failure doesn't cost a CI round.
 
 ## Project layout
 
@@ -43,7 +43,6 @@ CI doesn't build the iOS app yet, so run both before opening a pull request.
 | `Matcha/Shared/`            | Views, models and services used by more than one feature |
 | `Matcha/Localizable.xcstrings` | Every user-facing string, with translator comments |
 | `MatchaTests/`              | Unit tests for view models and services          |
-| `Match Prototype.pen`       | Designs, opened with [Pencil](https://pen.dev)   |
 
 `Matcha/` and `MatchaTests/` are synced folders: Xcode picks up a new file
 without a `project.pbxproj` change.
@@ -67,7 +66,7 @@ through the `CLAUDE.md` symlink, and Codex and Cursor read it directly.
 | `.claude/workflows/`  | The multi-agent runs behind `/implement`, `/fix`, `/refactor` and `/review` |
 | `.claude/hooks/`      | A guard that blocks reading `.env` files and skipping git hooks |
 | `.codex/`             | Codex agents (pointing at `.claude/agents/`), hooks and MCP config |
-| `.mcp.json`           | MCP servers: XcodeBuildMCP (pinned) for the simulator, `pencil` for the designs |
+| `.mcp.json`           | MCP servers: XcodeBuildMCP (pinned) for the simulator, `sketch` for the designs |
 
 Start a workflow with its slash command: `/implement`, `/fix`, `/refactor` or
 `/review`. They don't trigger on their own, because each one runs several

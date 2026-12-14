@@ -96,3 +96,7 @@ deploy/**/*.crt
 __pycache__/
 *.pyc
 .coverage
+# Design source files live in the Sketch workspace
+*.sketch
+*.pen
+*.fig

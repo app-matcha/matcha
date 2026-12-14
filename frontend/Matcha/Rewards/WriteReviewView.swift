@@ -107,7 +107,8 @@ struct WriteReviewView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(photoTitle)
             }
-            .padding(24)
+            .padding(.horizontal, .screenMargin)
+            .padding(.vertical, 24)
         }
         .background(.v2Bg)
         .safeAreaInset(edge: .bottom) {
@@ -116,7 +117,7 @@ struct WriteReviewView: View {
             }
             .buttonStyle(.matchaPrimary)
             .disabled(!viewModel.canPost)
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.bottom, 12)
             .background(.v2Bg)
         }

@@ -5,8 +5,8 @@ description: >-
   Swipe to decide where to eat. A gamified restaurant-discovery app for iOS
   (Lisbon first). White ground, soft-grey text, bold rounded Nunito, colour
   only where it means something, chunky pressable controls on a 4 pt lip.
-  Source of truth: design/matcha.pen → "Matcha v2". Token `x` here is the
-  `v2-x` variable in the .pen file. Values are light mode, standard contrast;
+  Source of truth: the Sketch workspace → "Matcha v2". Token `x` here is the
+  `v2-x` variable in Sketch. Values are light mode, standard contrast;
   dark and Increase Contrast values are in the Colors section.
 colors:
   # Neutrals
@@ -458,11 +458,13 @@ with a 24 pt screen margin, so content runs 342 pt wide. Spacing sits on a
 - Gaps between sections are 16–24. Padding inside controls is 12–16.
 - One dominant idea per screen. Primary actions live in the bottom third, in
   a `Bottom` area pinned above the home indicator.
-- Discover stacks, top to bottom: the top bar (area pinned left, cups and
-  leaves pinned right, on the plain `bg`), the photo card inset 8 pt with a
-  24 radius, the swipe bar, and the floating tab bar, with 12 pt between the
-  card, the swipe bar and the tab bar. The deck follows the user's location
-  ("Near me") until they pick a neighbourhood.
+- Discover is full-bleed: the restaurant photo fills the screen under the
+  status bar and top bar, with the swipe bar and the floating tab bar on top.
+  The top bar pins the area to the left and cups and leaves to the right, each
+  on a glass pill, so a longer area name never moves it. The card's text and
+  swipe stamps stay clear of the bars, with 12 pt between the swipe bar and
+  the tab bar. The deck follows the user's location ("Near me") until they
+  pick a neighbourhood.
 - Restaurant detail pins `ReserveBar` to the bottom edge.
 - Grids are built from rows. Saved uses two 165 pt columns with a 12 pt gap.
   A saved card always reserves two lines for the name, so cards in a row
@@ -562,8 +564,8 @@ detach. Each name is the SwiftUI view.
 
 ### Content
 
-- **`FeaturedRestaurantCard`**: the photo card on Home, inset 8 pt with a 24
-  radius. Thin photo segments run along its top edge (no counter); the name
+- **`FeaturedRestaurantCard`**: the full-screen photo card on Home. Thin
+  photo segments run under the top bar (no counter); the name
   sits at the foot over dark-glass pills for cuisine, price, rating and open
   now. No distance: the deck is already about where you are.
   - Swipe states are real gestures. `/Like` tilts right with LIKE top-left,

@@ -37,6 +37,17 @@ struct RestaurantServiceTests {
         #expect(deck.isOffline)
     }
 
+    @Test func homeRefillDealsTheSampleDeckInTwoBatches() async throws {
+        let service = RestaurantService(scenario: .homeRefill, delay: .zero)
+        let first = try await service.deck(areaID: areaID)
+        let second = try await service.deck(areaID: areaID)
+
+        #expect(first.hasMore)
+        #expect(first.restaurants.count == 3)
+        #expect(!second.hasMore)
+        #expect((first.restaurants + second.restaurants).map(\.id) == SampleData.restaurants.map(\.id))
+    }
+
     @Test func homeLoadingEndsWhenCancelled() async {
         let service = RestaurantService(scenario: .homeLoading, delay: .zero)
         let task = Task { try await service.deck(areaID: areaID) }

@@ -20,11 +20,19 @@ data class DeckQuery(
     val excluded: Set<UUID>,
     val prices: Set<Int> = emptySet(),
     val dietary: Set<String> = emptySet(),
+    val beyondArea: Boolean = false,
+    val only: Set<UUID>? = null,
 )
 
 data class DeckEntry(
     val id: UUID,
     val distanceM: Int?,
+    val awayM: Int?,
+)
+
+data class LocalHours(
+    val hours: OpeningHours,
+    val timezone: String?,
 )
 
 interface CatalogRepository {
@@ -39,6 +47,8 @@ interface CatalogRepository {
     fun tags(): List<Tag>
 
     fun deck(query: DeckQuery): List<DeckEntry>
+
+    fun hours(ids: Collection<UUID>): Map<UUID, LocalHours>
 
     fun tagsBySlug(slugs: Collection<String>): List<Tag>
 
@@ -87,6 +97,11 @@ interface CatalogRepository {
     )
 
     fun replacePhotos(
+        id: UUID,
+        urls: List<String>,
+    )
+
+    fun replaceMenuPhotos(
         id: UUID,
         urls: List<String>,
     )

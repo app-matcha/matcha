@@ -31,6 +31,9 @@ object ScrapeRows {
             "permanentlyClosed",
             "temporarilyClosed",
             "scrapedAt",
+            "menu",
+            "tableReservationLinks",
+            "tableReservationProviders",
         )
 
     val ROSSIO = 38.7139 to -9.1394

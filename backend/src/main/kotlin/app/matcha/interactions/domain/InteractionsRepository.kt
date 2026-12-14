@@ -41,6 +41,13 @@ interface InteractionsRepository {
         swipedSince: Instant,
     ): Set<UUID>
 
+    /** Places neither saved nor rejected whose swipes since [swipedSince] are all skips, the last before [skippedBefore]. */
+    fun skippedOnly(
+        userId: UUID,
+        swipedSince: Instant,
+        skippedBefore: Instant,
+    ): Set<UUID>
+
     fun deleteUser(userId: UUID)
 
     fun mergeUser(

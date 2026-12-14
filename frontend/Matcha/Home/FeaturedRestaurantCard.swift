@@ -8,6 +8,8 @@ import SwiftUI
 struct FeaturedRestaurantCard: View {
     let restaurant: Restaurant
     var photoIndex = 0
+    /// The bars over the full-screen card; the text stays clear of them while the photo runs underneath.
+    var insets = EdgeInsets()
 
     @Environment(\.redactionReasons) private var redactionReasons
 
@@ -50,6 +52,9 @@ struct FeaturedRestaurantCard: View {
                         Text(verbatim: String(repeating: "€", count: restaurant.priceLevel))
                             .font(.matchaLabel)
                     }
+                    if let distance = restaurant.cardDistance {
+                        GlassPill(isGlass: false) { MetaLabel(.distance(distance)) }
+                    }
                     if let rating = restaurant.rating {
                         GlassPill(isGlass: false) { MetaLabel(.rating(rating, reviews: nil)) }
                     }
@@ -70,7 +75,9 @@ struct FeaturedRestaurantCard: View {
                 }
             }
         }
-        .padding(16)
+        .padding(.horizontal, .screenMargin)
+        .padding(.top, insets.top + 8)
+        .padding(.bottom, insets.bottom + 16)
         // NOTE: The card is a fixed-height photo, so its overlay text stops at xxxLarge rather than clipping; the
         // restaurant detail opened from the card scales fully.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -91,8 +98,8 @@ struct FeaturedRestaurantCard: View {
                 .overlay {
                     LinearGradient(
                         stops: [
-                            .init(color: .black.opacity(0.35), location: 0),
-                            .init(color: .clear, location: 0.15),
+                            .init(color: .black.opacity(0.45), location: 0),
+                            .init(color: .clear, location: 0.25),
                             .init(color: .clear, location: 0.45),
                             .init(color: .black.opacity(0.8), location: 1)
                         ],
@@ -103,7 +110,8 @@ struct FeaturedRestaurantCard: View {
                 // NOTE: placeholder redaction turns solid fills light grey; the skeleton keeps its dark backdrop.
                 .unredacted()
         }
-        .clipShape(.rect(cornerRadius: 24))
+        .clipped()
+        .contentShape(.rect)
     }
 
     /// Thin segments along the top edge, one per photo, like story pagers.

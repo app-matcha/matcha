@@ -41,7 +41,7 @@ struct MatchView: View {
                     Text("Shows why this place matches you", comment: "Match screen: VoiceOver hint on the reasons")
                 )
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 12) {
@@ -59,7 +59,7 @@ struct MatchView: View {
                 }
                 .buttonStyle(.matchaSecondary)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.bottom, 12)
         }
         .safeAreaInset(edge: .top) {

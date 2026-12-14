@@ -17,7 +17,7 @@ struct OnboardingStepLayout<Content: View, Actions: View>: View {
     var body: some View {
         ScrollView {
             content
-                .padding(.horizontal, 24)
+                .padding(.horizontal, .screenMargin)
                 .padding(.vertical)
                 .frame(maxWidth: .infinity)
         }
@@ -27,7 +27,7 @@ struct OnboardingStepLayout<Content: View, Actions: View>: View {
             VStack(spacing: 12) {
                 actions
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.vertical)
             .background(.v2Bg)
         }
