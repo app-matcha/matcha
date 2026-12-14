@@ -122,6 +122,12 @@ class InteractionsService(
     @Transactional(readOnly = true)
     override fun hiddenFromDeck(userId: UUID): Set<UUID> = interactions.hiddenFromDeck(userId, clock.instant().minus(SWIPE_MEMORY))
 
+    @Transactional(readOnly = true)
+    override fun secondLooks(userId: UUID): Set<UUID> {
+        val now = clock.instant()
+        return interactions.skippedOnly(userId, now.minus(SWIPE_MEMORY), now.minus(SECOND_LOOK_AFTER))
+    }
+
     @ApplicationModuleListener
     fun on(event: UserDeleted) = interactions.deleteUser(event.userId)
 
@@ -138,5 +144,6 @@ class InteractionsService(
     private companion object {
         const val MAX_BATCH = 50
         val SWIPE_MEMORY: Duration = Duration.ofDays(14)
+        val SECOND_LOOK_AFTER: Duration = Duration.ofDays(1)
     }
 }

@@ -33,6 +33,20 @@ data class CardQuery(
     val dietary: Set<String> = emptySet(),
     val openNow: Boolean = false,
     val lateNight: Boolean = false,
+    /** With [areaId]: the places outside that area instead, nearest to it first. */
+    val beyondArea: Boolean = false,
+    /** When set, only these places can be candidates. */
+    val only: Set<UUID>? = null,
+)
+
+/** A place that could go in a deck, with only what ranking needs. */
+data class CardCandidate(
+    val id: UUID,
+    /** From the point asked for, or null when an area was asked for. */
+    val distanceM: Int?,
+    /** How far outside the asked area the place is, or null when it is inside or no area was asked for. */
+    val awayM: Int?,
+    val isOpenNow: Boolean?,
 )
 
 data class RestaurantTraits(
@@ -61,7 +75,11 @@ interface RestaurantFits {
 }
 
 interface RestaurantCards {
-    fun live(query: CardQuery): List<RestaurantCard>
+    /** Live places matching [query], nearest first, without the cost of loading each card. */
+    fun candidates(query: CardQuery): List<CardCandidate>
+
+    /** The cards for [candidates], in their order. A place that is no longer live is left out. */
+    fun cards(candidates: List<CardCandidate>): List<RestaurantCard>
 
     fun live(ids: List<UUID>): List<RestaurantCard>
 

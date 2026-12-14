@@ -64,6 +64,14 @@ nonisolated struct Restaurant: Identifiable, Sendable {
         String(localized: cuisine).split(separator: " · ").map(String.init)
     }
 
+    /// `distance` as a card shows it: metres to the nearest 10 below 1 km, then kilometres to one decimal.
+    var cardDistance: Measurement<UnitLength>? {
+        guard let meters = distance?.converted(to: .meters).value else { return nil }
+        return meters < 995
+            ? Measurement(value: (meters / 10).rounded() * 10, unit: .meters)
+            : Measurement(value: (meters / 100).rounded() / 10, unit: .kilometers)
+    }
+
     var photoCount: Int {
         max(photos.count, photoURLs.count)
     }

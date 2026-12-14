@@ -263,17 +263,11 @@
     "Delete your account?" : {
       "comment" : "Delete account dialog: title"
     },
-    "Dietary" : {
-      "comment" : "Filters sheet: section title"
-    },
     "Dietary preferences" : {
       "comment" : "Settings: preferences row"
     },
     "Directions" : {
       "comment" : "Booking drawer: opens directions to the restaurant"
-    },
-    "Distance" : {
-      "comment" : "Filters sheet: section title"
     },
     "Done" : {
       "comment" : "Area picker sheet: closes it\nBooked: secondary button that closes the confirmation\nWhy this match sheet: closes it"
@@ -319,9 +313,6 @@
         }
       }
     },
-    "Filters" : {
-      "comment" : "Filters sheet: title"
-    },
     "First name" : {
       "comment" : "Name step: label and accessibility label of the first-name field"
     },
@@ -336,9 +327,6 @@
     },
     "Get started" : {
       "comment" : "Welcome: primary button that starts onboarding"
-    },
-    "Gluten-free" : {
-      "comment" : "Filters sheet: dietary toggle"
     },
     "Good value" : {
       "comment" : "Write a review: tag chip"
@@ -387,9 +375,6 @@
     },
     "Keep your saves" : {
       "comment" : "Account prompt: title after a guest's first save"
-    },
-    "Late night" : {
-      "comment" : "Filters sheet: late-night chip"
     },
     "leaves" : {
       "comment" : "Leaves earned: unit under the big count"
@@ -482,7 +467,7 @@
       "comment" : "Enter code: button that opens the Mail app"
     },
     "Open now" : {
-      "comment" : "Filters sheet: chip for places open now"
+      "comment" : "Restaurant meta label: the place is open now"
     },
     "Open till %@" : {
       "comment" : "Match screen: closing time reason\nRestaurant detail: open now; the value is a time"
@@ -508,9 +493,6 @@
     "Pick a few favourites and we’ll tune your feed." : {
       "comment" : "Onboarding craving step: message under the title"
     },
-    "Pick another area" : {
-      "comment" : "Home empty state: button that opens the area picker"
-    },
     "Pick up on any phone, anytime" : {
       "comment" : "Account prompt after the first save: third benefit of an account"
     },
@@ -531,9 +513,6 @@
     },
     "Preferences" : {
       "comment" : "Settings: section kicker"
-    },
-    "Price" : {
-      "comment" : "Filters sheet: section title"
     },
     "Privacy" : {
       "comment" : "Settings: about row"
@@ -564,9 +543,6 @@
     },
     "Resend code in %@" : {
       "comment" : "Enter code: countdown before a new code can be sent; the value is a timer like 0:24"
-    },
-    "Reset" : {
-      "comment" : "Filters sheet: resets every filter"
     },
     "Review" : {
       "comment" : "Write a review: screen title"
@@ -631,6 +607,9 @@
     "See all %lld photos" : {
       "comment" : "Restaurant detail: opens every photo full screen, e.g. See all 23 photos"
     },
+    "See saved places" : {
+      "comment" : "Home empty state: button that opens the Saved tab"
+    },
     "Send a new code" : {
       "comment" : "Enter code: button that emails a fresh code"
     },
@@ -645,9 +624,6 @@
     },
     "Share your location and we’ll find the best bites within walking distance." : {
       "comment" : "Onboarding location step: message under the title"
-    },
-    "Show places" : {
-      "comment" : "Filters sheet: button that applies the filters"
     },
     "Shows the opening hours for the week" : {
       "comment" : "Restaurant detail: hint on the opening state"
@@ -700,11 +676,8 @@
     "That username is taken." : {
       "comment" : "Edit profile: error under the username field when someone else has it"
     },
-    "That’s all of %@ for now. Widen your range or try another area." : {
-      "comment" : "Home empty state: message; the value is the area name"
-    },
-    "That’s everything near you for now. Widen your range or try another area." : {
-      "comment" : "Home empty state: message while the deck follows the user's location"
+    "That’s everything for now. Your saved spots are waiting for you." : {
+      "comment" : "Home empty state: message when there is nothing left to show anywhere"
     },
     "The margherita was perfect. Tiny place, book ahead." : {
       "comment" : "Write a review: example text shown in the empty review field"
@@ -730,12 +703,6 @@
     "Username" : {
       "comment" : "Edit profile: username field label"
     },
-    "Vegan" : {
-      "comment" : "Filters sheet: dietary toggle"
-    },
-    "Vegetarian" : {
-      "comment" : "Filters sheet: dietary toggle"
-    },
     "Vegetarian options, like your filters" : {
       "comment" : "Why this match: reason about dietary filters"
     },
@@ -757,9 +724,6 @@
     "What’s your email?" : {
       "comment" : "Continue with email: title"
     },
-    "When" : {
-      "comment" : "Filters sheet: section title"
-    },
     "When & where" : {
       "comment" : "Restaurant detail: section title"
     },
@@ -771,9 +735,6 @@
     },
     "Why this match?" : {
       "comment" : "Why this match sheet: title"
-    },
-    "Widen to 2 km" : {
-      "comment" : "Home empty state: button that widens the distance filter"
     },
     "You liked 3 pizza spots and often save places in Graça." : {
       "comment" : "Restaurant detail: taste match summary"
@@ -826,9 +787,6 @@
     "You’re offline, showing saved places" : {
       "comment" : "Home: banner shown over the deck when offline"
     },
-    "You’ve seen every spot nearby!" : {
-      "comment" : "Home empty state: title when the deck ran out"
-    },
     "You liked %lld %@ spots" : {
       "comment" : "Why this match: reason, a count of liked places and a cuisine"
     },
@@ -849,6 +807,9 @@
     "Allow location in Settings to see places near you." : {
       "comment" : "Home: location alert message",
       "extractionState" : "manual"
+    },
+    "You’ve seen every spot!" : {
+      "comment" : "Home empty state: title when the deck ran out"
     }
   },
   "version" : "1.0"

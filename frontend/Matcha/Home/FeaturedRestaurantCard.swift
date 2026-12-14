@@ -52,6 +52,9 @@ struct FeaturedRestaurantCard: View {
                         Text(verbatim: String(repeating: "€", count: restaurant.priceLevel))
                             .font(.matchaLabel)
                     }
+                    if let distance = restaurant.cardDistance {
+                        GlassPill(isGlass: false) { MetaLabel(.distance(distance)) }
+                    }
                     if let rating = restaurant.rating {
                         GlassPill(isGlass: false) { MetaLabel(.rating(rating, reviews: nil)) }
                     }

@@ -92,7 +92,7 @@ class TasteIT(
         likes.forEach { (place, id) -> swipe(place, "like", id) }
 
         val ranked = deck(at)
-        assertThat(ranked["algorithm_version"].asString()).isEqualTo("taste-1")
+        assertThat(ranked["algorithm_version"].asString()).isEqualTo("taste-2")
         assertThat(ranked.ids()).containsExactly(pizza, sushi)
         val card = ranked.card(pizza)
         assertThat(card["taste_fit"].asInt()).isGreaterThanOrEqualTo(90)
@@ -102,7 +102,7 @@ class TasteIT(
         assertThat(ranked.card(sushi)["taste_fit"].asInt()).isLessThan(card["taste_fit"].asInt())
         assertThat(records.awaitEvent(Topic.DISCOVERY.address, userId.toString(), "deck.served"))
             .satisfies({ assertThat(Contracts.validateEvent(it)).isEmpty() })
-            .contains(pizza.toString(), "\"algorithm_version\":\"taste-1\"")
+            .contains(pizza.toString(), "\"algorithm_version\":\"taste-2\"")
 
         mvc
             .get("/v1/restaurants/$pizza") { header("Authorization", token) }
@@ -163,20 +163,20 @@ class TasteIT(
         val sushi = place("Craving Sushi", at, "sushi")
 
         val unranked = deck(at)
-        assertThat(unranked["algorithm_version"].asString()).isEqualTo("unranked-1")
+        assertThat(unranked["algorithm_version"].asString()).isEqualTo("nearest-1")
         assertThat(unranked["cards"].items().none { it.has("taste_fit") }).isTrue()
 
         publish(PreferencesUpdated(userId, cravings = listOf("pizza"), dietary = emptyList()))
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             val ranked = deck(at)
-            assertThat(ranked["algorithm_version"].asString()).isEqualTo("taste-1")
+            assertThat(ranked["algorithm_version"].asString()).isEqualTo("taste-2")
             assertThat(ranked.ids()[2]).isEqualTo(sushi)
             assertThat(ranked.ids().take(2) + ranked.ids().last()).containsExactlyInAnyOrderElementsOf(pizzas)
         }
 
         publish(UserDeleted(userId))
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
-            assertThat(deck(at)["algorithm_version"].asString()).isEqualTo("unranked-1")
+            assertThat(deck(at)["algorithm_version"].asString()).isEqualTo("nearest-1")
         }
     }
 }

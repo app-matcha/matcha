@@ -61,7 +61,7 @@ struct MetaLabel: View {
             case .distance(let distance):
                 Text(distance, format: .measurement(width: .abbreviated, usage: .asProvided))
             case .openNow:
-                Text("Open now")
+                Text("Open now", comment: "Restaurant meta label: the place is open now")
             case .openUntil(let closing):
                 let time = Calendar.current.date(
                     bySettingHour: closing.hour ?? 0,
