@@ -1,6 +1,7 @@
 package app.matcha.identity.application
 
 import app.matcha.identity.PreferencesUpdated
+import app.matcha.identity.ProfileActivity
 import app.matcha.identity.UserDeleted
 import app.matcha.identity.UserMerged
 import app.matcha.identity.UserOnboarded
@@ -17,6 +18,7 @@ import app.matcha.platform.security.AccountClosedException
 import app.matcha.platform.security.CurrentUser
 import app.matcha.platform.web.BadRequestException
 import app.matcha.platform.web.ConflictException
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -75,8 +77,14 @@ class ProfileService(
     private val profiles: ProfileRepository,
     private val tokens: AccessTokens,
     private val events: ApplicationEventPublisher,
+    private val activity: ObjectProvider<ProfileActivity>,
 ) {
     fun me(user: CurrentUser): MeView = view(current(user))
+
+    fun preferences(user: CurrentUser): PreferencesView {
+        current(user)
+        return view(profiles.preferences(user.id))
+    }
 
     fun update(
         user: CurrentUser,
@@ -207,17 +215,19 @@ class ProfileService(
         rule: String,
     ): Nothing = throw BadRequestException("invalid_request", "$field must be $rule")
 
-    private fun view(profile: Profile) =
-        MeView(
+    private fun view(profile: Profile): MeView {
+        val counts = activity.ifAvailable?.counts(profile.userId)
+        return MeView(
             id = profile.userId,
             isGuest = profile.isGuest,
             name = profile.name,
             username = profile.username,
             homeAreaId = profile.homeAreaId,
             memberSince = profile.memberSince,
-            stats = StatsView(),
-            tasteShares = emptyList(),
+            stats = StatsView(liked = counts?.liked ?: 0, saved = counts?.saved ?: 0),
+            tasteShares = counts?.tasteShares.orEmpty().map { (category, percent) -> TasteShareView(category, percent) },
         )
+    }
 
     private fun view(preferences: Preferences) =
         PreferencesView(
