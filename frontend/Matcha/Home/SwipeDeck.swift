@@ -59,10 +59,11 @@ struct SwipeDeck: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slot = $0 }
         .overlay {
+            // NOTE: measured inside ignoresSafeArea, where the frame is the full screen; outside it reads the slot.
             deck(insets: insets)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .ignoresSafeArea()
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen = $0 }
+                .ignoresSafeArea()
         }
         .onChange(of: cards.first?.id) { photoIndex = 0 }
         .onChange(of: pendingAction) {
