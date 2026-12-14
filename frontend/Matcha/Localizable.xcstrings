@@ -155,6 +155,9 @@
     "Book on %@" : {
       "comment" : "Booking drawer: opens the booking site; the value is its name, e.g. TheFork"
     },
+    "Book on their website" : {
+      "comment" : "Booking drawer: opens the restaurant's own booking page"
+    },
     "Brunch & pastries" : {
       "comment" : "Onboarding craving step: option row for brunch and pastries"
     },
