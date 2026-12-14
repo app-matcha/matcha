@@ -68,11 +68,6 @@ struct HomeView: View {
                             .padding(.horizontal, .screenMargin)
                             .padding(.bottom, 16)
                             .transition(.opacity)
-                        } else if let notice = viewModel.notice {
-                            ToastView(message: notice.notice)
-                                .padding(.horizontal, .screenMargin)
-                                .padding(.bottom, 16)
-                                .transition(.opacity)
                         }
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -86,11 +81,6 @@ struct HomeView: View {
                         guard viewModel.undoRestaurant != nil,
                               (try? await Task.sleep(for: .seconds(4))) != nil else { return }
                         withAnimation { viewModel.dismissUndo() }
-                    }
-                    .task(id: viewModel.notice) {
-                        guard viewModel.notice != nil,
-                              (try? await Task.sleep(for: .seconds(4))) != nil else { return }
-                        withAnimation { viewModel.dismissNotice() }
                     }
                 case .empty:
                     ContentUnavailableView {

@@ -66,9 +66,7 @@ final class RestaurantService {
             hasDealtFirstBatch = true
             return Deck(restaurants: Array(SampleData.restaurants.prefix(3)), isOffline: false, hasMore: true)
         case .homeRefill:
-            var rest = Array(SampleData.restaurants.dropFirst(3))
-            for index in rest.indices { rest[index].deckTier = .further }
-            return Deck(restaurants: rest, isOffline: false)
+            return Deck(restaurants: Array(SampleData.restaurants.dropFirst(3)), isOffline: false)
         default:
             return Deck(restaurants: SampleData.restaurants, isOffline: false)
         }

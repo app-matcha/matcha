@@ -113,9 +113,6 @@
     "A nudge when a new spot that fits your taste opens nearby. At most once a day." : {
       "comment" : "Onboarding notifications step: message under the title"
     },
-    "A second look at spots you skipped" : {
-      "comment" : "Home: toast when the deck runs out of new places and shows skipped ones again"
-    },
     "A strong match" : {
       "comment" : "Why this match sheet: summary title"
     },
@@ -627,9 +624,6 @@
     },
     "Share your location and we’ll find the best bites within walking distance." : {
       "comment" : "Onboarding location step: message under the title"
-    },
-    "Showing spots a bit further out" : {
-      "comment" : "Home: toast when the deck runs out of places nearby and carries on with ones further away"
     },
     "Shows the opening hours for the week" : {
       "comment" : "Restaurant detail: hint on the opening state"

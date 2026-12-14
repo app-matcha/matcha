@@ -42,7 +42,6 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
     let menuUrl: String?
     let menuPhotoUrls: [String]?
     let matchReasons: [MatchReasonResponse]?
-    let tier: String?
 
     var restaurant: Restaurant {
         let cuisine = cuisineLine ?? ""
@@ -84,8 +83,7 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
                 return OpeningInterval(weekday: hours.weekday, opens: opens, closes: closes)
             },
             menuURL: menuUrl.flatMap(URL.init(string:)),
-            menuPhotoURLs: (menuPhotoUrls ?? []).compactMap(URL.init(string:)),
-            deckTier: tier.flatMap(DeckTier.init(rawValue:)) ?? .nearby
+            menuPhotoURLs: (menuPhotoUrls ?? []).compactMap(URL.init(string:))
         )
     }
 

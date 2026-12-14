@@ -25,7 +25,6 @@ final class DiscoverViewModel {
     private var hasMore = false
     /// Changes with every load, so a refill that started before it is thrown away.
     private var loadID = UUID()
-    private var noticedTiers: Set<DeckTier> = []
     private(set) var refill: Task<Void, Never>?
     private var lastSwipe: (restaurant: Restaurant, action: SwipeAction)?
     private var lastSwipeID = UUID()
@@ -40,8 +39,6 @@ final class DiscoverViewModel {
     /// True when the deck was built around the user's location rather than `selectedArea`.
     private(set) var isNearby = false
     private(set) var areas: [Area] = []
-    /// Set once when the top card is the first from further out, or the first second look.
-    private(set) var notice: DeckTier?
     var isAreaPickerPresented = false
     var match: Restaurant?
     var isWhyPresented = false
@@ -87,8 +84,6 @@ final class DiscoverViewModel {
             isNearby = near != nil
             dealt = [:]
             cards = []
-            noticedTiers = []
-            notice = nil
             deal(deck)
             isOffline = deck.isOffline
             lastSwipe = nil
@@ -139,7 +134,6 @@ final class DiscoverViewModel {
         if cards.isEmpty {
             state = hasMore ? .loading : .empty
         }
-        noticeTopCard()
         refillIfLow()
     }
 
@@ -163,10 +157,6 @@ final class DiscoverViewModel {
 
     func dismissUndo() {
         undoRestaurant = nil
-    }
-
-    func dismissNotice() {
-        notice = nil
     }
 
     func pickAnotherArea() {
@@ -209,7 +199,6 @@ final class DiscoverViewModel {
         // NOTE: a batch with nothing new means the server keeps dealing swipes it has not recorded; asking again
         // would loop.
         hasMore = deck.hasMore && added
-        noticeTopCard()
     }
 
     private func refillIfLow() {
@@ -229,11 +218,6 @@ final class DiscoverViewModel {
                 state = .loaded
             }
         }
-    }
-
-    private func noticeTopCard() {
-        guard let tier = cards.first?.deckTier, tier != .nearby, noticedTiers.insert(tier).inserted else { return }
-        notice = tier
     }
 
     private func undo(_ swipeID: UUID) {

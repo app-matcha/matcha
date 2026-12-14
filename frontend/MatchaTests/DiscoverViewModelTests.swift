@@ -160,7 +160,6 @@ struct DiscoverViewModelTests {
 
         #expect(viewModel.cards.map(\.id) == SampleData.restaurants.dropFirst().map(\.id))
         #expect(viewModel.state == .loaded)
-        #expect(viewModel.notice == nil)
     }
 
     @Test func swipingFasterThanTheRefillWaitsForItInsteadOfShowingEmpty() async {
@@ -176,23 +175,6 @@ struct DiscoverViewModelTests {
 
         #expect(viewModel.state == .loaded)
         #expect(viewModel.cards.map(\.id) == SampleData.restaurants.dropFirst(3).map(\.id))
-    }
-
-    @Test func noticesOnceWhenTheTopCardIsTheFirstFromFurtherOut() async {
-        let viewModel = makeViewModel(scenario: .homeRefill)
-        let store = SavedStore(savedIDs: [])
-        await viewModel.load()
-        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: store)
-        await viewModel.refill?.value
-        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: store)
-        #expect(viewModel.notice == nil)
-
-        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: store)
-        #expect(viewModel.notice == .further)
-
-        viewModel.dismissNotice()
-        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: store)
-        #expect(viewModel.notice == nil)
     }
 
     @Test func emptyOnlyAfterTheLastBatchIsSwiped() async {

@@ -36,7 +36,6 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     var hours: [OpeningInterval] = []
     var menuURL: URL?
     var menuPhotoURLs: [URL] = []
-    var deckTier = DeckTier.nearby
 
     nonisolated struct Booking: Sendable {
         let provider: String

@@ -79,13 +79,11 @@ struct APIDecodingTests {
     @Test func deckCardWithoutDetail() throws {
         let json = Data("""
         {"deck_id":"5f0c2b3e-2a8d-4d2b-9a57-1c1f2a3b4c5d","algorithm_version":"nearest-1",
-         "cards":[{"id":"0b9f6a7e-3c1d-4e2f-8a5b-6c7d8e9f0a1b","name":"Tasca","distance_m":850,"photo_urls":[]},
-                  {"id":"1c0a7b8f-4d2e-4f3a-9b6c-7d8e9f0a1b2c","name":"Adega","tier":"second_look"}]}
+         "cards":[{"id":"0b9f6a7e-3c1d-4e2f-8a5b-6c7d8e9f0a1b","name":"Tasca","distance_m":850,"photo_urls":[],
+                   "tier":"nearby"}]}
         """.utf8)
         let deck = try APIClient.decoder.decode(DeckResponse.self, from: json)
         let restaurant = try #require(deck.cards.first?.restaurant)
-        #expect(restaurant.deckTier == .nearby)
-        #expect(deck.cards.last?.restaurant.deckTier == .secondLook)
         #expect(restaurant.distance?.converted(to: .meters).value == 850)
         #expect(restaurant.category == nil)
         #expect(restaurant.closesAt == nil)
