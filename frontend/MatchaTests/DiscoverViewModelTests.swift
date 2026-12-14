@@ -27,6 +27,8 @@ struct DiscoverViewModelTests {
         #expect(viewModel.state == .loaded)
         #expect(viewModel.cards.map(\.id) == SampleData.restaurants.map(\.id))
         #expect(viewModel.selectedArea?.id == SampleData.defaultAreaID)
+        // NOTE: tests never grant location, so the deck falls back to the default area.
+        #expect(!viewModel.isNearby)
         #expect(!viewModel.canRewind)
     }
 

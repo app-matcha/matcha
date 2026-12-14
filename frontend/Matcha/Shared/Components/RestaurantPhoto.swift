@@ -15,13 +15,7 @@ struct RestaurantPhoto: View {
                 .resizable()
                 .scaledToFill()
         } else if let url = restaurant.photoURLs.dropFirst(index).first ?? restaurant.photoURLs.first {
-            AsyncImage(url: url) { image in
-                image
-                    .resizable()
-                    .scaledToFill()
-            } placeholder: {
-                Color.v2Subtle
-            }
+            RemotePhoto(url: url)
         }
     }
 }

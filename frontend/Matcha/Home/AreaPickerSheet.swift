@@ -22,41 +22,54 @@ struct AreaPickerSheet: View {
                 Button {
                     Task { await viewModel.useMyLocation() }
                 } label: {
-                    Label {
-                        Text("Use my location", comment: "Area picker sheet: row that picks the area nearest the user")
-                    } icon: {
-                        Image(systemName: "location.fill")
+                    HStack {
+                        Label {
+                            Text(
+                                "Use my location",
+                                comment: "Area picker sheet: row that picks the area nearest the user"
+                            )
+                        } icon: {
+                            Image(systemName: "location.fill")
+                        }
+                        .font(.matchaBodyStrong)
+                        .foregroundStyle(.v2SkyText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if viewModel.isNearby {
+                            SelectedMark()
+                        }
                     }
-                    .font(.matchaBodyStrong)
-                    .foregroundStyle(.v2SkyText)
+                    .contentShape(.rect)
                 }
+                .accessibilityAddTraits(viewModel.isNearby ? .isSelected : [])
                 .listRowBackground(Color.v2Surface)
 
-                ForEach(viewModel.areas) { area in
-                    let isSelected = area.id == viewModel.selectedArea?.id
-                    Button {
-                        Task { await viewModel.selectArea(area) }
-                    } label: {
-                        HStack {
-                            Text(verbatim: area.name)
-                                .font(.matchaBodyStrong)
-                                .foregroundStyle(.v2Text)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            if let distance = area.distance {
-                                Text(distance, format: .measurement(width: .abbreviated, usage: .asProvided))
-                                    .font(.matchaLabel)
-                                    .foregroundStyle(.v2Text2)
+                Section {
+                    ForEach(viewModel.areas) { area in
+                        let isSelected = !viewModel.isNearby && area.id == viewModel.selectedArea?.id
+                        Button {
+                            Task { await viewModel.selectArea(area) }
+                        } label: {
+                            HStack {
+                                Text(verbatim: area.name)
+                                    .font(.matchaBodyStrong)
+                                    .foregroundStyle(.v2Text)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                if isSelected {
+                                    SelectedMark()
+                                }
                             }
-                            if isSelected {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(.v2Sky)
-                                    .accessibilityHidden(true)
-                            }
+                            .contentShape(.rect)
                         }
-                        .contentShape(.rect)
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        .listRowBackground(Color.v2Surface)
                     }
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                    .listRowBackground(Color.v2Surface)
+                } header: {
+                    Text(
+                        "Or pick a neighbourhood",
+                        comment: "Area picker sheet: header above the list of areas, under Use my location"
+                    )
+                    .font(.matchaLabel)
+                    .foregroundStyle(.v2Text2)
                 }
             }
             .listStyle(.plain)
@@ -65,6 +78,14 @@ struct AreaPickerSheet: View {
         .presentationBackground(.v2Surface)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+
+    private struct SelectedMark: View {
+        var body: some View {
+            Image(systemName: "checkmark.circle.fill")
+                .foregroundStyle(.v2Sky)
+                .accessibilityHidden(true)
+        }
     }
 }
 

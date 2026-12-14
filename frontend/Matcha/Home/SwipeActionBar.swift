@@ -23,7 +23,8 @@ struct SwipeActionBar: View {
                 .buttonStyle(CircleStyle(diameter: 72, face: .v2Primary, lip: .v2PrimaryLip, icon: .v2On))
         }
         .labelStyle(.iconOnly)
-        .padding(EdgeInsets(top: 18, leading: 24, bottom: 12, trailing: 24))
+        // NOTE: 12 pt to the card above and, with the 4 pt lip, 12 pt to the tab bar below.
+        .padding(EdgeInsets(top: 12, leading: 24, bottom: 8, trailing: 24))
         // NOTE: the bar keeps its fixed sizes so it fits one row; large text uses the Large Content Viewer.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }

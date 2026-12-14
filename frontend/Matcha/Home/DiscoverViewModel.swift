@@ -17,7 +17,8 @@ final class DiscoverViewModel {
     private let service: RestaurantService
     private let interactions: InteractionsService
     private let location: LocationService
-    private var isNearby = true
+    /// The deck follows the user's location until they pick an area.
+    private var prefersNearby = true
     var isLocationDenied = false
     private var deckID: UUID?
     private var positions: [Restaurant.ID: Int] = [:]
@@ -31,6 +32,8 @@ final class DiscoverViewModel {
     private(set) var cards: [Restaurant] = []
     private(set) var isOffline = false
     private(set) var selectedArea: Area?
+    /// True when the deck was built around the user's location rather than `selectedArea`.
+    private(set) var isNearby = false
     private(set) var areas: [Area] = []
     var filters = DiscoverFilters()
     var isFiltersPresented = false
@@ -73,7 +76,8 @@ final class DiscoverViewModel {
                 state = .empty
                 return
             }
-            let near = isNearby ? await location.current() : nil
+            let near = prefersNearby ? await location.current() : nil
+            isNearby = near != nil
             let deck = try await service.deck(areaID: selectedArea.id, near: near, filters: filters)
             cards = deck.restaurants
             deckID = deck.id
@@ -180,13 +184,13 @@ final class DiscoverViewModel {
             let measured = nearby.compactMap { area in area.distance.map { (area, $0) } }
             selectedArea = measured.min { $0.1 < $1.1 }?.0 ?? selectedArea
         }
-        isNearby = true
+        prefersNearby = true
         await load()
     }
 
     func selectArea(_ area: Area) async {
         selectedArea = area
-        isNearby = false
+        prefersNearby = false
         await load()
     }
 
