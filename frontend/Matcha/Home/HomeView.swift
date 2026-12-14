@@ -9,6 +9,7 @@ struct HomeView: View {
     @Environment(SavedStore.self) private var savedStore
     @Environment(AccountStore.self) private var account
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.selectedTab) private var selectedTab
     @State private var viewModel = DiscoverViewModel()
     @State private var path: [RestaurantRoute] = []
     @State private var accountGate: AccountGate?
@@ -67,6 +68,11 @@ struct HomeView: View {
                             .padding(.horizontal, .screenMargin)
                             .padding(.bottom, 16)
                             .transition(.opacity)
+                        } else if let notice = viewModel.notice {
+                            ToastView(message: notice.notice)
+                                .padding(.horizontal, .screenMargin)
+                                .padding(.bottom, 16)
+                                .transition(.opacity)
                         }
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -81,6 +87,11 @@ struct HomeView: View {
                               (try? await Task.sleep(for: .seconds(4))) != nil else { return }
                         withAnimation { viewModel.dismissUndo() }
                     }
+                    .task(id: viewModel.notice) {
+                        guard viewModel.notice != nil,
+                              (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+                        withAnimation { viewModel.dismissNotice() }
+                    }
                 case .empty:
                     ContentUnavailableView {
                         Image(.spotEmpty)
@@ -88,43 +99,23 @@ struct HomeView: View {
                             .scaledToFit()
                             .frame(maxHeight: illustrationHeight)
                             .accessibilityHidden(true)
-                        Text("You’ve seen every spot nearby!", comment: "Home empty state: title when the deck ran out")
+                        Text("You’ve seen every spot!", comment: "Home empty state: title when the deck ran out")
                             .font(.matchaHeadline)
                             .foregroundStyle(.v2Text)
                     } description: {
-                        Group {
-                            if viewModel.isNearby {
-                                Text(
-                                    "That’s everything near you for now. Widen your range or try another area.",
-                                    comment: "Home empty state: message while the deck follows the user's location"
-                                )
-                            } else {
-                                let area = viewModel.selectedArea?.name ?? ""
-                                Text(
-                                    "That’s all of \(area) for now. Widen your range or try another area.",
-                                    comment: "Home empty state: message; the value is the area name"
-                                )
-                            }
-                        }
+                        Text(
+                            "That’s everything for now. Your saved spots are waiting for you.",
+                            comment: "Home empty state: message when there is nothing left to show anywhere"
+                        )
                         .font(.matchaBody)
                         .foregroundStyle(.v2Text2)
                     } actions: {
-                        VStack {
-                            Button(action: viewModel.widenRange) {
-                                Text(
-                                    "Widen to 2 km",
-                                    comment: "Home empty state: button that widens the distance filter"
-                                )
-                            }
-                            .buttonStyle(.matchaPrimary)
-                            Button(action: viewModel.pickAnotherArea) {
-                                Text(
-                                    "Pick another area",
-                                    comment: "Home empty state: button that opens the area picker"
-                                )
-                            }
-                            .buttonStyle(.matchaSecondary)
+                        Button {
+                            selectedTab.wrappedValue = .saved
+                        } label: {
+                            Text("See saved places", comment: "Home empty state: button that opens the Saved tab")
                         }
+                        .buttonStyle(.matchaPrimary)
                         .containerRelativeFrame(.horizontal) { width, _ in width - 2 * .screenMargin }
                     }
                     .background(.v2Bg)
@@ -176,9 +167,6 @@ struct HomeView: View {
             // NOTE: nil kept the loading scheme, leaving the status bar white on the empty and error states.
             .toolbarColorScheme(isOnPhoto ? .dark : colorScheme, for: .navigationBar)
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
-            .sheet(isPresented: $viewModel.isFiltersPresented) {
-                FiltersSheet(viewModel: viewModel)
-            }
             .sheet(isPresented: $viewModel.isAreaPickerPresented) {
                 AreaPickerSheet(viewModel: viewModel)
             }

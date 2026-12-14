@@ -20,8 +20,13 @@ final class DiscoverViewModel {
     /// The deck follows the user's location until they pick an area.
     private var prefersNearby = true
     var isLocationDenied = false
-    private var deckID: UUID?
-    private var positions: [Restaurant.ID: Int] = [:]
+    /// Where each card dealt since the last load came from. A card the server deals again is dropped.
+    private var dealt: [Restaurant.ID: (deck: UUID?, position: Int)] = [:]
+    private var hasMore = false
+    /// Changes with every load, so a refill that started before it is thrown away.
+    private var loadID = UUID()
+    private var noticedTiers: Set<DeckTier> = []
+    private(set) var refill: Task<Void, Never>?
     private var lastSwipe: (restaurant: Restaurant, action: SwipeAction)?
     private var lastSwipeID = UUID()
     private var likeCount = 0
@@ -35,8 +40,8 @@ final class DiscoverViewModel {
     /// True when the deck was built around the user's location rather than `selectedArea`.
     private(set) var isNearby = false
     private(set) var areas: [Area] = []
-    var filters = DiscoverFilters()
-    var isFiltersPresented = false
+    /// Set once when the top card is the first from further out, or the first second look.
+    private(set) var notice: DeckTier?
     var isAreaPickerPresented = false
     var match: Restaurant?
     var isWhyPresented = false
@@ -62,6 +67,10 @@ final class DiscoverViewModel {
 
     func load() async {
         state = .loading
+        let loadID = UUID()
+        self.loadID = loadID
+        refill?.cancel()
+        refill = nil
         do {
             if selectedArea == nil {
                 areas = try await service.areas()
@@ -73,11 +82,14 @@ final class DiscoverViewModel {
                 return
             }
             let near = prefersNearby ? await location.current() : nil
+            let deck = try await service.deck(areaID: selectedArea.id, near: near)
+            guard loadID == self.loadID else { return }
             isNearby = near != nil
-            let deck = try await service.deck(areaID: selectedArea.id, near: near, filters: filters)
-            cards = deck.restaurants
-            deckID = deck.id
-            positions = Dictionary(uniqueKeysWithValues: deck.restaurants.enumerated().map { ($1.id, $0) })
+            dealt = [:]
+            cards = []
+            noticedTiers = []
+            notice = nil
+            deal(deck)
             isOffline = deck.isOffline
             lastSwipe = nil
             undoRestaurant = nil
@@ -102,8 +114,8 @@ final class DiscoverViewModel {
         let swipe = SwipeRecord(
             id: UUID(),
             restaurantId: restaurant.id,
-            deckId: deckID,
-            position: positions[restaurant.id],
+            deckId: dealt[restaurant.id]?.deck,
+            position: dealt[restaurant.id]?.position,
             action: action.rawValue,
             clientTs: .now
         )
@@ -125,8 +137,10 @@ final class DiscoverViewModel {
             undoRestaurant = restaurant
         }
         if cards.isEmpty {
-            state = .empty
+            state = hasMore ? .loading : .empty
         }
+        noticeTopCard()
+        refillIfLow()
     }
 
     func rewind(savedStore: SavedStore) {
@@ -151,22 +165,12 @@ final class DiscoverViewModel {
         undoRestaurant = nil
     }
 
-    func widenRange() {
-        filters.distanceKm = 2
-        isFiltersPresented = true
+    func dismissNotice() {
+        notice = nil
     }
 
     func pickAnotherArea() {
         isAreaPickerPresented = true
-    }
-
-    func resetFilters() {
-        filters = DiscoverFilters()
-    }
-
-    func applyFilters() async {
-        isFiltersPresented = false
-        await load()
     }
 
     func useMyLocation() async {
@@ -194,6 +198,44 @@ final class DiscoverViewModel {
         isWhyPresented = false
     }
 
+    /// Adds the cards of `deck` that were not dealt before to the bottom of the deck.
+    private func deal(_ deck: Deck) {
+        var added = false
+        for (position, restaurant) in deck.restaurants.enumerated() where dealt[restaurant.id] == nil {
+            dealt[restaurant.id] = (deck.id, position)
+            cards.append(restaurant)
+            added = true
+        }
+        // NOTE: a batch with nothing new means the server keeps dealing swipes it has not recorded; asking again
+        // would loop.
+        hasMore = deck.hasMore && added
+        noticeTopCard()
+    }
+
+    private func refillIfLow() {
+        guard hasMore, refill == nil, cards.count <= Self.refillBelow, let selectedArea else { return }
+        let loadID = self.loadID
+        refill = Task {
+            let near = isNearby ? await location.current() : nil
+            let deck = try? await service.deck(areaID: selectedArea.id, near: near)
+            guard loadID == self.loadID else { return }
+            refill = nil
+            if let deck {
+                deal(deck)
+            }
+            if cards.isEmpty {
+                state = deck == nil ? .failed : .empty
+            } else {
+                state = .loaded
+            }
+        }
+    }
+
+    private func noticeTopCard() {
+        guard let tier = cards.first?.deckTier, tier != .nearby, noticedTiers.insert(tier).inserted else { return }
+        notice = tier
+    }
+
     private func undo(_ swipeID: UUID) {
         Task { try? await interactions.undo(swipeID: swipeID) }
     }
@@ -204,4 +246,7 @@ final class DiscoverViewModel {
         undoRestaurant = nil
         state = .loaded
     }
+
+    /// FR-017 of the Discover spec: the next batch is fetched when this many cards or fewer are left.
+    private static let refillBelow = 5
 }

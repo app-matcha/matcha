@@ -14,6 +14,8 @@ enum SampleScenario: String, Sendable {
     case homeError
     case homeOffline
     case homeEmpty
+    /// The deck comes in two batches, the second from further out.
+    case homeRefill
     case savedLoading
     case savedEmpty
 
