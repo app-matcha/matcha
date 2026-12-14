@@ -458,8 +458,11 @@ with a 24 pt screen margin, so content runs 342 pt wide. Spacing sits on a
 - Gaps between sections are 16–24. Padding inside controls is 12–16.
 - One dominant idea per screen. Primary actions live in the bottom third, in
   a `Bottom` area pinned above the home indicator.
-- Discover is full-bleed: the restaurant photo fills the screen under the
-  status bar and top bar, with the swipe bar and the floating tab bar on top.
+- Discover stacks, top to bottom: the top bar (area pinned left, cups and
+  leaves pinned right, on the plain `bg`), the photo card inset 8 pt with a
+  24 radius, the swipe bar, and the floating tab bar, with 12 pt between the
+  card, the swipe bar and the tab bar. The deck follows the user's location
+  ("Near me") until they pick a neighbourhood.
 - Restaurant detail pins `ReserveBar` to the bottom edge.
 - Grids are built from rows. Saved uses two 165 pt columns with a 12 pt gap.
 - Touch targets are at least 44 × 44 pt.
@@ -556,8 +559,10 @@ detach. Each name is the SwiftUI view.
 
 ### Content
 
-- **`FeaturedRestaurantCard`**: the full-screen photo card on Home, with a
-  5-photo pager and dark-glass pills.
+- **`FeaturedRestaurantCard`**: the photo card on Home, inset 8 pt with a 24
+  radius. Thin photo segments run along its top edge (no counter); the name
+  sits at the foot over dark-glass pills for cuisine, price, rating and open
+  now. No distance: the deck is already about where you are.
   - Swipe states are real gestures. `/Like` tilts right with LIKE top-left,
     `/Skip` tilts left with SKIP top-right, and `/Save` lifts with SAVE
     centred.
@@ -611,8 +616,10 @@ becomes a 200 ms cross-fade.
 - **Swipe:**
   - A swipe commits past 35 % of the width or at a flick over 800 pt/s;
     otherwise the card snaps back.
-  - The card tilts up to 12° and flies out, and the next card scales
-    0.95 → 1 (spring 0.35 s, bounce 0.15).
+  - The card tilts up to 12° and flies out (0.25 s) while the next card,
+    already drawn underneath, scales 0.95 → 1. It then simply is the top
+    card: it never slides or fades in. The swipe buttons fly the card out
+    the same way.
   - The like heart fades in from 15 % drag, with a light haptic on commit.
   - Save flies up and shows the undo toast. Rewind returns the last card from
     the side it left.
