@@ -8,29 +8,30 @@ import SwiftUI
 struct HomeView: View {
     @Environment(SavedStore.self) private var savedStore
     @Environment(AccountStore.self) private var account
-    @Environment(\.colorScheme) private var colorScheme
     @State private var viewModel = DiscoverViewModel()
     @State private var path: [RestaurantRoute] = []
     @State private var accountGate: AccountGate?
+    @State private var pendingAction: SwipeAction?
     @ScaledMetric(relativeTo: .largeTitle) private var illustrationHeight = 180.0
-
-    private var isOnPhoto: Bool {
-        viewModel.state == .loading || viewModel.state == .loaded
-    }
 
     var body: some View {
         NavigationStack(path: $path) {
             Group {
                 switch viewModel.state {
                 case .loading:
-                    SwipeDeck(cards: Array(SampleData.restaurants.prefix(1)), onSwipe: { _, _ in }, onOpen: { _ in })
-                        .safeAreaInset(edge: .bottom) {
+                    SwipeDeck(
+                        cards: Array(SampleData.restaurants.prefix(1)),
+                        pendingAction: .constant(nil),
+                        onSwipe: { _, _ in },
+                        onOpen: { _ in }
+                    )
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
                             SwipeActionBar(canRewind: true, onRewind: {}, onSwipe: { _ in })
                         }
                         .redacted(reason: .placeholder)
                         .disabled(true)
                 case .loaded:
-                    SwipeDeck(cards: viewModel.cards) { action, restaurantID in
+                    SwipeDeck(cards: viewModel.cards, pendingAction: $pendingAction) { action, restaurantID in
                         viewModel.swipe(action, restaurantID: restaurantID, savedStore: savedStore)
                     } onOpen: { restaurant in
                         path.append(RestaurantRoute(restaurantID: restaurant.id))
@@ -39,34 +40,34 @@ struct HomeView: View {
                         if viewModel.isOffline {
                             OfflineBanner()
                                 .padding(.horizontal, 24)
+                                .padding(.top, 12)
                         }
                     }
-                    .safeAreaInset(edge: .bottom) {
-                        VStack(spacing: 12) {
-                            if viewModel.undoRestaurant != nil {
-                                ToastView(
-                                    message: LocalizedStringResource(
-                                        "Saved for later",
-                                        comment: "Home: toast after saving a place from the deck"
-                                    ),
-                                    actionTitle: LocalizedStringResource(
-                                        "Undo",
-                                        comment: "Home: toast button that undoes the save"
-                                    )
-                                ) {
-                                    withAnimation { viewModel.undoSave(savedStore: savedStore) }
-                                }
-                                .padding(.horizontal, 24)
-                                .transition(.opacity)
+                    // NOTE: the toast floats over the card's foot, so showing it never resizes the card.
+                    .overlay(alignment: .bottom) {
+                        if viewModel.undoRestaurant != nil {
+                            ToastView(
+                                message: LocalizedStringResource(
+                                    "Saved for later",
+                                    comment: "Home: toast after saving a place from the deck"
+                                ),
+                                actionTitle: LocalizedStringResource(
+                                    "Undo",
+                                    comment: "Home: toast button that undoes the save"
+                                )
+                            ) {
+                                withAnimation { viewModel.undoSave(savedStore: savedStore) }
                             }
-                            SwipeActionBar(canRewind: viewModel.canRewind) {
-                                withAnimation { viewModel.rewind(savedStore: savedStore) }
-                            } onSwipe: { action in
-                                guard let restaurantID = viewModel.cards.first?.id else { return }
-                                withAnimation {
-                                    viewModel.swipe(action, restaurantID: restaurantID, savedStore: savedStore)
-                                }
-                            }
+                            .padding(.horizontal, 24)
+                            .padding(.bottom, 16)
+                            .transition(.opacity)
+                        }
+                    }
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        SwipeActionBar(canRewind: viewModel.canRewind) {
+                            withAnimation { viewModel.rewind(savedStore: savedStore) }
+                        } onSwipe: { action in
+                            pendingAction = action
                         }
                     }
                     .task(id: viewModel.undoRestaurant?.id) {
@@ -85,11 +86,20 @@ struct HomeView: View {
                             .font(.matchaHeadline)
                             .foregroundStyle(.v2Text)
                     } description: {
-                        let area = viewModel.selectedArea?.name ?? ""
-                        Text(
-                            "That’s all of \(area) for now. Widen your range or try another area.",
-                            comment: "Home empty state: message; the value is the area name"
-                        )
+                        Group {
+                            if viewModel.isNearby {
+                                Text(
+                                    "That’s everything near you for now. Widen your range or try another area.",
+                                    comment: "Home empty state: message while the deck follows the user's location"
+                                )
+                            } else {
+                                let area = viewModel.selectedArea?.name ?? ""
+                                Text(
+                                    "That’s all of \(area) for now. Widen your range or try another area.",
+                                    comment: "Home empty state: message; the value is the area name"
+                                )
+                            }
+                        }
                         .font(.matchaBody)
                         .foregroundStyle(.v2Text2)
                     } actions: {
@@ -141,18 +151,19 @@ struct HomeView: View {
                     .background(.v2Bg)
                 }
             }
-            .toolbar {
-                DiscoverToolbar(
-                    areaName: viewModel.selectedArea?.name ?? "",
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.v2Bg)
+            // NOTE: a custom bar rather than a toolbar item: the navigation bar centres a principal item on its
+            // content, so a longer area name shifted the whole bar.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                DiscoverTopBar(
+                    areaName: viewModel.isNearby ? nil : viewModel.selectedArea?.name,
                     cups: viewModel.balance.cupsThisMonth,
                     leaves: viewModel.balance.leaves,
-                    onPhoto: isOnPhoto,
                     onPickArea: viewModel.pickAnotherArea
                 )
             }
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-            // NOTE: nil kept the loading scheme, leaving the status bar white on the empty and error states.
-            .toolbarColorScheme(isOnPhoto ? .dark : colorScheme, for: .navigationBar)
+            .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
             .sheet(isPresented: $viewModel.isFiltersPresented) {
                 FiltersSheet(viewModel: viewModel)

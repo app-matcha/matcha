@@ -140,6 +140,9 @@
     "Area: %@" : {
       "comment" : "Home: area picker button; the value is the area"
     },
+    "Area: near me" : {
+      "comment" : "Home: area picker button while the deck follows the user's location"
+    },
     "Based only on what you do in Matcha. Never shared with restaurants." : {
       "comment" : "Why this match sheet: privacy note on how the match is worked out"
     },
@@ -400,6 +403,9 @@
     "Name" : {
       "comment" : "Edit profile: name field label"
     },
+    "Near me" : {
+      "comment" : "Home: top bar label while the deck follows the user's location"
+    },
     "Never miss a perfect match" : {
       "comment" : "Onboarding notifications step: title"
     },
@@ -450,6 +456,9 @@
     },
     "or" : {
       "comment" : "Continue with email: divider between the email field and Continue with Apple"
+    },
+    "Or pick a neighbourhood" : {
+      "comment" : "Area picker sheet: header above the list of areas, under Use my location"
     },
     "Photo" : {
       "comment" : "Write a review: button that adds a photo"
@@ -639,6 +648,9 @@
     },
     "That’s all of %@ for now. Widen your range or try another area." : {
       "comment" : "Home empty state: message; the value is the area name"
+    },
+    "That’s everything near you for now. Widen your range or try another area." : {
+      "comment" : "Home empty state: message while the deck follows the user's location"
     },
     "The margherita was perfect. Tiny place, book ahead." : {
       "comment" : "Write a review: example text shown in the empty review field"

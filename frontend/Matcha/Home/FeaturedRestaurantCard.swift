@@ -7,74 +7,75 @@ import SwiftUI
 
 struct FeaturedRestaurantCard: View {
     let restaurant: Restaurant
-    /// Space above the content when the card runs under the status and navigation bars.
-    var topInset: CGFloat = 0
-    /// The photo's size, fixed to the screen so it never rescales while the card is dragged. Nil fills the card.
-    var photoSize: CGSize?
     var photoIndex = 0
 
     @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
-        let price = String(repeating: "€", count: restaurant.priceLevel)
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             PhotoPager(current: photoIndex, count: restaurant.photoCount)
 
             Spacer(minLength: 0)
 
-            if restaurant.isTopRated {
-                GlassPill(isGlass: false) {
-                    Label {
-                        Text("Top rated", comment: "Home card: badge on a top-rated place")
-                    } icon: {
-                        Image(systemName: "trophy.fill")
-                            .foregroundStyle(.v2Butter)
+            VStack(alignment: .leading, spacing: 8) {
+                if restaurant.isTopRated {
+                    GlassPill(isGlass: false) {
+                        Label {
+                            Text("Top rated", comment: "Home card: badge on a top-rated place")
+                        } icon: {
+                            Image(systemName: "trophy.fill")
+                                .foregroundStyle(.v2Butter)
+                        }
+                        .font(.matchaLabelSmall)
                     }
-                    .font(.matchaLabelSmall)
                 }
-            }
 
-            VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: restaurant.name)
                     .font(.matchaTitle)
+                    .foregroundStyle(.v2On)
                     .lineLimit(2)
-                Text(verbatim: "\(String(localized: restaurant.cuisine)) · \(price)")
+
+                FlowLayout {
+                    if let cuisine = restaurant.cuisineTags.first {
+                        GlassPill(isGlass: false) {
+                            Label {
+                                Text(verbatim: cuisine)
+                            } icon: {
+                                Image(systemName: "fork.knife")
+                            }
+                            .font(.matchaLabel)
+                        }
+                    }
+                    GlassPill(isGlass: false) {
+                        Text(verbatim: String(repeating: "€", count: restaurant.priceLevel))
+                            .font(.matchaLabel)
+                    }
+                    if let rating = restaurant.rating {
+                        GlassPill(isGlass: false) { MetaLabel(.rating(rating, reviews: nil)) }
+                    }
+                    if restaurant.closesAt != nil {
+                        GlassPill(isGlass: false) { MetaLabel(.openNow) }
+                    }
+                }
+
+                if let highlight = restaurant.highlight {
+                    Label {
+                        Text(highlight)
+                            .foregroundStyle(.v2On)
+                    } icon: {
+                        Image(systemName: "heart.fill")
+                            .foregroundStyle(.v2Primary)
+                    }
                     .font(.matchaLabel)
-                    .opacity(0.9)
-            }
-            .foregroundStyle(.v2On)
-
-            FlowLayout {
-                if let rating = restaurant.rating {
-                    GlassPill(isGlass: false) { MetaLabel(.rating(rating, reviews: nil)) }
                 }
-                if let distance = restaurant.distance {
-                    GlassPill(isGlass: false) { MetaLabel(.distance(distance)) }
-                }
-                if restaurant.closesAt != nil {
-                    GlassPill(isGlass: false) { MetaLabel(.openNow) }
-                }
-            }
-
-            if let highlight = restaurant.highlight {
-                Label {
-                    Text(highlight)
-                        .foregroundStyle(.v2On)
-                } icon: {
-                    Image(systemName: "heart.fill")
-                        .foregroundStyle(.v2Primary)
-                }
-                .font(.matchaLabel)
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, topInset)
-        .padding(.bottom, 16)
+        .padding(16)
         // NOTE: The card is a fixed-height photo, so its overlay text stops at xxxLarge rather than clipping; the
         // restaurant detail opened from the card scales fully.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(alignment: .top) {
+        .background {
             Color.black
                 .overlay {
                     if !redactionReasons.isEmpty {
@@ -90,8 +91,8 @@ struct FeaturedRestaurantCard: View {
                 .overlay {
                     LinearGradient(
                         stops: [
-                            .init(color: .black.opacity(0.45), location: 0),
-                            .init(color: .clear, location: 0.25),
+                            .init(color: .black.opacity(0.35), location: 0),
+                            .init(color: .clear, location: 0.15),
                             .init(color: .clear, location: 0.45),
                             .init(color: .black.opacity(0.8), location: 1)
                         ],
@@ -99,13 +100,13 @@ struct FeaturedRestaurantCard: View {
                         endPoint: .bottom
                     )
                 }
-                .frame(width: photoSize?.width, height: photoSize?.height)
-                .clipped()
                 // NOTE: placeholder redaction turns solid fills light grey; the skeleton keeps its dark backdrop.
                 .unredacted()
         }
+        .clipShape(.rect(cornerRadius: 24))
     }
 
+    /// Thin segments along the top edge, one per photo, like story pagers.
     private struct PhotoPager: View {
         let current: Int
         let count: Int
@@ -114,18 +115,11 @@ struct FeaturedRestaurantCard: View {
             HStack(spacing: 4) {
                 ForEach(0..<count, id: \.self) { index in
                     Capsule()
-                        .fill(.white.opacity(index == current ? 1 : 0.35))
+                        .fill(.white.opacity(index == current ? 1 : 0.4))
                         .frame(height: 4)
                 }
-                Text(
-                    "\(current + 1) / \(count)",
-                    comment: "Home card: photo pager position, current photo of the total"
-                )
-                    .font(.matchaCaption)
-                    .foregroundStyle(.v2On)
-                    .fixedSize()
-                    .padding(.leading, 8)
             }
+            .shadow(color: .black.opacity(0.25), radius: 2)
             .accessibilityHidden(true)
         }
     }

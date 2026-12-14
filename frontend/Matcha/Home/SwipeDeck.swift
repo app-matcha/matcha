@@ -7,7 +7,9 @@ import SwiftUI
 
 struct SwipeDeck: View {
     let cards: [Restaurant]
-    /// Gets the card that was on top when the swipe started, which may be gone by the end of the fly-out.
+    /// Set by the action bar; the deck flies the top card out the same way as a swipe, then clears it.
+    @Binding var pendingAction: SwipeAction?
+    /// Gets the card that was on top when the swipe started.
     let onSwipe: (SwipeAction, Restaurant.ID) -> Void
     let onOpen: (Restaurant) -> Void
 
@@ -15,12 +17,15 @@ struct SwipeDeck: View {
     @State private var offset: CGSize = .zero
     @State private var size: CGSize = .zero
     @State private var photoIndex = 0
+    @State private var isFlyingOut = false
 
     private let likeThreshold = 0.35
     private let saveThreshold = 0.25
     private let flickVelocity = 800.0
     private let stampStart = 0.15
     private let maxTilt = 12.0
+    /// Cards drawn under the top one, so their first photos are loaded before they come up.
+    private let depth = 3
 
     private var horizontalProgress: Double {
         size.width > 0 ? offset.width / size.width : 0
@@ -31,48 +36,13 @@ struct SwipeDeck: View {
     }
 
     var body: some View {
-        // NOTE: while a card is touched, iOS stops extending ignoresSafeArea backgrounds, so a full-bleed photo
-        // shrank and rescaled mid-drag. The deck runs under the top bars instead and the photo has a fixed size.
-        // swiftlint:disable:next geometry_reader
-        GeometryReader { proxy in
-            let insets = proxy.safeAreaInsets
-            deck(
-                topInset: insets.top,
-                photoSize: CGSize(width: proxy.size.width, height: proxy.size.height + insets.top + insets.bottom)
-            )
-            .ignoresSafeArea(edges: .top)
-        }
-    }
-
-    private func accessibilityLabel(for restaurant: Restaurant) -> String {
-        [
-            restaurant.name,
-            restaurant.category.map { String(localized: $0.title) },
-            restaurant.distance?.formatted(.measurement(width: .abbreviated, usage: .asProvided)),
-            restaurant.tasteFit.map {
-                String(
-                    localized: "\($0)% your taste",
-                    comment: "Taste match percent on Restaurant detail and in Home card VoiceOver"
-                )
-            }
-        ]
-        .compactMap(\.self)
-        .joined(separator: ", ")
-    }
-
-    private func deck(topInset: CGFloat, photoSize: CGSize) -> some View {
         ZStack {
-            ForEach(cards.prefix(2).reversed()) { restaurant in
+            ForEach(cards.prefix(depth).reversed()) { restaurant in
                 let isTop = restaurant.id == cards.first?.id
                 Button {
                     onOpen(restaurant)
                 } label: {
-                    FeaturedRestaurantCard(
-                        restaurant: restaurant,
-                        topInset: topInset,
-                        photoSize: photoSize,
-                        photoIndex: isTop ? photoIndex : 0
-                    )
+                    FeaturedRestaurantCard(restaurant: restaurant, photoIndex: isTop ? photoIndex : 0)
                 }
                 .buttonStyle(.plain)
                 .overlay {
@@ -90,15 +60,13 @@ struct SwipeDeck: View {
                     }
                 }
                 .visualEffect { [offset, tilt, nextCardScale, reduceMotion] content, _ in
-                    // NOTE: offset and rotation as layout modifiers drop the safe area, so the photo would shrink
-                    // to the safe area mid-drag. visualEffect moves the rendered card only.
                     content
                         .offset(isTop && !reduceMotion ? offset : .zero)
                         .rotationEffect(.degrees(isTop && !reduceMotion ? tilt : 0), anchor: .bottom)
                         .scaleEffect(isTop || reduceMotion ? 1 : nextCardScale)
                 }
                 .highPriorityGesture(drag, including: isTop ? .all : .subviews)
-                .allowsHitTesting(isTop)
+                .allowsHitTesting(isTop && !isFlyingOut)
                 .accessibilityHidden(!isTop)
                 .accessibilityLabel(Text(verbatim: accessibilityLabel(for: restaurant)))
                 .accessibilityAction(named: Text("Like", comment: "Home card: VoiceOver action")) { commit(.like) }
@@ -111,8 +79,33 @@ struct SwipeDeck: View {
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .padding(.horizontal, 8)
         .onChange(of: cards.first?.id) { photoIndex = 0 }
+        .onChange(of: pendingAction) {
+            guard let pendingAction else { return }
+            self.pendingAction = nil
+            commit(pendingAction)
+        }
+        .task(id: cards.prefix(depth).map(\.id)) {
+            // NOTE: every photo of the cards in reach, so paging through a card or swiping to the next never waits.
+            PhotoLoader.shared.prefetch(cards.prefix(depth).flatMap(\.photoURLs))
+        }
         .sensoryFeedback(.impact(weight: .light), trigger: cards.count) { old, new in new < old }
+    }
+
+    private func accessibilityLabel(for restaurant: Restaurant) -> String {
+        [
+            restaurant.name,
+            restaurant.cuisineTags.first,
+            restaurant.tasteFit.map {
+                String(
+                    localized: "\($0)% your taste",
+                    comment: "Taste match percent on Restaurant detail and in Home card VoiceOver"
+                )
+            }
+        ]
+        .compactMap(\.self)
+        .joined(separator: ", ")
     }
 
     private var tilt: Double {
@@ -120,6 +113,7 @@ struct SwipeDeck: View {
     }
 
     private var nextCardScale: Double {
+        guard !isFlyingOut else { return 1 }
         let progress = max(abs(horizontalProgress) / likeThreshold, verticalProgress / saveThreshold)
         return 0.95 + 0.05 * min(max(progress, 0), 1)
     }
@@ -147,7 +141,7 @@ struct SwipeDeck: View {
     }
 
     private func commit(_ action: SwipeAction) {
-        guard let restaurantID = cards.first?.id else { return }
+        guard let restaurantID = cards.first?.id, !isFlyingOut else { return }
         guard !reduceMotion else {
             offset = .zero
             withAnimation(.easeInOut(duration: 0.2)) { onSwipe(action, restaurantID) }
@@ -160,9 +154,16 @@ struct SwipeDeck: View {
         }
         withAnimation(.easeOut(duration: 0.25)) {
             offset = target
+            isFlyingOut = true
         } completion: {
-            withAnimation(.spring(duration: 0.35, bounce: 0.15)) { onSwipe(action, restaurantID) }
-            offset = .zero
+            // NOTE: the next card is already full size underneath, so it takes the top without any motion of its own.
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                onSwipe(action, restaurantID)
+                offset = .zero
+                isFlyingOut = false
+            }
         }
     }
 
@@ -182,7 +183,8 @@ struct SwipeDeck: View {
                 Stamp(title: Text("SAVE", comment: "Home card: stamp while dragging up"), color: .v2Sky, angle: 0)
                     .opacity(save)
             }
-            .padding(40)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 48)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
@@ -207,10 +209,10 @@ struct SwipeDeck: View {
 }
 
 #Preview("Light") {
-    SwipeDeck(cards: SampleData.restaurants, onSwipe: { _, _ in }, onOpen: { _ in })
+    SwipeDeck(cards: SampleData.restaurants, pendingAction: .constant(nil), onSwipe: { _, _ in }, onOpen: { _ in })
 }
 
 #Preview("Dark") {
-    SwipeDeck(cards: SampleData.restaurants, onSwipe: { _, _ in }, onOpen: { _ in })
+    SwipeDeck(cards: SampleData.restaurants, pendingAction: .constant(nil), onSwipe: { _, _ in }, onOpen: { _ in })
         .preferredColorScheme(.dark)
 }

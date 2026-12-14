@@ -10686,7 +10686,7 @@
                       "type": "group",
                       "id": "JTlFB",
                       "x": 0,
-                      "y": -0.000024199485778808594,
+                      "y": -2.4199485778808594e-05,
                       "name": "Group 15",
                       "children": [
                         {
@@ -15218,7 +15218,7 @@
                   "type": "group",
                   "id": "tigEc",
                   "x": 0,
-                  "y": -0.000024199485778808594,
+                  "y": -2.4199485778808594e-05,
                   "name": "Group 15",
                   "children": [
                     {
@@ -18561,7 +18561,7 @@
                                       "type": "group",
                                       "id": "g1mbx",
                                       "x": 0,
-                                      "y": -0.000024199485778808594,
+                                      "y": -2.4199485778808594e-05,
                                       "name": "Group 15",
                                       "children": [
                                         {
@@ -18953,7 +18953,7 @@
                                       "type": "group",
                                       "id": "MfaAo",
                                       "x": 0,
-                                      "y": -0.000024199485778808594,
+                                      "y": -2.4199485778808594e-05,
                                       "name": "Group 15",
                                       "children": [
                                         {
@@ -28002,7 +28002,7 @@
                                           "type": "group",
                                           "id": "WjC0h",
                                           "x": 0,
-                                          "y": -0.000024199485778808594,
+                                          "y": -2.4199485778808594e-05,
                                           "name": "Group 15",
                                           "children": [
                                             {
@@ -29506,7 +29506,7 @@
                                           "type": "group",
                                           "id": "ngGnb",
                                           "x": 0,
-                                          "y": -0.000024199485778808594,
+                                          "y": -2.4199485778808594e-05,
                                           "name": "Group 15",
                                           "children": [
                                             {
@@ -58807,9 +58807,9 @@
                                   "width": 390,
                                   "gap": 16,
                                   "padding": [
-                                    18,
-                                    24,
                                     12,
+                                    24,
+                                    8,
                                     24
                                   ],
                                   "justifyContent": "center",
@@ -60947,16 +60947,6 @@
                                       "fontFamily": "Nunito",
                                       "fontSize": 17,
                                       "fontWeight": "800"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "z7cyZS",
-                                      "name": "Distance",
-                                      "fill": "$v2-text-2",
-                                      "content": "1.1 km",
-                                      "fontFamily": "Nunito",
-                                      "fontSize": 14,
-                                      "fontWeight": "800"
                                     }
                                   ]
                                 },
@@ -60984,16 +60974,6 @@
                                       "content": "Príncipe Real",
                                       "fontFamily": "Nunito",
                                       "fontSize": 17,
-                                      "fontWeight": "800"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "q3ZhLl",
-                                      "name": "Distance",
-                                      "fill": "$v2-text-2",
-                                      "content": "0.2 km",
-                                      "fontFamily": "Nunito",
-                                      "fontSize": 14,
                                       "fontWeight": "800"
                                     },
                                     {
@@ -61190,19 +61170,11 @@
                                           "id": "O6Km4",
                                           "name": "Stats",
                                           "height": 34,
-                                          "fill": "#1414146B",
                                           "cornerRadius": 999,
-                                          "stroke": "#FFFFFF24",
-                                          "strokeWidth": 1,
-                                          "strokeAlignment": "inner",
-                                          "effect": {
-                                            "type": "background_blur",
-                                            "radius": 20
-                                          },
                                           "gap": 18,
                                           "padding": [
                                             6,
-                                            12
+                                            0
                                           ],
                                           "alignItems": "center",
                                           "children": [
@@ -61214,11 +61186,11 @@
                                               "descendants": {
                                                 "S6sa7": {
                                                   "icon": "coffee-fill",
-                                                  "fill": "#FFFFFF"
+                                                  "fill": "$v2-matcha"
                                                 },
                                                 "ZDFum": {
                                                   "content": "4",
-                                                  "fill": "#FFFFFF"
+                                                  "fill": "$v2-matcha-text"
                                                 }
                                               }
                                             },
@@ -61226,15 +61198,7 @@
                                               "id": "ceoWb",
                                               "type": "ref",
                                               "ref": "SZw82",
-                                              "name": "Stat",
-                                              "descendants": {
-                                                "S6sa7": {
-                                                  "fill": "#FFFFFF"
-                                                },
-                                                "ZDFum": {
-                                                  "fill": "#FFFFFF"
-                                                }
-                                              }
+                                              "name": "Stat"
                                             }
                                           ]
                                         }
@@ -61341,19 +61305,11 @@
                                       "name": "AreaPill",
                                       "reusable": true,
                                       "height": 34,
-                                      "fill": "#1414146B",
                                       "cornerRadius": 999,
-                                      "stroke": "#FFFFFF24",
-                                      "strokeWidth": 1,
-                                      "strokeAlignment": "inner",
-                                      "effect": {
-                                        "type": "background_blur",
-                                        "radius": 20
-                                      },
                                       "gap": 6,
                                       "padding": [
                                         6,
-                                        12
+                                        0
                                       ],
                                       "alignItems": "center",
                                       "children": [
@@ -61363,16 +61319,16 @@
                                           "name": "Pin",
                                           "width": 22,
                                           "height": 22,
-                                          "icon": "map-pin-fill",
+                                          "icon": "navigation-arrow-fill",
                                           "library": "phosphor",
-                                          "fill": "#FFFFFF"
+                                          "fill": "$v2-sky"
                                         },
                                         {
                                           "type": "text",
                                           "id": "wXHn7",
                                           "name": "Area name",
-                                          "fill": "#FFFFFF",
-                                          "content": "Príncipe Real",
+                                          "fill": "$v2-text",
+                                          "content": "Near me",
                                           "fontFamily": "Nunito",
                                           "fontSize": 19,
                                           "fontWeight": "900"
@@ -61385,7 +61341,7 @@
                                           "height": 16,
                                           "icon": "caret-down-bold",
                                           "library": "phosphor",
-                                          "fill": "#FFFFFF"
+                                          "fill": "$v2-text-3"
                                         }
                                       ]
                                     }
@@ -62465,8 +62421,8 @@
                                   "name": "FeaturedRestaurantCard",
                                   "reusable": true,
                                   "clip": true,
-                                  "width": 390,
-                                  "height": 844,
+                                  "width": 374,
+                                  "height": 544,
                                   "fill": {
                                     "type": "image",
                                     "enabled": true,
@@ -62491,7 +62447,7 @@
                                         },
                                         "colors": [
                                           {
-                                            "color": "#00000080",
+                                            "color": "#00000059",
                                             "position": 0
                                           },
                                           {
@@ -62500,14 +62456,14 @@
                                           }
                                         ]
                                       },
-                                      "width": 390,
-                                      "height": 200
+                                      "width": 374,
+                                      "height": 110
                                     },
                                     {
                                       "type": "rectangle",
                                       "id": "I0jHv",
                                       "x": 0,
-                                      "y": 400,
+                                      "y": 200,
                                       "name": "Scrim bottom",
                                       "fill": {
                                         "type": "gradient",
@@ -62528,16 +62484,16 @@
                                           }
                                         ]
                                       },
-                                      "width": 390,
-                                      "height": 444
+                                      "width": 374,
+                                      "height": 344
                                     },
                                     {
                                       "type": "frame",
                                       "id": "ByRWK",
                                       "x": 16,
-                                      "y": 118,
+                                      "y": 16,
                                       "name": "Pager",
-                                      "width": 358,
+                                      "width": 342,
                                       "gap": 10,
                                       "alignItems": "center",
                                       "children": [
@@ -62594,28 +62550,18 @@
                                               "height": 4
                                             }
                                           ]
-                                        },
-                                        {
-                                          "type": "text",
-                                          "id": "C8XYv",
-                                          "name": "Counter",
-                                          "fill": "#FFFFFF",
-                                          "content": "1 / 5",
-                                          "fontFamily": "Nunito",
-                                          "fontSize": 13,
-                                          "fontWeight": "800"
                                         }
                                       ]
                                     },
                                     {
                                       "type": "frame",
                                       "id": "inXIo",
-                                      "x": 24,
-                                      "y": 460,
+                                      "x": 16,
+                                      "y": 387,
                                       "name": "Info",
                                       "width": 342,
                                       "layout": "vertical",
-                                      "gap": 6,
+                                      "gap": 8,
                                       "children": [
                                         {
                                           "id": "ZoSoC",
@@ -62646,28 +62592,49 @@
                                           "letterSpacing": -0.4
                                         },
                                         {
-                                          "type": "text",
-                                          "id": "NTnYQ",
-                                          "name": "Cuisine",
-                                          "fill": "#FFFFFFE0",
-                                          "content": "Pizza · Italian · €€",
-                                          "fontFamily": "Nunito",
-                                          "fontSize": 17,
-                                          "fontWeight": "700"
-                                        },
-                                        {
                                           "type": "frame",
                                           "id": "EBVot",
                                           "name": "Meta",
                                           "gap": 8,
                                           "padding": [
-                                            6,
+                                            0,
                                             0,
                                             0,
                                             0
                                           ],
                                           "alignItems": "center",
                                           "children": [
+                                            {
+                                              "id": "OhbVr",
+                                              "type": "ref",
+                                              "ref": "MYoQB",
+                                              "name": "Cuisine",
+                                              "descendants": {
+                                                "hblhL": {
+                                                  "icon": "fork-knife-fill",
+                                                  "fill": "#FFFFFF",
+                                                  "width": 15,
+                                                  "height": 15
+                                                },
+                                                "Y97TYI": {
+                                                  "content": "Pizza"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "id": "poiVg",
+                                              "type": "ref",
+                                              "ref": "MYoQB",
+                                              "name": "Price",
+                                              "descendants": {
+                                                "hblhL": {
+                                                  "enabled": false
+                                                },
+                                                "Y97TYI": {
+                                                  "content": "€€"
+                                                }
+                                              }
+                                            },
                                             {
                                               "id": "p7HsKU",
                                               "type": "ref",
@@ -62682,23 +62649,6 @@
                                                 },
                                                 "Y97TYI": {
                                                   "content": "4.7"
-                                                }
-                                              }
-                                            },
-                                            {
-                                              "id": "x2xoOA",
-                                              "type": "ref",
-                                              "ref": "MYoQB",
-                                              "name": "0.6 km",
-                                              "descendants": {
-                                                "hblhL": {
-                                                  "icon": "map-pin-fill",
-                                                  "fill": "#FFFFFF",
-                                                  "width": 15,
-                                                  "height": 15
-                                                },
-                                                "Y97TYI": {
-                                                  "content": "0.6 km"
                                                 }
                                               }
                                             },
@@ -62719,7 +62669,8 @@
                                                 }
                                               }
                                             }
-                                          ]
+                                          ],
+                                          "layout": "horizontal"
                                         },
                                         {
                                           "type": "frame",
@@ -62727,7 +62678,7 @@
                                           "name": "Reason",
                                           "gap": 6,
                                           "padding": [
-                                            4,
+                                            0,
                                             0,
                                             0,
                                             0
@@ -62761,8 +62712,8 @@
                                     {
                                       "type": "frame",
                                       "id": "VM1sX",
-                                      "x": 40,
-                                      "y": 190,
+                                      "x": 24,
+                                      "y": 48,
                                       "name": "Stamp",
                                       "enabled": false,
                                       "rotation": 16,
@@ -62788,7 +62739,8 @@
                                         }
                                       ]
                                     }
-                                  ]
+                                  ],
+                                  "cornerRadius": 24
                                 },
                                 {
                                   "type": "frame",
@@ -64482,8 +64434,8 @@
                                   "name": "FeaturedRestaurantCardSkeleton",
                                   "reusable": true,
                                   "clip": true,
-                                  "width": 390,
-                                  "height": 844,
+                                  "width": 374,
+                                  "height": 544,
                                   "fill": {
                                     "type": "gradient",
                                     "gradientType": "linear",
@@ -64509,9 +64461,9 @@
                                       "type": "frame",
                                       "id": "eZxL2",
                                       "x": 16,
-                                      "y": 118,
+                                      "y": 16,
                                       "name": "Pager",
-                                      "width": 358,
+                                      "width": 342,
                                       "gap": 4,
                                       "children": [
                                         {
@@ -64565,8 +64517,8 @@
                                       "type": "rectangle",
                                       "cornerRadius": 999,
                                       "id": "xwGjL",
-                                      "x": 24,
-                                      "y": 460,
+                                      "x": 16,
+                                      "y": 387,
                                       "name": "Badge",
                                       "fill": "#FFFFFF1F",
                                       "width": 104,
@@ -64576,8 +64528,8 @@
                                       "type": "rectangle",
                                       "cornerRadius": 10,
                                       "id": "DLfdd",
-                                      "x": 24,
-                                      "y": 500,
+                                      "x": 16,
+                                      "y": 423,
                                       "name": "Name",
                                       "fill": "#FFFFFF1F",
                                       "width": 232,
@@ -64585,21 +64537,10 @@
                                     },
                                     {
                                       "type": "rectangle",
-                                      "cornerRadius": 6,
-                                      "id": "bgNhL",
-                                      "x": 24,
-                                      "y": 546,
-                                      "name": "Cuisine",
-                                      "fill": "#FFFFFF1F",
-                                      "width": 160,
-                                      "height": 18
-                                    },
-                                    {
-                                      "type": "rectangle",
                                       "cornerRadius": 999,
                                       "id": "fRgtn",
-                                      "x": 24,
-                                      "y": 576,
+                                      "x": 16,
+                                      "y": 467,
                                       "name": "Chip 1",
                                       "fill": "#FFFFFF1F",
                                       "width": 64,
@@ -64609,8 +64550,8 @@
                                       "type": "rectangle",
                                       "cornerRadius": 999,
                                       "id": "QJvyc",
-                                      "x": 96,
-                                      "y": 576,
+                                      "x": 88,
+                                      "y": 467,
                                       "name": "Chip 2",
                                       "fill": "#FFFFFF1F",
                                       "width": 78,
@@ -64620,8 +64561,8 @@
                                       "type": "rectangle",
                                       "cornerRadius": 999,
                                       "id": "G8AKz",
-                                      "x": 182,
-                                      "y": 576,
+                                      "x": 174,
+                                      "y": 467,
                                       "name": "Chip 3",
                                       "fill": "#FFFFFF1F",
                                       "width": 96,
@@ -64631,14 +64572,15 @@
                                       "type": "rectangle",
                                       "cornerRadius": 6,
                                       "id": "EIooL",
-                                      "x": 24,
-                                      "y": 620,
+                                      "x": 16,
+                                      "y": 507,
                                       "name": "Reason",
                                       "fill": "#FFFFFF1F",
                                       "width": 210,
                                       "height": 16
                                     }
-                                  ]
+                                  ],
+                                  "cornerRadius": 24
                                 }
                               ]
                             }
@@ -67210,34 +67152,11 @@
                                       "layout": "vertical",
                                       "children": [
                                         {
-                                          "id": "pCZf4",
-                                          "type": "ref",
-                                          "ref": "F68LD",
-                                          "name": "Card",
-                                          "layoutPosition": "absolute",
-                                          "x": 0,
-                                          "y": 0
-                                        },
-                                        {
                                           "id": "He5dd",
                                           "type": "ref",
                                           "ref": "c4kQnE",
                                           "name": "Status bar",
-                                          "width": "fill_container",
-                                          "descendants": {
-                                            "Kz2nt": {
-                                              "fill": "#FFFFFF"
-                                            },
-                                            "nwJll": {
-                                              "fill": "#FFFFFF"
-                                            },
-                                            "PcOui": {
-                                              "fill": "#FFFFFF"
-                                            },
-                                            "Ul6VP": {
-                                              "fill": "#FFFFFF"
-                                            }
-                                          }
+                                          "width": "fill_container"
                                         },
                                         {
                                           "id": "b8YzHS",
@@ -67248,10 +67167,24 @@
                                         },
                                         {
                                           "type": "frame",
-                                          "id": "vdUlq",
-                                          "name": "Spacer",
+                                          "id": "ZkSBv",
+                                          "name": "Deck",
                                           "width": "fill_container",
-                                          "height": "fill_container"
+                                          "height": "fill_container",
+                                          "padding": [
+                                            0,
+                                            8
+                                          ],
+                                          "children": [
+                                            {
+                                              "id": "pCZf4",
+                                              "type": "ref",
+                                              "ref": "F68LD",
+                                              "name": "Card",
+                                              "width": "fill_container",
+                                              "height": "fill_container"
+                                            }
+                                          ]
                                         },
                                         {
                                           "id": "Rmf4j",
@@ -67295,7 +67228,8 @@
                                             }
                                           ]
                                         }
-                                      ]
+                                      ],
+                                      "fill": "$v2-bg"
                                     }
                                   ]
                                 }
@@ -69210,33 +69144,10 @@
                           "layout": "vertical",
                           "children": [
                             {
-                              "id": "GSKRa",
-                              "type": "ref",
-                              "ref": "F68LD",
-                              "name": "Card",
-                              "layoutPosition": "absolute",
-                              "x": 0,
-                              "y": 0
-                            },
-                            {
                               "id": "BxZQa",
                               "type": "ref",
                               "ref": "c4kQnE",
-                              "name": "Status bar",
-                              "descendants": {
-                                "Kz2nt": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "nwJll": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "PcOui": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "Ul6VP": {
-                                  "fill": "#FFFFFF"
-                                }
-                              }
+                              "name": "Status bar"
                             },
                             {
                               "id": "usdfn",
@@ -69255,10 +69166,24 @@
                             },
                             {
                               "type": "frame",
-                              "id": "SUvYr",
-                              "name": "Spacer",
+                              "id": "IAoCL",
+                              "name": "Deck",
                               "width": "fill_container",
-                              "height": "fill_container"
+                              "height": "fill_container",
+                              "padding": [
+                                0,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "id": "GSKRa",
+                                  "type": "ref",
+                                  "ref": "F68LD",
+                                  "name": "Card",
+                                  "width": "fill_container",
+                                  "height": "fill_container"
+                                }
+                              ]
                             },
                             {
                               "id": "YA2d6",
@@ -71496,33 +71421,10 @@
                           "layout": "vertical",
                           "children": [
                             {
-                              "id": "d1eEZ",
-                              "type": "ref",
-                              "ref": "F68LD",
-                              "name": "Card",
-                              "layoutPosition": "absolute",
-                              "x": 0,
-                              "y": 0
-                            },
-                            {
                               "id": "sajt7",
                               "type": "ref",
                               "ref": "c4kQnE",
-                              "name": "Status bar",
-                              "descendants": {
-                                "Kz2nt": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "nwJll": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "PcOui": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "Ul6VP": {
-                                  "fill": "#FFFFFF"
-                                }
-                              }
+                              "name": "Status bar"
                             },
                             {
                               "id": "BuITs",
@@ -71533,10 +71435,24 @@
                             },
                             {
                               "type": "frame",
-                              "id": "RmUJE",
-                              "name": "Spacer",
+                              "id": "RV5If",
+                              "name": "Deck",
                               "width": "fill_container",
-                              "height": "fill_container"
+                              "height": "fill_container",
+                              "padding": [
+                                0,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "id": "d1eEZ",
+                                  "type": "ref",
+                                  "ref": "F68LD",
+                                  "name": "Card",
+                                  "width": "fill_container",
+                                  "height": "fill_container"
+                                }
+                              ]
                             },
                             {
                               "id": "iW2k1",
@@ -71615,33 +71531,10 @@
                           "layout": "vertical",
                           "children": [
                             {
-                              "id": "n6cgQc",
-                              "type": "ref",
-                              "ref": "naRm6",
-                              "name": "Skeleton",
-                              "layoutPosition": "absolute",
-                              "x": 0,
-                              "y": 0
-                            },
-                            {
                               "id": "Xr0FH",
                               "type": "ref",
                               "ref": "c4kQnE",
-                              "name": "Status bar",
-                              "descendants": {
-                                "Kz2nt": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "nwJll": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "PcOui": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "Ul6VP": {
-                                  "fill": "#FFFFFF"
-                                }
-                              }
+                              "name": "Status bar"
                             },
                             {
                               "id": "CgmSS",
@@ -71652,10 +71545,24 @@
                             },
                             {
                               "type": "frame",
-                              "id": "KvMws",
-                              "name": "Spacer",
+                              "id": "rZ3aW",
+                              "name": "Deck",
                               "width": "fill_container",
-                              "height": "fill_container"
+                              "height": "fill_container",
+                              "padding": [
+                                0,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "id": "n6cgQc",
+                                  "type": "ref",
+                                  "ref": "naRm6",
+                                  "name": "Skeleton",
+                                  "width": "fill_container",
+                                  "height": "fill_container"
+                                }
+                              ]
                             },
                             {
                               "id": "ps5KF",
@@ -71735,33 +71642,10 @@
                           "layout": "vertical",
                           "children": [
                             {
-                              "id": "w8kOV3",
-                              "type": "ref",
-                              "ref": "F68LD",
-                              "name": "Card",
-                              "layoutPosition": "absolute",
-                              "x": 0,
-                              "y": 0
-                            },
-                            {
                               "id": "zaOWH",
                               "type": "ref",
                               "ref": "c4kQnE",
-                              "name": "Status bar",
-                              "descendants": {
-                                "Kz2nt": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "nwJll": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "PcOui": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "Ul6VP": {
-                                  "fill": "#FFFFFF"
-                                }
-                              }
+                              "name": "Status bar"
                             },
                             {
                               "id": "t9V0uB",
@@ -71772,10 +71656,24 @@
                             },
                             {
                               "type": "frame",
-                              "id": "qyrBU",
-                              "name": "Spacer",
+                              "id": "noGMb",
+                              "name": "Deck",
                               "width": "fill_container",
-                              "height": "fill_container"
+                              "height": "fill_container",
+                              "padding": [
+                                0,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "id": "w8kOV3",
+                                  "type": "ref",
+                                  "ref": "F68LD",
+                                  "name": "Card",
+                                  "width": "fill_container",
+                                  "height": "fill_container"
+                                }
+                              ]
                             },
                             {
                               "id": "K1zfC",
@@ -72182,33 +72080,10 @@
                           "layout": "vertical",
                           "children": [
                             {
-                              "id": "TpvTD",
-                              "type": "ref",
-                              "ref": "F68LD",
-                              "name": "Card",
-                              "layoutPosition": "absolute",
-                              "x": 0,
-                              "y": 0
-                            },
-                            {
                               "id": "T2HtBs",
                               "type": "ref",
                               "ref": "c4kQnE",
-                              "name": "Status bar",
-                              "descendants": {
-                                "Kz2nt": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "nwJll": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "PcOui": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "Ul6VP": {
-                                  "fill": "#FFFFFF"
-                                }
-                              }
+                              "name": "Status bar"
                             },
                             {
                               "id": "kCP6i",
@@ -72219,10 +72094,24 @@
                             },
                             {
                               "type": "frame",
-                              "id": "AqLCb",
-                              "name": "Spacer",
+                              "id": "LBcbf",
+                              "name": "Deck",
                               "width": "fill_container",
-                              "height": "fill_container"
+                              "height": "fill_container",
+                              "padding": [
+                                0,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "id": "TpvTD",
+                                  "type": "ref",
+                                  "ref": "F68LD",
+                                  "name": "Card",
+                                  "width": "fill_container",
+                                  "height": "fill_container"
+                                }
+                              ]
                             },
                             {
                               "id": "YHAkk",
@@ -72284,7 +72173,7 @@
                               "name": "Sheet",
                               "layoutPosition": "absolute",
                               "x": 0,
-                              "y": 387,
+                              "y": 347,
                               "width": 390,
                               "gap": 12,
                               "padding": [
@@ -72329,18 +72218,83 @@
                                   ],
                                   "children": [
                                     {
-                                      "id": "iPvMA",
-                                      "type": "ref",
-                                      "ref": "Uy45C",
-                                      "name": "Current location",
-                                      "width": "fill_container"
+                                      "type": "frame",
+                                      "id": "rjn9W",
+                                      "name": "Use my location",
+                                      "width": "fill_container",
+                                      "height": 56,
+                                      "gap": 12,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "vgfyg",
+                                          "name": "Icon",
+                                          "width": 22,
+                                          "height": 22,
+                                          "icon": "navigation-arrow-fill",
+                                          "library": "phosphor",
+                                          "fill": "$v2-sky"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "w2wMq",
+                                          "name": "Label",
+                                          "fill": "$v2-sky-text",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container",
+                                          "content": "Use my location",
+                                          "fontFamily": "Nunito",
+                                          "fontSize": 17,
+                                          "fontWeight": "800"
+                                        },
+                                        {
+                                          "type": "icon",
+                                          "id": "ZcUDI",
+                                          "name": "Check",
+                                          "width": 24,
+                                          "height": 24,
+                                          "icon": "check-circle-fill",
+                                          "library": "phosphor",
+                                          "fill": "$v2-sky"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "h7yfJ",
+                                      "name": "Section header",
+                                      "width": "fill_container",
+                                      "padding": [
+                                        12,
+                                        0,
+                                        8,
+                                        0
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "s1ON4",
+                                          "name": "Text",
+                                          "fill": "$v2-text-2",
+                                          "content": "Or pick a neighbourhood",
+                                          "fontFamily": "Nunito",
+                                          "fontSize": 14,
+                                          "fontWeight": "800"
+                                        }
+                                      ]
                                     },
                                     {
                                       "id": "HrV2n",
                                       "type": "ref",
-                                      "ref": "u6aoH",
+                                      "ref": "PJ1kn",
                                       "name": "Príncipe Real",
-                                      "width": "fill_container"
+                                      "width": "fill_container",
+                                      "descendants": {
+                                        "jPVHO": {
+                                          "content": "Príncipe Real"
+                                        }
+                                      }
                                     },
                                     {
                                       "id": "F6QqA",
@@ -72358,9 +72312,6 @@
                                       "descendants": {
                                         "jPVHO": {
                                           "content": "Alfama"
-                                        },
-                                        "z7cyZS": {
-                                          "content": "2.4 km"
                                         }
                                       }
                                     },
@@ -72373,9 +72324,6 @@
                                       "descendants": {
                                         "jPVHO": {
                                           "content": "Graça"
-                                        },
-                                        "z7cyZS": {
-                                          "content": "2.9 km"
                                         }
                                       }
                                     },
@@ -72388,9 +72336,6 @@
                                       "descendants": {
                                         "jPVHO": {
                                           "content": "Cais do Sodré"
-                                        },
-                                        "z7cyZS": {
-                                          "content": "1.6 km"
                                         }
                                       }
                                     }
@@ -72589,33 +72534,10 @@
                           "layout": "vertical",
                           "children": [
                             {
-                              "id": "kzO7d",
-                              "type": "ref",
-                              "ref": "F68LD",
-                              "name": "Card",
-                              "layoutPosition": "absolute",
-                              "x": 0,
-                              "y": 0
-                            },
-                            {
                               "id": "tuYyX",
                               "type": "ref",
                               "ref": "c4kQnE",
-                              "name": "Status bar",
-                              "descendants": {
-                                "Kz2nt": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "nwJll": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "PcOui": {
-                                  "fill": "#FFFFFF"
-                                },
-                                "Ul6VP": {
-                                  "fill": "#FFFFFF"
-                                }
-                              }
+                              "name": "Status bar"
                             },
                             {
                               "id": "HqlCo",
@@ -72647,10 +72569,24 @@
                             },
                             {
                               "type": "frame",
-                              "id": "yez7F",
-                              "name": "Spacer",
+                              "id": "JmTPS",
+                              "name": "Deck",
                               "width": "fill_container",
-                              "height": "fill_container"
+                              "height": "fill_container",
+                              "padding": [
+                                0,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "id": "kzO7d",
+                                  "type": "ref",
+                                  "ref": "F68LD",
+                                  "name": "Card",
+                                  "width": "fill_container",
+                                  "height": "fill_container"
+                                }
+                              ]
                             },
                             {
                               "id": "TCtK7",
