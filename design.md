@@ -5,8 +5,8 @@ description: >-
   Swipe to decide where to eat. A gamified restaurant-discovery app for iOS
   (Lisbon first). White ground, soft-grey text, bold rounded Nunito, colour
   only where it means something, chunky pressable controls on a 4 pt lip.
-  Source of truth: design/matcha.pen → "Matcha v2". Token `x` here is the
-  `v2-x` variable in the .pen file. Values are light mode, standard contrast;
+  Source of truth: the Sketch workspace → "Matcha v2". Token `x` here is the
+  `v2-x` variable in Sketch. Values are light mode, standard contrast;
   dark and Increase Contrast values are in the Colors section.
 colors:
   # Neutrals
