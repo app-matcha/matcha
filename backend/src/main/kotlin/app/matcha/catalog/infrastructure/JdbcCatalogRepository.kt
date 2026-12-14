@@ -220,7 +220,7 @@ class JdbcCatalogRepository(
                     """
                     select r.id, r.slug, r.status, r.name, r.address, r.phone, r.website,
                            ST_Y(r.location::geometry) as lat, ST_X(r.location::geometry) as lng,
-                           r.area_id, r.price_level, r.hero_photo_url, r.booking_url, r.source, r.external_id,
+                           r.area_id, r.price_level, r.hero_photo_url, r.booking_url, r.booking_provider, r.price_range, r.menu_url, r.source, r.external_id,
                            r.verified_at, r.status_reason, r.published_at, a.name as area_name, c.timezone
                     from catalog_restaurant r
                     left join catalog_area a on a.id = r.area_id
@@ -254,6 +254,13 @@ class JdbcCatalogRepository(
                 .query(String::class.java)
                 .list()
                 .filterNotNull()
+        val menuPhotos =
+            jdbc
+                .sql("select url from catalog_menu_photo where restaurant_id = ? order by position")
+                .param(id)
+                .query(String::class.java)
+                .list()
+                .filterNotNull()
         val dishes =
             jdbc
                 .sql("select name, price_cents, photo_url from catalog_dish where restaurant_id = ? order by position")
@@ -267,6 +274,7 @@ class JdbcCatalogRepository(
             tags = tags,
             hours = OpeningHours(hours),
             photoUrls = photos,
+            menuPhotoUrls = menuPhotos,
             dishes = dishes,
         )
     }
@@ -293,7 +301,8 @@ class JdbcCatalogRepository(
                 set name = :name, address = :address, phone = :phone, website = :website,
                     location = case when cast(:lat as double precision) is null then null
                                     else ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography end,
-                    price_level = :priceLevel, booking_url = :bookingUrl, hero_photo_url = :heroPhotoUrl, updated_at = now()
+                    price_level = :priceLevel, booking_url = :bookingUrl, booking_provider = :bookingProvider,
+                    price_range = :priceRange, menu_url = :menuUrl, hero_photo_url = :heroPhotoUrl, updated_at = now()
                 where id = :id
                 """.trimIndent(),
             ).param("name", restaurant.name)
@@ -305,6 +314,9 @@ class JdbcCatalogRepository(
             .param("priceLevel", restaurant.priceLevel, java.sql.Types.SMALLINT)
             .param("heroPhotoUrl", restaurant.heroPhotoUrl)
             .param("bookingUrl", restaurant.bookingUrl)
+            .param("bookingProvider", restaurant.bookingProvider)
+            .param("priceRange", restaurant.priceRange)
+            .param("menuUrl", restaurant.menuUrl)
             .param("id", restaurant.id)
             .update()
     }
@@ -389,6 +401,19 @@ class JdbcCatalogRepository(
         }
     }
 
+    override fun replaceMenuPhotos(
+        id: UUID,
+        urls: List<String>,
+    ) {
+        jdbc.sql("delete from catalog_menu_photo where restaurant_id = ?").param(id).update()
+        urls.forEachIndexed { position, url ->
+            jdbc
+                .sql("insert into catalog_menu_photo (restaurant_id, position, url) values (?, ?, ?)")
+                .params(id, position, url)
+                .update()
+        }
+    }
+
     override fun replaceDishes(
         id: UUID,
         dishes: List<Dish>,
@@ -455,6 +480,9 @@ class JdbcCatalogRepository(
             priceLevel = (getObject("price_level") as Number?)?.toInt(),
             heroPhotoUrl = getString("hero_photo_url"),
             bookingUrl = getString("booking_url"),
+            bookingProvider = getString("booking_provider"),
+            priceRange = getString("price_range"),
+            menuUrl = getString("menu_url"),
             source = getString("source"),
             externalId = getString("external_id"),
             verifiedAt = getTimestamp("verified_at")?.toInstant(),
@@ -467,6 +495,6 @@ class JdbcCatalogRepository(
         const val SELECT_RESTAURANT =
             "select id, slug, status, name, address, phone, website, " +
                 "ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng, area_id, price_level, " +
-                "hero_photo_url, booking_url, source, external_id, verified_at, status_reason, published_at from catalog_restaurant"
+                "hero_photo_url, booking_url, booking_provider, price_range, menu_url, source, external_id, verified_at, status_reason, published_at from catalog_restaurant"
     }
 }

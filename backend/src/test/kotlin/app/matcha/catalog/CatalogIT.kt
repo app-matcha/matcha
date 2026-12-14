@@ -409,7 +409,7 @@ class CatalogIT(
                 listOf(
                     BookingLinkRow(slug, "https://www.thefork.pt/restaurante/com-reserva-r1?cc=x"),
                     BookingLinkRow("no-such-place", "https://www.thefork.pt/restaurante/x-r2"),
-                    BookingLinkRow(id.toString(), "https://example.com/book"),
+                    BookingLinkRow(id.toString(), "http://example.com/book"),
                     BookingLinkRow(id.toString(), " "),
                 ),
             )
@@ -424,7 +424,7 @@ class CatalogIT(
         mvc
             .get("/v1/restaurants/$id") { header("Authorization", token) }
             .andExpect {
-                jsonPath("$.booking.provider") { value("thefork") }
+                jsonPath("$.booking.provider") { value("TheFork") }
                 jsonPath("$.booking.url") { value("https://www.thefork.pt/restaurante/com-reserva-r1") }
             }.matchesContract()
 
