@@ -9,6 +9,7 @@ import app.matcha.catalog.domain.DeckEntry
 import app.matcha.catalog.domain.DeckQuery
 import app.matcha.catalog.domain.Dish
 import app.matcha.catalog.domain.GeoPoint
+import app.matcha.catalog.domain.LocalHours
 import app.matcha.catalog.domain.NewRestaurant
 import app.matcha.catalog.domain.OpeningHours
 import app.matcha.catalog.domain.OpeningInterval
@@ -101,30 +102,65 @@ class JdbcCatalogRepository(
                 """
                 select r.id,
                        case when cast(:lat as double precision) is null then null
-                            else round(ST_Distance(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography))::int end as distance_m
+                            else round(ST_Distance(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography))::int end as distance_m,
+                       case when cast(:beyondArea as boolean)
+                            then (select round(ST_Distance(r.location, a.boundary::geography))::int
+                                  from catalog_area a where a.id = cast(:areaId as text)) end as away_m
                 from catalog_restaurant r
                 where r.status = 'live'
-                  and (cast(:areaId as text) is null or r.area_id = :areaId)
+                  and (cast(:areaId as text) is null
+                       or (cast(:beyondArea as boolean) and r.area_id is distinct from cast(:areaId as text))
+                       or (not cast(:beyondArea as boolean) and r.area_id = cast(:areaId as text)))
                   and not (r.id = any(cast(:excluded as uuid[])))
+                  and (cast(:only as uuid[]) is null or r.id = any(cast(:only as uuid[])))
                   and (cardinality(cast(:prices as int[])) = 0 or r.price_level = any(cast(:prices as int[])))
                   and (select count(*) from catalog_restaurant_tag rt join catalog_tag t on t.id = rt.tag_id
                        where rt.restaurant_id = r.id and t.kind = 'dietary' and t.slug = any(cast(:dietary as text[])))
                       = cardinality(cast(:dietary as text[]))
                   and (cast(:radius as double precision) is null
                        or ST_DWithin(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography, :radius))
-                order by distance_m nulls last, random()
+                order by distance_m nulls last, away_m nulls last, random()
                 limit :limit
                 """.trimIndent(),
             ).param("lat", query.near?.lat, java.sql.Types.DOUBLE)
             .param("lng", query.near?.lng, java.sql.Types.DOUBLE)
             .param("areaId", query.areaId, java.sql.Types.VARCHAR)
+            .param("beyondArea", query.beyondArea)
             .param("radius", query.radiusM, java.sql.Types.DOUBLE)
             .param("limit", query.limit)
             .param("excluded", query.excluded.joinToString(",", "{", "}"))
+            .param("only", query.only?.joinToString(",", "{", "}"), java.sql.Types.VARCHAR)
             .param("prices", query.prices.joinToString(",", "{", "}"))
             .param("dietary", query.dietary.joinToString(",", "{", "}"))
-            .query { rs, _ -> DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject("distance_m") as Int?) }
-            .list()
+            .query { rs, _ ->
+                DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject("distance_m") as Int?, rs.getObject("away_m") as Int?)
+            }.list()
+
+    override fun hours(ids: Collection<UUID>): Map<UUID, LocalHours> {
+        if (ids.isEmpty()) return emptyMap()
+        val rows =
+            jdbc
+                .sql(
+                    """
+                    select r.id, c.timezone, h.weekday, h.opens_minute, h.closes_minute
+                    from catalog_restaurant r
+                    left join catalog_area a on a.id = r.area_id
+                    left join catalog_city c on c.id = a.city_id
+                    left join catalog_opening_hours h on h.restaurant_id = r.id
+                    where r.id = any(cast(:ids as uuid[]))
+                    order by r.id, h.weekday, h.opens_minute
+                    """.trimIndent(),
+                ).param("ids", ids.joinToString(",", "{", "}"))
+                .query { rs, _ ->
+                    val weekday = rs.getInt("weekday")
+                    val interval =
+                        if (rs.wasNull()) null else OpeningInterval(weekday, rs.getInt("opens_minute"), rs.getInt("closes_minute"))
+                    HoursRow(rs.getObject("id", UUID::class.java), rs.getString("timezone"), interval)
+                }.list()
+        return rows.groupBy { it.id }.mapValues { (_, group) ->
+            LocalHours(OpeningHours(group.mapNotNull { it.interval }), group.first().timezone)
+        }
+    }
 
     override fun tags(): List<Tag> =
         jdbc
@@ -204,6 +240,12 @@ class JdbcCatalogRepository(
         val priceLevel: Int?,
         val kind: String?,
         val slug: String?,
+    )
+
+    private data class HoursRow(
+        val id: UUID,
+        val timezone: String?,
+        val interval: OpeningInterval?,
     )
 
     override fun exists(id: UUID): Boolean =

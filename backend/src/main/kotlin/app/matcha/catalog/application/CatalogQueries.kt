@@ -1,5 +1,6 @@
 package app.matcha.catalog.application
 
+import app.matcha.catalog.CardCandidate
 import app.matcha.catalog.CardQuery
 import app.matcha.catalog.MatchReason
 import app.matcha.catalog.Point
@@ -106,9 +107,9 @@ class CatalogQueries(
 
     fun tags(): List<TagView> = catalog.tags().map { TagView(it.id, it.kind.value, it.slug, it.label) }
 
-    override fun live(query: CardQuery): List<RestaurantCard> =
-        catalog
-            .deck(
+    override fun candidates(query: CardQuery): List<CardCandidate> {
+        val entries =
+            catalog.deck(
                 DeckQuery(
                     query.areaId,
                     query.near?.let { GeoPoint(it.lat, it.lng) },
@@ -117,8 +118,22 @@ class CatalogQueries(
                     query.excluded,
                     query.prices,
                     query.dietary,
+                    query.beyondArea,
+                    query.only,
                 ),
-            ).mapNotNull { entry -> liveDetails(entry.id)?.takeIf { it.matches(query) }?.card(entry.distanceM) }
+            )
+        val hours = catalog.hours(entries.map { it.id })
+        return entries.mapNotNull { entry ->
+            val local = hours[entry.id] ?: return@mapNotNull null
+            val now = clock.instant().atZone(ZoneId.of(local.timezone ?: DEFAULT_ZONE))
+            if (query.openNow && !local.hours.isOpen(now)) return@mapNotNull null
+            if (query.lateNight && !local.hours.isOpenLate(now)) return@mapNotNull null
+            CardCandidate(entry.id, entry.distanceM, entry.awayM, if (local.hours.isKnown) local.hours.isOpen(now) else null)
+        }
+    }
+
+    override fun cards(candidates: List<CardCandidate>): List<RestaurantCard> =
+        candidates.mapNotNull { liveDetails(it.id)?.card(it.distanceM) }
 
     override fun live(ids: List<UUID>): List<RestaurantCard> = ids.mapNotNull { liveDetails(it)?.card(null) }
 
@@ -164,11 +179,6 @@ class CatalogQueries(
             summaryReason = fit?.matchReasons?.firstOrNull(),
             matchReasons = fit?.matchReasons,
         )
-    }
-
-    private fun RestaurantDetails.matches(query: CardQuery): Boolean {
-        val now = clock.instant().atZone(ZoneId.of(timezone ?: DEFAULT_ZONE))
-        return (!query.openNow || hours.isOpen(now)) && (!query.lateNight || hours.isOpenLate(now))
     }
 
     private fun RestaurantDetails.card(distanceM: Int?): RestaurantCard {

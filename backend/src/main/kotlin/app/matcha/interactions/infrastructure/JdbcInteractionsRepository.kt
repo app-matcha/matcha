@@ -138,6 +138,29 @@ class JdbcInteractionsRepository(
             .filterNotNull()
             .toSet()
 
+    override fun skippedOnly(
+        userId: UUID,
+        swipedSince: Instant,
+        skippedBefore: Instant,
+    ): Set<UUID> =
+        jdbc
+            .sql(
+                """
+                select restaurant_id from interactions_swipe
+                where user_id = ? and undone_at is null and created_at >= ?
+                group by restaurant_id
+                having bool_and(action = 'skip') and max(created_at) < ?
+                except
+                select restaurant_id from interactions_saved where user_id = ?
+                except
+                select restaurant_id from interactions_rejection where user_id = ?
+                """.trimIndent(),
+            ).params(userId, Timestamp.from(swipedSince), Timestamp.from(skippedBefore), userId, userId)
+            .query(UUID::class.java)
+            .set()
+            .filterNotNull()
+            .toSet()
+
     override fun deleteUser(userId: UUID) {
         jdbc.sql("delete from interactions_swipe where user_id = ?").param(userId).update()
         jdbc.sql("delete from interactions_saved where user_id = ?").param(userId).update()
