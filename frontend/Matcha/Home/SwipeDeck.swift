@@ -15,7 +15,9 @@ struct SwipeDeck: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var offset: CGSize = .zero
-    @State private var size: CGSize = .zero
+    /// Where the deck sits between the bars, and the full screen its cards fill.
+    @State private var slot: CGRect = .zero
+    @State private var screen: CGRect = .zero
     @State private var photoIndex = 0
     @State private var isFlyingOut = false
 
@@ -26,6 +28,18 @@ struct SwipeDeck: View {
     private let maxTilt = 12.0
     /// Cards drawn under the top one, so their first photos are loaded before they come up.
     private let depth = 3
+
+    private var size: CGSize { screen.size }
+
+    private var insets: EdgeInsets {
+        guard !slot.isEmpty, !screen.isEmpty else { return EdgeInsets() }
+        return EdgeInsets(
+            top: max(slot.minY - screen.minY, 0),
+            leading: 0,
+            bottom: max(screen.maxY - slot.maxY, 0),
+            trailing: 0
+        )
+    }
 
     private var horizontalProgress: Double {
         size.width > 0 ? offset.width / size.width : 0
@@ -38,16 +52,16 @@ struct SwipeDeck: View {
     var body: some View {
         // NOTE: every card fills the screen and pads its text by the bars' insets, so a dragged card and the one
         // under it stay full bleed; a photo that only ran under the bars by ignoring the safe area got cut to the
-        // card's frame mid-swipe.
-        // NOTE: the deck keeps its place in the layout, so banners and toasts laid over it stay clear of the bars.
+        // card's frame mid-swipe. The deck keeps its place in the layout, so banners and toasts laid over it stay
+        // clear of the bars, and the insets are the gap between that place and the screen.
         Color.clear
-            .overlay {
-                GeometryReader { proxy in
-                    deck(insets: proxy.safeAreaInsets)
-                }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slot = $0 }
+        .overlay {
+            deck(insets: insets)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea()
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-            }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen = $0 }
+        }
         .onChange(of: cards.first?.id) { photoIndex = 0 }
         .onChange(of: pendingAction) {
             guard let pendingAction else { return }
