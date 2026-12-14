@@ -669,7 +669,7 @@ becomes a 200 ms cross-fade.
   Repeat." Use no emoji in the UI.
 - Do meet WCAG AA: 4.5 : 1 for text, 44 pt targets, a visible focus ring,
   Dynamic Type and VoiceOver. Read the card as one element, such as "Forno da
-  Graça, pizza, 0.6 km, 93 % your taste".
+  Graça, pizza, 93 % your taste".
 - Don't use raw hex in app UI. Reference tokens; in SwiftUI, use asset-catalog
   colours.
 - Don't ship from the v1 archive or the Duolingo reference file.
