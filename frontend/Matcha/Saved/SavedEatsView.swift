@@ -31,7 +31,12 @@ struct SavedEatsView: View {
                 } else if viewModel.searchText.isEmpty {
                     ScrollView {
                         VStack(alignment: .leading) {
-                            SavedCategoryChips(selectedCategory: $viewModel.selectedCategory)
+                            if viewModel.cuisines.count > 1 {
+                                SavedCategoryChips(
+                                    cuisines: viewModel.cuisines,
+                                    selectedCuisine: $viewModel.selectedCuisine
+                                )
+                            }
                             SavedGrid(
                                 isLoading: viewModel.state == .loading,
                                 restaurants: viewModel.visibleRestaurants

@@ -12,8 +12,9 @@ struct RestaurantRow: View {
 
     private var subtitle: String {
         let price = String(repeating: "€", count: restaurant.priceLevel)
-        let distance = restaurant.distance?.formatted(.measurement(width: .abbreviated, usage: .asProvided))
-        return [String(localized: restaurant.cuisine), price, distance].compactMap(\.self).joined(separator: " · ")
+        return [String(localized: restaurant.cuisine), price, restaurant.neighbourhood]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 
     var body: some View {
@@ -32,10 +33,6 @@ struct RestaurantRow: View {
                     .foregroundStyle(.v2Text2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            if let tasteFit = restaurant.tasteFit {
-                TasteRing(percent: tasteFit, size: .small)
-            }
         }
     }
 }

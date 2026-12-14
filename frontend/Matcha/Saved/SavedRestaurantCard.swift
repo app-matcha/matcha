@@ -9,17 +9,12 @@ struct SavedRestaurantCard: View {
     let restaurant: Restaurant
 
     @Environment(\.redactionReasons) private var redactionReasons
-    @ScaledMetric(relativeTo: .caption) private var dotSize = 8.0
-
-    private let distanceStyle = Measurement<UnitLength>.FormatStyle.measurement(width: .abbreviated, usage: .asProvided)
 
     private var caption: String {
-        [
-            restaurant.tasteFit.map { (Double($0) / 100).formatted(.percent) },
-            restaurant.distance?.formatted(distanceStyle)
-        ]
-        .compactMap(\.self)
-        .joined(separator: " · ")
+        [restaurant.cuisineTags.first, restaurant.neighbourhood]
+            .compactMap(\.self)
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 
     var body: some View {
@@ -36,21 +31,16 @@ struct SavedRestaurantCard: View {
                 .contentShape(.rect(cornerRadius: 20))
                 .accessibilityHidden(true)
 
+            // Two lines are always reserved so a long name can't shift this card against its neighbour.
             Text(verbatim: restaurant.name)
                 .font(.matchaTitleSmall)
                 .foregroundStyle(.v2Text)
+                .lineLimit(2, reservesSpace: true)
 
-            if !caption.isEmpty {
-                HStack {
-                    Circle()
-                        .fill(.v2Matcha)
-                        .frame(width: dotSize, height: dotSize)
-                        .accessibilityHidden(true)
-                    Text(verbatim: caption)
-                        .font(.matchaLabelSmall)
-                        .foregroundStyle(.v2Text2)
-                }
-            }
+            Text(verbatim: caption)
+                .font(.matchaLabelSmall)
+                .foregroundStyle(.v2Text2)
+                .lineLimit(1)
         }
     }
 }

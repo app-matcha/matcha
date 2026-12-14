@@ -6,20 +6,24 @@
 import SwiftUI
 
 struct SavedCategoryChips: View {
-    @Binding var selectedCategory: FoodCategory?
+    let cuisines: [String]
+    @Binding var selectedCuisine: String?
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack {
                 ChipButton(
                     title: LocalizedStringResource("All", comment: "Saved tab: category chip for every saved place"),
-                    isSelected: selectedCategory == nil
+                    isSelected: selectedCuisine == nil
                 ) {
-                    selectedCategory = nil
+                    selectedCuisine = nil
                 }
-                ForEach(FoodCategory.allCases) { category in
-                    ChipButton(title: category.title, isSelected: selectedCategory == category) {
-                        selectedCategory = category
+                ForEach(cuisines, id: \.self) { cuisine in
+                    ChipButton(
+                        title: LocalizedStringResource(stringLiteral: cuisine),
+                        isSelected: selectedCuisine == cuisine
+                    ) {
+                        selectedCuisine = cuisine
                     }
                 }
             }
@@ -29,7 +33,7 @@ struct SavedCategoryChips: View {
 }
 
 #Preview {
-    @Previewable @State var category: FoodCategory?
-    SavedCategoryChips(selectedCategory: $category)
+    @Previewable @State var cuisine: String?
+    SavedCategoryChips(cuisines: ["Portuguese", "Japanese", "Pizza"], selectedCuisine: $cuisine)
         .padding()
 }
