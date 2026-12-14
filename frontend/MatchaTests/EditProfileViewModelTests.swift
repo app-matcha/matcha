@@ -23,24 +23,12 @@ struct EditProfileViewModelTests {
         #expect(!viewModel.canSave)
     }
 
-    @Test func saveUpdatesProfile() async throws {
-        let viewModel = EditProfileViewModel(service: service, defaults: defaults)
-        viewModel.username = "@joana.bakes"
-        let saved = await viewModel.save()
-        let updated = service.profile()
-        // NOTE: the profile is shared session state, so restore the sample after reading it.
-        _ = try await service.update(name: "Joana Martins", username: "@joana.eats")
-        #expect(saved)
-        #expect(updated.username == "@joana.bakes")
-    }
-
-    @Test func nameComesFromAndSavesToTheFirstName() async throws {
+    @Test func nameComesFromAndSavesToTheFirstName() async {
         defaults.set("Joana", forKey: Constants.firstNameKey)
         let viewModel = EditProfileViewModel(service: service, defaults: defaults)
         #expect(viewModel.name == "Joana")
         viewModel.name = " Rita "
         let saved = await viewModel.save()
-        _ = try await service.update(name: "Joana Martins", username: "@joana.eats")
         #expect(saved)
         #expect(defaults.string(forKey: Constants.firstNameKey) == "Rita")
     }

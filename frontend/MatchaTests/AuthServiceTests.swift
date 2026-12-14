@@ -33,7 +33,7 @@ struct AuthServiceTests {
 
         let request = try await service.sendCode(to: "joana@mail.pt")
 
-        #expect(request.linksGuest)
+        #expect(request == EmailCodeRequest(email: "joana@mail.pt", linksGuest: true))
         #expect(server.count("POST signup") == 2)
         #expect(server.count("PUT user") == 2)
         #expect(server.count("POST otp") == 0)
@@ -48,13 +48,6 @@ struct AuthServiceTests {
         #expect(server.count("POST otp") == 1)
         let body = try #require(server.lastBody("POST otp"))
         #expect(body["create_user"] as? Bool == false)
-    }
-
-    @Test func guestLinksTheEmail() async throws {
-        let request = try await service.sendCode(to: "joana@mail.pt")
-
-        #expect(request == EmailCodeRequest(email: "joana@mail.pt", linksGuest: true))
-        #expect(server.count("POST otp") == 0)
     }
 
     @Test func signedInPersonGetsASignInCode() async throws {

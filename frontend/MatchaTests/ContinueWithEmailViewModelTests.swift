@@ -24,16 +24,9 @@ struct ContinueWithEmailViewModelTests {
         #expect(viewModel.canSend)
     }
 
-    @Test func newEmailLinksTheGuest() async {
+    @Test func sendsTheTrimmedEmail() async {
         viewModel.email = " joana@mail.pt "
-        let request = await viewModel.sendCode()
-        #expect(request == EmailCodeRequest(email: "joana@mail.pt", linksGuest: true))
-    }
-
-    @Test func existingEmailSignsIn() async {
-        auth.emailHasAccount = true
-        viewModel.email = "joana@mail.pt"
-        #expect(await viewModel.sendCode()?.linksGuest == false)
+        #expect(await viewModel.sendCode()?.email == "joana@mail.pt")
     }
 
     @Test func failureShowsError() async {

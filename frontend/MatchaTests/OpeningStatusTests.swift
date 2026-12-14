@@ -35,16 +35,31 @@ struct OpeningStatusTests {
         #expect(OpeningStatus.clock(1560) == "02:00")
     }
 
-    @Test func noHoursShowsNothing() {
-        #expect(OpeningStatus(hours: [], weekday: 1, minute: 600) == nil)
-    }
+    @MainActor @Test func bookingOptionFallsBackFromLinkToPhoneToWalkIn() throws {
+        var restaurant = try APIClient.decoder.decode(RestaurantResponse.self, from: Data("""
+        {"id":"r1","name":"Forno","phone":"+351 21 000 0000",
+         "booking":{"provider":"Quandoo","url":"https://quandoo.pt/r1"}}
+        """.utf8)).restaurant
+        guard case .online(let provider, let url) = restaurant.bookingOption else {
+            Issue.record("expected online")
+            return
+        }
+        #expect(provider == "Quandoo")
+        #expect(url.absoluteString == "https://quandoo.pt/r1")
 
-    @MainActor @Test func bookingOptionFallsBackFromLinkToPhoneToWalkIn() {
-        var restaurant = SampleData.restaurants[0]
-        guard case .online(let provider, _) = restaurant.bookingOption else { Issue.record("expected online"); return }
-        #expect(provider == "TheFork")
         restaurant.booking = nil
-        guard case .call(let url) = restaurant.bookingOption else { Issue.record("expected call"); return }
-        #expect(url.absoluteString == "tel:+351210000000")
+        guard case .call(let tel) = restaurant.bookingOption else {
+            Issue.record("expected call")
+            return
+        }
+        #expect(tel.absoluteString == "tel:+351210000000")
+
+        let noPhone = try APIClient.decoder.decode(RestaurantResponse.self, from: Data("""
+        {"id":"r2","name":"Tasca","phone":"n/a"}
+        """.utf8)).restaurant
+        guard case .walkIn = noPhone.bookingOption else {
+            Issue.record("expected walk-in")
+            return
+        }
     }
 }

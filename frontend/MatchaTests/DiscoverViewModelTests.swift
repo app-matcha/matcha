@@ -18,20 +18,6 @@ struct DiscoverViewModelTests {
         return viewModel
     }
 
-    @Test func loadsDeckInSampleOrder() async {
-        let viewModel = makeViewModel()
-        #expect(viewModel.state == .loading)
-
-        await viewModel.load()
-
-        #expect(viewModel.state == .loaded)
-        #expect(viewModel.cards.map(\.id) == SampleData.restaurants.map(\.id))
-        #expect(viewModel.selectedArea?.id == SampleData.defaultAreaID)
-        // NOTE: tests never grant location, so the deck falls back to the default area.
-        #expect(!viewModel.isNearby)
-        #expect(!viewModel.canRewind)
-    }
-
     @Test func homeErrorFailsThenRetryLoads() async {
         let viewModel = makeViewModel(scenario: .homeError)
         await viewModel.load()
@@ -41,31 +27,6 @@ struct DiscoverViewModelTests {
 
         #expect(viewModel.state == .loaded)
         #expect(!viewModel.cards.isEmpty)
-    }
-
-    @Test func homeEmptyShowsNoMoreEats() async {
-        let viewModel = makeViewModel(scenario: .homeEmpty)
-        await viewModel.load()
-
-        #expect(viewModel.state == .empty)
-    }
-
-    @Test func offlineFlagsDeck() async {
-        let viewModel = makeViewModel(scenario: .homeOffline)
-        await viewModel.load()
-
-        #expect(viewModel.state == .loaded)
-        #expect(viewModel.isOffline)
-        #expect(viewModel.cards.map(\.id) == SampleData.savedRestaurantIDs)
-    }
-
-    @Test func skipAdvances() async {
-        let viewModel = await loadedViewModel()
-        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: SavedStore(savedIDs: []))
-
-        #expect(viewModel.cards.first?.id == "ramen-alfama")
-        #expect(viewModel.canRewind)
-        #expect(viewModel.undoRestaurant == nil)
     }
 
     @Test func swipeOnACardAlreadyGoneRemovesNothing() async {
@@ -147,25 +108,6 @@ struct DiscoverViewModelTests {
 
         #expect(viewModel.cards.isEmpty)
         #expect(viewModel.state == .empty)
-    }
-
-    @Test func widenRangeSets2kmAndOpensFilters() {
-        let viewModel = makeViewModel()
-        viewModel.widenRange()
-
-        #expect(viewModel.filters.distanceKm == 2)
-        #expect(viewModel.isFiltersPresented)
-    }
-
-    @Test func resetFiltersRestoresDefaults() {
-        let viewModel = makeViewModel()
-        viewModel.filters.distanceKm = 5
-        viewModel.filters.prices = [3]
-        viewModel.filters.vegan = true
-
-        viewModel.resetFilters()
-
-        #expect(viewModel.filters == DiscoverFilters())
     }
 
     @Test func selectAreaReloads() async throws {

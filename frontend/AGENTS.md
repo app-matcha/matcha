@@ -78,8 +78,29 @@ The app doesn't use SwiftData yet. When it does, it syncs through CloudKit, so e
 
 ## Testing
 
-- Unit-test view models and services with Swift Testing (not XCTest) in `MatchaTests/`.
-- Write UI tests only when a unit test is not possible.
+The default is no test. You show that a change works by running it (a build, a screen on the simulator) and saying what you ran.
+
+When to write a test:
+- The logic can't be checked by reading it, because several inputs or ordered steps interact. Examples: the swipe, undo and rewind deck, opening hours across midnight, the guest-to-account auth retry.
+- A validator guards untrusted input and would fail silently. Examples: the email check, the six-digit code filter.
+- External data is parsed with fallbacks. Examples: API responses decoded with defaults, Supabase error codes, the answer iOS gives to a permission request.
+- You're fixing a bug a test can reach. The test checks the rule the bug broke and fails before the fix.
+
+When not to write one:
+- Narrow one-off edge cases.
+- Checks on copy or markup, including localized strings.
+- Tests where a mock is the main thing being checked: `SampleData`, `SampleScenario` and `FakeAuthenticator` behaviour, or a service that only returns sample values.
+- Duplicates of an existing test.
+- Screen render tests.
+- Checks the type checker already covers, such as default values and one-line assignments.
+
+How to write one:
+- Use Swift Testing (not XCTest) in `MatchaTests/`, in the file for the type it covers. Write UI tests only when a unit test is not possible.
+- Write the smallest test that fails if the logic breaks.
+- Name the line the test protects and check that breaking it makes the test fail. If the test still passes with its line broken, rewrite it or delete it. A task cancelled before it starts, for example, never reaches the code after its first `await`.
+- Keep tests isolated: pass a fresh `UserDefaults(suiteName:)`, `usesBackend: false` and fakes. Never touch `UserDefaults.standard`, `LocationService.shared` or a service's static state.
+
+Flaky tests: never skip them, retry them, add a sleep or raise the timeout. Find the root cause. If you can't, delete the test and write down why in the commit and in Linear.
 
 ## Localization
 
