@@ -8,6 +8,8 @@ import SwiftUI
 struct FeaturedRestaurantCard: View {
     let restaurant: Restaurant
     var photoIndex = 0
+    /// The bars over the full-screen card; the text stays clear of them while the photo runs underneath.
+    var insets = EdgeInsets()
 
     @Environment(\.redactionReasons) private var redactionReasons
 
@@ -71,8 +73,8 @@ struct FeaturedRestaurantCard: View {
             }
         }
         .padding(.horizontal, 24)
-        .padding(.top, 8)
-        .padding(.bottom, 16)
+        .padding(.top, insets.top + 8)
+        .padding(.bottom, insets.bottom + 16)
         // NOTE: The card is a fixed-height photo, so its overlay text stops at xxxLarge rather than clipping; the
         // restaurant detail opened from the card scales fully.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -102,12 +104,11 @@ struct FeaturedRestaurantCard: View {
                         endPoint: .bottom
                     )
                 }
-                .clipped()
                 // NOTE: placeholder redaction turns solid fills light grey; the skeleton keeps its dark backdrop.
                 .unredacted()
-                // NOTE: full bleed: the text stays clear of the bars, the photo runs under them to the screen edges.
-                .ignoresSafeArea()
         }
+        .clipped()
+        .contentShape(.rect)
     }
 
     /// Thin segments along the top edge, one per photo, like story pagers.

@@ -5,12 +5,11 @@
 
 import SwiftUI
 
-/// Home's top bar: where you're eating on the leading edge, cups and leaves pinned to the trailing edge.
+/// Home's top bar: where you're eating on the leading edge, the cups count pinned to the trailing edge.
 struct DiscoverTopBar: View {
     /// Nil while the deck follows the user's location.
     let areaName: String?
     let cups: Int
-    let leaves: Int
     /// True while the full-bleed card runs under the bar: each side sits on a glass pill with light text.
     var onPhoto = false
     let onPickArea: () -> Void
@@ -30,12 +29,10 @@ struct DiscoverTopBar: View {
 
                 Spacer(minLength: 8)
 
+                // NOTE: leaves stay off the bar until rewards are real; they live on the Rewards tab.
                 BarGroup(onPhoto: onPhoto) {
-                    HStack(spacing: 12) {
-                        CupsLabel(cups: cups)
-                        PointsPill(leaves: leaves)
-                    }
-                    .fixedSize()
+                    CupsLabel(cups: cups)
+                        .fixedSize()
                 }
                 .accessibilityShowsLargeContentViewer()
             }
@@ -117,8 +114,8 @@ struct DiscoverTopBar: View {
 
 #Preview("On photo") {
     VStack {
-        DiscoverTopBar(areaName: nil, cups: 4, leaves: 1250, onPhoto: true) {}
-        DiscoverTopBar(areaName: "Santa Maria Maior e Misericórdia", cups: 12, leaves: 1250, onPhoto: true) {}
+        DiscoverTopBar(areaName: nil, cups: 4, onPhoto: true) {}
+        DiscoverTopBar(areaName: "Santa Maria Maior e Misericórdia", cups: 12, onPhoto: true) {}
         Spacer()
     }
     .padding(.horizontal, 16)
@@ -127,9 +124,9 @@ struct DiscoverTopBar: View {
 
 #Preview("Near me") {
     VStack {
-        DiscoverTopBar(areaName: nil, cups: 4, leaves: 1250) {}
-        DiscoverTopBar(areaName: "Príncipe Real", cups: 4, leaves: 1250) {}
-        DiscoverTopBar(areaName: "Santa Maria Maior e Misericórdia", cups: 12, leaves: 1250) {}
+        DiscoverTopBar(areaName: nil, cups: 4) {}
+        DiscoverTopBar(areaName: "Príncipe Real", cups: 4) {}
+        DiscoverTopBar(areaName: "Santa Maria Maior e Misericórdia", cups: 12) {}
         Spacer()
     }
     .background(.v2Bg)
@@ -137,7 +134,7 @@ struct DiscoverTopBar: View {
 
 #Preview("Dark") {
     VStack {
-        DiscoverTopBar(areaName: nil, cups: 4, leaves: 1250) {}
+        DiscoverTopBar(areaName: nil, cups: 4) {}
         Spacer()
     }
     .background(.v2Bg)
