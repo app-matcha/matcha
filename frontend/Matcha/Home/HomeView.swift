@@ -8,11 +8,18 @@ import SwiftUI
 struct HomeView: View {
     @Environment(SavedStore.self) private var savedStore
     @Environment(AccountStore.self) private var account
+    @Environment(\.colorScheme) private var colorScheme
     @State private var viewModel = DiscoverViewModel()
     @State private var path: [RestaurantRoute] = []
     @State private var accountGate: AccountGate?
     @State private var pendingAction: SwipeAction?
+    @State private var width: CGFloat = 0
     @ScaledMetric(relativeTo: .largeTitle) private var illustrationHeight = 180.0
+
+    /// The card runs full bleed under the bar while the deck shows.
+    private var isOnPhoto: Bool {
+        viewModel.state == .loading || viewModel.state == .loaded
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -153,17 +160,25 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.v2Bg)
-            // NOTE: a custom bar rather than a toolbar item: the navigation bar centres a principal item on its
-            // content, so a longer area name shifted the whole bar.
-            .safeAreaInset(edge: .top, spacing: 0) {
-                DiscoverTopBar(
-                    areaName: viewModel.isNearby ? nil : viewModel.selectedArea?.name,
-                    cups: viewModel.balance.cupsThisMonth,
-                    leaves: viewModel.balance.leaves,
-                    onPickArea: viewModel.pickAnotherArea
-                )
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    DiscoverTopBar(
+                        areaName: viewModel.isNearby ? nil : viewModel.selectedArea?.name,
+                        cups: viewModel.balance.cupsThisMonth,
+                        leaves: viewModel.balance.leaves,
+                        onPhoto: isOnPhoto,
+                        onPickArea: viewModel.pickAnotherArea
+                    )
+                    // NOTE: a fixed width, since the bar centres a principal item on its content: sized to fit,
+                    // a longer area name shifted the whole bar.
+                    .frame(width: max(width - 32, 0))
+                }
+                .sharedBackgroundVisibility(.hidden)
             }
-            .toolbarVisibility(.hidden, for: .navigationBar)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            // NOTE: nil kept the loading scheme, leaving the status bar white on the empty and error states.
+            .toolbarColorScheme(isOnPhoto ? .dark : colorScheme, for: .navigationBar)
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
             .sheet(isPresented: $viewModel.isFiltersPresented) {
                 FiltersSheet(viewModel: viewModel)

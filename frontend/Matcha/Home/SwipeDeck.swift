@@ -79,7 +79,6 @@ struct SwipeDeck: View {
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-        .padding(.horizontal, 8)
         .onChange(of: cards.first?.id) { photoIndex = 0 }
         .onChange(of: pendingAction) {
             guard let pendingAction else { return }

@@ -70,7 +70,9 @@ struct FeaturedRestaurantCard: View {
                 }
             }
         }
-        .padding(16)
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
+        .padding(.bottom, 16)
         // NOTE: The card is a fixed-height photo, so its overlay text stops at xxxLarge rather than clipping; the
         // restaurant detail opened from the card scales fully.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -91,8 +93,8 @@ struct FeaturedRestaurantCard: View {
                 .overlay {
                     LinearGradient(
                         stops: [
-                            .init(color: .black.opacity(0.35), location: 0),
-                            .init(color: .clear, location: 0.15),
+                            .init(color: .black.opacity(0.45), location: 0),
+                            .init(color: .clear, location: 0.25),
                             .init(color: .clear, location: 0.45),
                             .init(color: .black.opacity(0.8), location: 1)
                         ],
@@ -100,10 +102,12 @@ struct FeaturedRestaurantCard: View {
                         endPoint: .bottom
                     )
                 }
+                .clipped()
                 // NOTE: placeholder redaction turns solid fills light grey; the skeleton keeps its dark backdrop.
                 .unredacted()
+                // NOTE: full bleed: the text stays clear of the bars, the photo runs under them to the screen edges.
+                .ignoresSafeArea()
         }
-        .clipShape(.rect(cornerRadius: 24))
     }
 
     /// Thin segments along the top edge, one per photo, like story pagers.
