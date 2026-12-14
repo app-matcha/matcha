@@ -1,0 +1,37 @@
+//
+//  DishGridView.swift
+//  Matcha
+//
+
+import SwiftUI
+
+struct DishGridView: View {
+    let restaurant: Restaurant
+    let onSelect: (Dish) -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: 16, alignment: .top),
+            count: dynamicTypeSize.isAccessibilitySize ? 1 : 2
+        )
+        ScrollView {
+            LazyVGrid(columns: columns, spacing: 24) {
+                ForEach(restaurant.dishes) { dish in
+                    DishButton(dish: dish, onSelect: onSelect)
+                }
+            }
+            .padding(.horizontal, .screenMargin)
+        }
+        .background(.v2Bg)
+        .navigationTitle(Text("What to order", comment: "Restaurant detail: section title"))
+        .navigationBarTitleDisplayMode(.large)
+    }
+}
+
+#Preview {
+    NavigationStack {
+        DishGridView(restaurant: SampleData.restaurants[0]) { _ in }
+    }
+}
