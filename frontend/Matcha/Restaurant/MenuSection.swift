@@ -45,7 +45,7 @@ struct MenuSection: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
         }
         .scrollIndicators(.hidden)
     }

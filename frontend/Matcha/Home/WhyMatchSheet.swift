@@ -53,7 +53,8 @@ struct WhyMatchSheet: View {
                 }
                 .buttonStyle(.plain)
             }
-            .padding(24)
+            .padding(.horizontal, .screenMargin)
+            .padding(.vertical, 24)
         }
         .presentationBackground(.v2Surface)
         .presentationDetents([.medium, .large])

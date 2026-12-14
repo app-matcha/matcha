@@ -13,7 +13,6 @@ struct SavedEatsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(alignment: .leading, spacing: 0) {
-                ScreenHeader(title: LocalizedStringResource("Saved", comment: "Saved tab: screen title"))
                 if !viewModel.isEmpty {
                     SavedSearchField(text: $viewModel.searchText)
                         .padding([.horizontal, .bottom], .screenMargin)
@@ -44,7 +43,7 @@ struct SavedEatsView: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
             .background(.v2Bg)
-            .toolbarVisibility(.hidden, for: .navigationBar)
+            .navigationTitle(Text("Saved", comment: "Saved tab: screen title"))
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
         }
         .task(id: savedStore.savedIDs) {

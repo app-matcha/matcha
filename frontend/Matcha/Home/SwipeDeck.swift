@@ -219,7 +219,7 @@ struct SwipeDeck: View {
                 Stamp(title: Text("SAVE", comment: "Home card: stamp while dragging up"), color: .v2Sky, angle: 0)
                     .opacity(save)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.top, insets.top + 48)
             .padding(.bottom, insets.bottom + 48)
             .allowsHitTesting(false)

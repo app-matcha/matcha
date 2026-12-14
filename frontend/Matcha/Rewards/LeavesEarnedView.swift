@@ -65,7 +65,8 @@ struct LeavesEarnedView: View {
                     .background(.v2Surface, in: .rect(cornerRadius: 20))
                     .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(.v2Line, lineWidth: 2) }
                 }
-                .padding(24)
+                .padding(.horizontal, .screenMargin)
+                .padding(.vertical, 24)
             }
             .defaultScrollAnchor(.center, for: .alignment)
             .scrollBounceBehavior(.basedOnSize)
@@ -75,7 +76,7 @@ struct LeavesEarnedView: View {
                     Text("Nice!", comment: "Leaves earned: primary button that closes it and returns to Rewards")
                 }
                 .buttonStyle(.matchaPrimary)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, .screenMargin)
                 .padding(.bottom, 12)
                 .background(.v2Bg)
             }

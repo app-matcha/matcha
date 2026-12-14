@@ -169,7 +169,8 @@ struct HomeView: View {
                     onPhoto: isOnPhoto,
                     onPickArea: viewModel.pickAnotherArea
                 )
-                .screenHeaderPlacement()
+                .frame(minHeight: 44)
+                .padding(.horizontal, .screenMargin)
             }
             .toolbarVisibility(.hidden, for: .navigationBar)
             // NOTE: nil kept the loading scheme, leaving the status bar white on the empty and error states.

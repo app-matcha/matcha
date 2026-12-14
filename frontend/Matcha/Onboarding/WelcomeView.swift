@@ -18,7 +18,7 @@ struct WelcomeView: View {
             Button("I already have an account", action: onSignIn)
                 .buttonStyle(.matchaSecondary)
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, .screenMargin)
         .padding(.vertical)
 
         ScrollView {

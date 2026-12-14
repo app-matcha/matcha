@@ -70,7 +70,7 @@ struct BookingDrawer: View {
                 }
             }
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, .screenMargin)
         .padding(.top, 32)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)

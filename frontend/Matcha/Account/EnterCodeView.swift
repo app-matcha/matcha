@@ -83,14 +83,14 @@ struct EnterCodeView: View {
                     .font(.matchaCaption)
                     .foregroundStyle(.v2Text2)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.vertical, 8)
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
             Button("Open Mail", action: openMail)
                 .buttonStyle(.matchaSecondary)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, .screenMargin)
                 .padding(.vertical)
                 .background(.v2Bg)
         }

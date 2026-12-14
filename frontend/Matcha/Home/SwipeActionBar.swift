@@ -24,7 +24,7 @@ struct SwipeActionBar: View {
         }
         .labelStyle(.iconOnly)
         // NOTE: 12 pt to the card above and, with the 4 pt lip, 12 pt to the tab bar below.
-        .padding(EdgeInsets(top: 12, leading: 24, bottom: 8, trailing: 24))
+        .padding(EdgeInsets(top: 12, leading: .screenMargin, bottom: 8, trailing: .screenMargin))
         // NOTE: the bar keeps its fixed sizes so it fits one row; large text uses the Large Content Viewer.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }

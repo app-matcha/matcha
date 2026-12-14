@@ -15,38 +15,38 @@ struct RewardsView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                ScreenHeader(title: LocalizedStringResource("Rewards", comment: "Rewards tab: screen title")) {
-                    PointsPill(leaves: balance.leaves)
-                }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        MonthlyGoalCard(summary: summary)
-                        LisbonPassportSection(stamps: summary.stamps, total: summary.stampTotal)
-                        VStack(alignment: .leading, spacing: 20) {
-                            SectionHeader(title: LocalizedStringResource(
-                                "Earn leaves",
-                                comment: "Rewards: section title above the tasks that earn leaves"
-                            ))
-                            ForEach(summary.tasks) { task in
-                                if let route = route(for: task) {
-                                    Button {
-                                        open(route)
-                                    } label: {
-                                        RewardTaskCard(task: task)
-                                    }
-                                    .buttonStyle(.plain)
-                                } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    MonthlyGoalCard(summary: summary)
+                    LisbonPassportSection(stamps: summary.stamps, total: summary.stampTotal)
+                    VStack(alignment: .leading, spacing: 20) {
+                        SectionHeader(title: LocalizedStringResource(
+                            "Earn leaves",
+                            comment: "Rewards: section title above the tasks that earn leaves"
+                        ))
+                        ForEach(summary.tasks) { task in
+                            if let route = route(for: task) {
+                                Button {
+                                    open(route)
+                                } label: {
                                     RewardTaskCard(task: task)
                                 }
+                                .buttonStyle(.plain)
+                            } else {
+                                RewardTaskCard(task: task)
                             }
                         }
                     }
-                    .padding([.horizontal, .bottom], .screenMargin)
                 }
+                .padding([.horizontal, .bottom], .screenMargin)
             }
             .background(.v2Bg)
-            .toolbarVisibility(.hidden, for: .navigationBar)
+            .navigationTitle(Text("Rewards", comment: "Rewards tab: screen title"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    PointsPill(leaves: balance.leaves)
+                }
+            }
             .navigationDestination(for: RewardsRoute.self) { route in
                 switch route {
                 case .checkIn(let restaurantID):
