@@ -8,26 +8,29 @@ import SwiftUI
 struct DishCard: View {
     let dish: Dish
 
+    @ScaledMetric(relativeTo: .body) private var side = 140.0
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Color.v2Subtle
-                .frame(height: 112)
+                .frame(width: side, height: side)
                 .overlay {
-                    Image(dish.photo)
-                        .resizable()
-                        .scaledToFill()
+                    if let photo = dish.photo {
+                        Image(photo)
+                            .resizable()
+                            .scaledToFill()
+                    } else if let url = dish.photoURL {
+                        RemotePhoto(url: url)
+                    }
                 }
-                .clipShape(.rect(cornerRadius: 16))
+                .clipShape(.rect(cornerRadius: 24))
                 .accessibilityHidden(true)
             Text(dish.name)
-                .font(.matchaLabel)
+                .font(.matchaBodyStrong)
                 .foregroundStyle(.v2Text)
                 .lineLimit(2)
-            Text(dish.price, format: .currency(code: "EUR").precision(.fractionLength(0)))
-                .font(.matchaCaption)
-                .foregroundStyle(.v2Text2)
         }
-        .frame(width: 148, alignment: .leading)
+        .frame(width: side, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }

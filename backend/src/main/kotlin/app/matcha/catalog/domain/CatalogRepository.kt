@@ -91,6 +91,11 @@ interface CatalogRepository {
         urls: List<String>,
     )
 
+    fun replaceMenuPhotos(
+        id: UUID,
+        urls: List<String>,
+    )
+
     fun replaceDishes(
         id: UUID,
         dishes: List<Dish>,

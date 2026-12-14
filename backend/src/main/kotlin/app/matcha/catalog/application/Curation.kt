@@ -121,13 +121,43 @@ class Curation(
     fun setBookingLink(
         id: UUID,
         url: String?,
+        provider: String? = null,
     ): Boolean {
         val restaurant = locked(id)
         val link = url?.takeIf { it.isNotBlank() }?.let(BookingLinks::normalise)
-        if (link == restaurant.bookingUrl) return false
-        catalog.save(restaurant.copy(bookingUrl = link))
+        val name = link?.let { provider?.let(BookingLinks::providerName) ?: BookingLinks.provider(it) }
+        if (link == restaurant.bookingUrl && name == restaurant.bookingProvider) return false
+        catalog.save(restaurant.copy(bookingUrl = link, bookingProvider = name))
         announce(restaurant, listOf("booking"))
         return true
+    }
+
+    fun setMenu(
+        id: UUID,
+        priceRange: String?,
+        menuUrl: String?,
+    ) {
+        val restaurant = locked(id)
+        require(priceRange == null || PRICE_RANGE.matches(priceRange)) { "Price ranges look like €15–20 or €50+" }
+        menuUrl?.let { requireWebUrl(it) }
+        val changed =
+            buildList {
+                if (priceRange != restaurant.priceRange) add("price_range")
+                if (menuUrl != restaurant.menuUrl) add("menu_url")
+            }
+        if (changed.isEmpty()) return
+        catalog.save(restaurant.copy(priceRange = priceRange, menuUrl = menuUrl))
+        announce(restaurant, changed)
+    }
+
+    fun setMenuPhotos(
+        id: UUID,
+        urls: List<String>,
+    ) {
+        val restaurant = locked(id)
+        urls.forEach(::requireHttps)
+        catalog.replaceMenuPhotos(id, urls)
+        announce(restaurant, listOf("menu_photos"))
     }
 
     fun setHeroPhoto(
@@ -184,4 +214,8 @@ class Curation(
     }
 
     private fun locked(id: UUID) = catalog.lock(id) ?: throw NotFoundException("No such restaurant")
+
+    private companion object {
+        val PRICE_RANGE = Regex("""^€\d+(–\d+|\+)$""")
+    }
 }

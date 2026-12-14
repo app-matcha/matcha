@@ -15,15 +15,28 @@ class BookingLinksTest {
     }
 
     @Test
-    fun `other sites, plain http and bare home pages are refused`() {
+    fun `other providers keep their query but not tracking parameters`() {
+        assertThat(BookingLinks.normalise("https://bookings.zenchef.com/results?rid=123&utm_source=google"))
+            .isEqualTo("https://bookings.zenchef.com/results?rid=123")
+        assertThat(BookingLinks.normalise("https://www.solardospresuntos.com/#reservations"))
+            .isEqualTo("https://www.solardospresuntos.com")
+    }
+
+    @Test
+    fun `providers are named from the link host`() {
+        assertThat(BookingLinks.provider("https://widget.thefork.com/abc")).isEqualTo("TheFork")
+        assertThat(BookingLinks.provider("https://reservation.umai.io/x")).isEqualTo("UMAI")
+        assertThat(BookingLinks.provider("https://www.sevenrooms.com/reservations/x")).isEqualTo("SevenRooms")
+        assertThat(BookingLinks.provider("https://wa.me/351912345678")).isEqualTo("WhatsApp")
+        assertThat(BookingLinks.provider("https://www.solardospresuntos.com")).isEqualTo("solardospresuntos.com")
+        assertThat(BookingLinks.providerName("UMAI Restaurant Solutions")).isEqualTo("UMAI")
+        assertThat(BookingLinks.providerName("CoverManager")).isEqualTo("CoverManager")
+    }
+
+    @Test
+    fun `plain http, credentials, ports and non links are refused`() {
         listOf(
             "http://www.thefork.pt/restaurante/x-r1",
-            "https://www.thefork.pt/",
-            "https://www.thefork.pt",
-            "https://www.thefork.pt/login",
-            "https://www.thefork.co.uk/restaurant/x-r1",
-            "https://thefork.pt.evil.example/restaurante/x-r1",
-            "https://evil-thefork.pt/restaurante/x-r1",
             "https://user@www.thefork.pt/restaurante/x-r1",
             "https://www.thefork.pt:8443/restaurante/x-r1",
             "javascript:alert(1)",

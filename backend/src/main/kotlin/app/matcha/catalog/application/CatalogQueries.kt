@@ -7,7 +7,6 @@ import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.RestaurantCards
 import app.matcha.catalog.RestaurantFits
 import app.matcha.catalog.domain.AreaSummary
-import app.matcha.catalog.domain.BookingLinks
 import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.DeckQuery
 import app.matcha.catalog.domain.GeoPoint
@@ -64,6 +63,7 @@ data class RestaurantDetailView(
     val cuisineLine: String?,
     val category: String?,
     val priceLevel: Int?,
+    val priceRange: String?,
     val area: String?,
     val closesAt: String?,
     val isOpenNow: Boolean?,
@@ -72,6 +72,8 @@ data class RestaurantDetailView(
     val location: Point?,
     val address: String?,
     val phone: String?,
+    val menuUrl: String?,
+    val menuPhotoUrls: List<String>,
     val dishes: List<DishView>,
     val hours: List<HoursView>,
     val booking: BookingView?,
@@ -141,6 +143,7 @@ class CatalogQueries(
             cuisineLine = card.cuisineLine,
             category = card.category,
             priceLevel = card.priceLevel,
+            priceRange = restaurant.priceRange,
             area = card.area,
             closesAt = card.closesAt,
             isOpenNow = card.isOpenNow,
@@ -149,12 +152,14 @@ class CatalogQueries(
             location = card.location,
             address = restaurant.address,
             phone = restaurant.phone,
+            menuUrl = restaurant.menuUrl,
+            menuPhotoUrls = details.menuPhotoUrls,
             dishes = details.dishes.map { DishView(it.name, it.priceCents, it.photoUrl) },
             hours =
                 details.hours.intervals.map {
                     HoursView(it.weekday, OpeningInterval.format(it.opensMinute), OpeningInterval.format(it.closesMinute))
                 },
-            booking = restaurant.bookingUrl?.let { BookingView(BookingLinks.THE_FORK, it) },
+            booking = restaurant.bookingUrl?.let { BookingView(requireNotNull(restaurant.bookingProvider), it) },
             tasteFit = fit?.tasteFit,
             summaryReason = fit?.matchReasons?.firstOrNull(),
             matchReasons = fit?.matchReasons,

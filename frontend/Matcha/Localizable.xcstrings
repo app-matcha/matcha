@@ -10,17 +10,14 @@
     "%@ away" : {
       "comment" : "Match screen: distance reason, such as 0.9 km"
     },
-    "%@ doesn’t take online bookings. Open it in Google Maps to call or get there." : {
-      "comment" : "Book a table: lede when the place has no booking site; the value is its name"
-    },
     "%@ is saved on this phone. Add your email so it’s not lost if you switch phones." : {
       "comment" : "Account prompt after the first save; the value is the restaurant name"
     },
-    "%@ takes bookings on TheFork." : {
-      "comment" : "Book a table: lede; the value is the restaurant name"
+    "%@ per person" : {
+      "comment" : "Restaurant detail: price range per person, e.g. €15–20"
     },
     "%@ · %@ · %@" : {
-      "comment" : "Booked: booking summary; the values are the day, the time and the party size\nCheck in: booking summary; the values are the day, the time and the party size\nRestaurant detail: cuisine, price level and neighbourhood\nYour booking: booking summary; the values are the day, the time and the party size"
+      "comment" : "Booked: booking summary; the values are the day, the time and the party size\nCheck in: booking summary; the values are the day, the time and the party size\nYour booking: booking summary; the values are the day, the time and the party size"
     },
     "%@, locked" : {
       "comment" : "Lisbon passport: an area stamp not earned yet"
@@ -147,22 +144,25 @@
       "comment" : "Why this match sheet: privacy note on how the match is worked out"
     },
     "Book a table" : {
-      "comment" : "Book a table: sheet title\nMatch screen: primary button that books the matched place\nRestaurant detail: reserve bar button that opens the booking sheet"
+      "comment" : "Match screen: primary button that books the matched place\nRestaurant detail: opens the booking drawer"
     },
     "Book a table with friends" : {
       "comment" : "Rewards: earn-leaves task title"
     },
-    "Book on TheFork" : {
-      "comment" : "Book a table: opens the restaurant on TheFork"
+    "Book by phone" : {
+      "comment" : "Booking drawer: title when the place only books by phone"
     },
-    "Bookings on" : {
-      "comment" : "Restaurant detail: reserve bar kicker above the booking site name"
+    "Book on %@" : {
+      "comment" : "Booking drawer: opens the booking site; the value is its name, e.g. TheFork"
     },
     "Brunch & pastries" : {
       "comment" : "Onboarding craving step: option row for brunch and pastries"
     },
     "By continuing you agree to our Terms and Privacy Policy." : {
       "comment" : "Continue with email: legal note under the Send code button"
+    },
+    "Call to book" : {
+      "comment" : "Booking drawer: calls the restaurant to book a table"
     },
     "Cancel" : {
       "comment" : "Account prompt: backs out of an action that needs an account"
@@ -205,6 +205,18 @@
     },
     "Close" : {
       "comment" : "Leaves earned: button that closes the reward"
+    },
+    "Closed" : {
+      "comment" : "Restaurant detail: weekly hours, a day it doesn't open"
+    },
+    "Closed · opens %@ at %@" : {
+      "comment" : "Restaurant detail: closed now, opens on another day; the values are a weekday and a time"
+    },
+    "Closed · opens at %@" : {
+      "comment" : "Restaurant detail: closed now, opens later today; the value is a time"
+    },
+    "Closing soon · %@" : {
+      "comment" : "Restaurant detail: closes within the hour; the value is a time"
     },
     "Code" : {
       "comment" : "Enter code: accessibility label of the 6-digit code field"
@@ -253,6 +265,9 @@
     },
     "Dietary preferences" : {
       "comment" : "Settings: preferences row"
+    },
+    "Directions" : {
+      "comment" : "Booking drawer: opens directions to the restaurant"
     },
     "Distance" : {
       "comment" : "Filters sheet: section title"
@@ -310,6 +325,9 @@
     "Friendly" : {
       "comment" : "Write a review: tag chip"
     },
+    "Get directions" : {
+      "comment" : "Booking drawer: opens directions when the place takes no bookings"
+    },
     "Get started" : {
       "comment" : "Welcome: primary button that starts onboarding"
     },
@@ -318,6 +336,9 @@
     },
     "Good value" : {
       "comment" : "Write a review: tag chip"
+    },
+    "Grab a table" : {
+      "comment" : "Booking drawer: title when the place books online"
     },
     "Great food" : {
       "comment" : "Write a review: tag chip"
@@ -348,6 +369,9 @@
     },
     "Just a first name. No account or password needed to start swiping." : {
       "comment" : "Name step: subtitle under the title"
+    },
+    "Just walk in" : {
+      "comment" : "Booking drawer: title when the place takes no bookings"
     },
     "Keep my account" : {
       "comment" : "Delete account dialog: button that closes the dialog"
@@ -397,6 +421,12 @@
     "Margherita" : {
       "comment" : "Dish name on the restaurant detail"
     },
+    "Menu photo" : {
+      "comment" : "Restaurant detail: VoiceOver label for a photo of the menu"
+    },
+    "midnight" : {
+      "comment" : "Restaurant opening hours: closing time at 24:00"
+    },
     "Miso ramen" : {
       "comment" : "Dish name on the restaurant detail"
     },
@@ -430,11 +460,11 @@
     "Notifications are turned off for Matcha in iOS Settings." : {
       "comment" : "Settings: note under the Notifications toggle when iOS has notifications off"
     },
+    "On the menu" : {
+      "comment" : "Restaurant detail: section title"
+    },
     "Open" : {
       "comment" : "Home card: VoiceOver action that shows details"
-    },
-    "Open in Google Maps" : {
-      "comment" : "Book a table: opens the restaurant in Google Maps"
     },
     "Open iOS Settings" : {
       "comment" : "Settings: link that opens Matcha's page in the iOS Settings app"
@@ -449,7 +479,10 @@
       "comment" : "Filters sheet: chip for places open now"
     },
     "Open till %@" : {
-      "comment" : "Match screen: closing time reason"
+      "comment" : "Match screen: closing time reason\nRestaurant detail: open now; the value is a time"
+    },
+    "Open till %@ · back at %@" : {
+      "comment" : "Restaurant detail: open now, then a break; the values are times"
     },
     "Open till 23:00 tonight" : {
       "comment" : "Why this match: reason about hours"
@@ -551,7 +584,7 @@
       "comment" : "Dish name on the restaurant detail"
     },
     "Save" : {
-      "comment" : "Home card: VoiceOver action"
+      "comment" : "Home card: VoiceOver action\nRestaurant detail: VoiceOver label of the save button"
     },
     "SAVE" : {
       "comment" : "Home card: stamp while dragging up"
@@ -563,7 +596,7 @@
       "comment" : "Profile: stat label under the number of places saved"
     },
     "Saved" : {
-      "comment" : "Saved tab: screen title"
+      "comment" : "Saved tab: screen title\nRestaurant detail: save button label once saved"
     },
     "Saved changes" : {
       "comment" : "Settings: toast after saving the edited profile"
@@ -583,6 +616,9 @@
     "Search saved places" : {
       "comment" : "Saved tab: search field prompt"
     },
+    "See the full menu" : {
+      "comment" : "Restaurant detail: opens the restaurant's menu page"
+    },
     "Send a new code" : {
       "comment" : "Enter code: button that emails a fresh code"
     },
@@ -592,11 +628,17 @@
     "Settings" : {
       "comment" : "Profile: button that opens Settings\nSettings: screen title"
     },
+    "Share" : {
+      "comment" : "Restaurant detail: shares the place"
+    },
     "Share your location and we’ll find the best bites within walking distance." : {
       "comment" : "Onboarding location step: message under the title"
     },
     "Show %lld places" : {
       "comment" : "Filters sheet: button that applies the filters"
+    },
+    "Shows the opening hours for the week" : {
+      "comment" : "Restaurant detail: hint on the opening state"
     },
     "Shows why this place matches you" : {
       "comment" : "Match screen: VoiceOver hint on the reasons"
@@ -685,9 +727,6 @@
     "Vegetarian options, like your filters" : {
       "comment" : "Why this match: reason about dietary filters"
     },
-    "We’ll open it so you can pick a time. Check in here after your meal for +30 leaves." : {
-      "comment" : "Book a table: explains the link out to TheFork"
-    },
     "We’ll send you a 6-digit code. New or returning, it’s the same step. No password to remember." : {
       "comment" : "Continue with email: subtitle under the title"
     },
@@ -700,11 +739,17 @@
     "What stood out?" : {
       "comment" : "Write a review: heading above the tag chips"
     },
+    "What to order" : {
+      "comment" : "Restaurant detail: section title"
+    },
     "What’s your email?" : {
       "comment" : "Continue with email: title"
     },
     "When" : {
       "comment" : "Filters sheet: section title"
+    },
+    "When & where" : {
+      "comment" : "Restaurant detail: section title"
     },
     "Where are you eating?" : {
       "comment" : "Area picker sheet: title"

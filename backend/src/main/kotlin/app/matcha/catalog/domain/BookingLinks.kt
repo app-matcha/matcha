@@ -3,10 +3,24 @@ package app.matcha.catalog.domain
 import java.net.URI
 
 object BookingLinks {
-    const val THE_FORK = "thefork"
-
-    private val hosts = Regex("""^(www\.)?thefork\.(pt|com)$""")
-    private val restaurantPage = Regex("""^/[A-Za-z0-9%._~/-]*-r\d+/?$""")
+    private val providers =
+        mapOf(
+            "thefork" to "TheFork",
+            "letsumai" to "UMAI",
+            "umai" to "UMAI",
+            "zenchef" to "Zenchef",
+            "dish" to "DISH",
+            "opentable" to "OpenTable",
+            "sevenrooms" to "SevenRooms",
+            "covermanager" to "CoverManager",
+            "servmeco" to "servme",
+            "servme" to "servme",
+            "resdiary" to "ResDiary",
+            "eveve" to "Eveve",
+            "dig-in" to "DIG-IN",
+            "wa" to "WhatsApp",
+        )
+    private val tracking = Regex("""^(utm_[a-z]+|gclid|fbclid|cc)$""")
 
     fun normalise(url: String): String {
         val uri = runCatching { URI(url.trim()) }.getOrNull()
@@ -15,9 +29,30 @@ object BookingLinks {
                 uri.scheme == "https" &&
                 uri.userInfo == null &&
                 uri.port == -1 &&
-                uri.host?.lowercase()?.let(hosts::matches) == true &&
-                uri.rawPath?.let(restaurantPage::matches) == true,
-        ) { "Booking links must be https links to a restaurant page on TheFork" }
-        return "https://${uri.host.lowercase()}${uri.rawPath.removeSuffix("/")}"
+                !uri.host.isNullOrBlank(),
+        ) { "Booking links must be https links" }
+        val host = uri.host.lowercase()
+        val query =
+            uri.rawQuery
+                ?.split('&')
+                ?.filter { it.isNotEmpty() && !tracking.matches(it.substringBefore('=')) }
+                ?.takeIf { it.isNotEmpty() && label(host) != "thefork" }
+                ?.joinToString("&", prefix = "?")
+                .orEmpty()
+        return "https://$host${uri.rawPath.orEmpty().removeSuffix("/")}$query"
     }
+
+    fun provider(url: String): String {
+        val host = URI(url).host.lowercase().removePrefix("www.")
+        return providers[label(host)] ?: host
+    }
+
+    fun providerName(name: String): String = providers[name.lowercase().substringBefore(' ')] ?: name.trim()
+
+    private fun label(host: String) =
+        host
+            .split('.')
+            .dropLast(1)
+            .lastOrNull()
+            .orEmpty()
 }

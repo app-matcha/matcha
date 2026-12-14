@@ -29,8 +29,35 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     let photos: [ImageResource]
     let address: String
     let phone: String
-    var bookingURL: URL?
+    var booking: Booking?
     var photoURLs: [URL] = []
+    /// Per person, e.g. "€15–20" or "€50+".
+    var priceRange: String?
+    var hours: [OpeningInterval] = []
+    var menuURL: URL?
+    var menuPhotoURLs: [URL] = []
+
+    nonisolated struct Booking: Sendable {
+        let provider: String
+        let url: URL
+    }
+
+    enum BookingOption {
+        case online(provider: String, url: URL)
+        case call(URL)
+        case walkIn
+    }
+
+    var bookingOption: BookingOption {
+        if let booking {
+            return .online(provider: booking.provider, url: booking.url)
+        }
+        let digits = phone.filter { $0.isNumber || $0 == "+" }
+        if !digits.isEmpty, let url = URL(string: "tel:\(digits)") {
+            return .call(url)
+        }
+        return .walkIn
+    }
 
     /// Each cuisine in `cuisine`, most specific first, e.g. ["Ramen", "Japanese"].
     var cuisineTags: [String] {

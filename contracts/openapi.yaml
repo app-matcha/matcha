@@ -1258,6 +1258,9 @@ components:
           type: integer
           minimum: 1
           maximum: 4
+        price_range:
+          type: string
+          description: Per person, for example €15–20 or €50+
         area:
           type: string
         rating:
@@ -1292,6 +1295,13 @@ components:
           type: string
         phone:
           type: string
+        menu_url:
+          type: string
+          format: uri
+        menu_photo_urls:
+          type: array
+          items:
+            type: string
         summary_reason:
           $ref: '#/components/schemas/MatchReason'
         match_reasons:
@@ -1335,19 +1345,17 @@ components:
           type: boolean
         booking:
           type: object
-          description: Where to book a table. Absent when the restaurant has no booking link; the app then falls back to Google Maps.
+          description: Where to book a table online. Absent when the restaurant has no booking link; the app then offers a call or directions.
           required:
           - provider
           - url
           properties:
             provider:
               type: string
-              enum:
-              - thefork
+              description: Name to show, for example TheFork, UMAI or the restaurant's own site
             url:
               type: string
               format: uri
-              description: The restaurant's public page on TheFork, added by a curator.
     Deck:
       type: object
       required:

@@ -1,0 +1,127 @@
+//
+//  BookingDrawer.swift
+//  Matcha
+//
+
+import SwiftUI
+
+struct BookingDrawer: View {
+    let restaurant: Restaurant
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var height = 280.0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Title(option: restaurant.bookingOption)
+                .font(.matchaHeadline)
+                .foregroundStyle(.v2Text)
+                .accessibilityAddTraits(.isHeader)
+
+            VStack(spacing: 12) {
+                switch restaurant.bookingOption {
+                case .online(let provider, let url):
+                    Button {
+                        open(url)
+                    } label: {
+                        Text(
+                            "Book on \(provider)",
+                            comment: "Booking drawer: opens the booking site; the value is its name, e.g. TheFork"
+                        )
+                    }
+                    .buttonStyle(.matchaPrimary)
+                    DirectionsButton(restaurant: restaurant, open: open)
+                case .call(let url):
+                    Button {
+                        open(url)
+                    } label: {
+                        Label {
+                            Text("Call to book", comment: "Booking drawer: calls the restaurant to book a table")
+                        } icon: {
+                            Image(systemName: "phone.fill")
+                        }
+                    }
+                    .buttonStyle(.matchaPrimary)
+                    DirectionsButton(restaurant: restaurant, open: open)
+                case .walkIn:
+                    if let url = restaurant.mapsURL {
+                        Button {
+                            open(url)
+                        } label: {
+                            Label {
+                                Text(
+                                    "Get directions",
+                                    comment: "Booking drawer: opens directions when the place takes no bookings"
+                                )
+                            } icon: {
+                                Image(systemName: "location.fill")
+                            }
+                        }
+                        .buttonStyle(.matchaPrimary)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 32)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+        .presentationDetents([.height(height)])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(.v2Surface)
+    }
+
+    private func open(_ url: URL) {
+        openURL(url)
+        dismiss()
+    }
+
+    private struct Title: View {
+        let option: Restaurant.BookingOption
+
+        var body: some View {
+            switch option {
+            case .online:
+                Text("Grab a table", comment: "Booking drawer: title when the place books online")
+            case .call:
+                Text("Book by phone", comment: "Booking drawer: title when the place only books by phone")
+            case .walkIn:
+                Text("Just walk in", comment: "Booking drawer: title when the place takes no bookings")
+            }
+        }
+    }
+
+    private struct DirectionsButton: View {
+        let restaurant: Restaurant
+        let open: (URL) -> Void
+
+        var body: some View {
+            if let url = restaurant.mapsURL {
+                Button {
+                    open(url)
+                } label: {
+                    Text("Directions", comment: "Booking drawer: opens directions to the restaurant")
+                }
+                .buttonStyle(.matchaSecondary)
+            }
+        }
+    }
+}
+
+#Preview("Online") {
+    Color.clear
+        .sheet(isPresented: .constant(true)) {
+            BookingDrawer(restaurant: SampleData.restaurants[0])
+        }
+}
+
+#Preview("Call") {
+    Color.clear
+        .sheet(isPresented: .constant(true)) {
+            BookingDrawer(restaurant: SampleData.restaurants[1])
+        }
+        .preferredColorScheme(.dark)
+}

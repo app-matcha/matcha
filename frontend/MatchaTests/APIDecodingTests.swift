@@ -52,8 +52,11 @@ struct APIDecodingTests {
          "cuisine_line":"Pizza · Italian","price_level":2,"area":"Santa Maria Maior","closes_at":"24:00",
          "is_open_now":true,"hero_photo_url":"https://photos.matcha.test/a.jpg",
          "photo_urls":["https://photos.matcha.test/a.jpg","https://photos.matcha.test/b.jpg"],
-         "address":"Praça Dom Pedro IV 1","phone":"+351213420607","dishes":[],"hours":[],
-         "booking":{"provider":"thefork","url":"https://www.thefork.pt/restaurante/forno-rossio-r1"}}
+         "address":"Praça Dom Pedro IV 1","phone":"+351213420607","price_range":"€15–20",
+         "dishes":[{"name":"Lobster rice","photo_url":"https://photos.matcha.test/d.jpg"}],
+         "hours":[{"weekday":1,"opens":"12:00","closes":"24:00"}],
+         "menu_url":"https://forno.example/menu","menu_photo_urls":["https://photos.matcha.test/m.jpg"],
+         "booking":{"provider":"TheFork","url":"https://www.thefork.pt/restaurante/forno-rossio-r1"}}
         """.utf8)
         let restaurant = try APIClient.decoder.decode(RestaurantResponse.self, from: json).restaurant
         #expect(restaurant.name == "Forno Rossio")
@@ -64,7 +67,13 @@ struct APIDecodingTests {
         #expect(restaurant.tasteFit == nil)
         #expect(restaurant.distance == nil)
         #expect(restaurant.photoURLs.count == 2)
-        #expect(restaurant.bookingURL?.host() == "www.thefork.pt")
+        #expect(restaurant.booking?.url.host() == "www.thefork.pt")
+        #expect(restaurant.booking?.provider == "TheFork")
+        #expect(restaurant.priceRange == "€15–20")
+        #expect(restaurant.hours == [OpeningInterval(weekday: 1, opens: 720, closes: 1440)])
+        #expect(restaurant.dishes.first?.photoURL?.lastPathComponent == "d.jpg")
+        #expect(restaurant.menuPhotoURLs.count == 1)
+        #expect(restaurant.menuURL != nil)
     }
 
     @Test func deckCardWithoutDetail() throws {
@@ -78,7 +87,7 @@ struct APIDecodingTests {
         #expect(restaurant.category == nil)
         #expect(restaurant.closesAt == nil)
         #expect(restaurant.address.isEmpty)
-        #expect(restaurant.bookingURL == nil)
+        #expect(restaurant.booking == nil)
     }
 
     @Test func swipeIsSentInSnakeCaseWithAnISODate() throws {
