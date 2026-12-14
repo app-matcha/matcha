@@ -8,7 +8,7 @@ Matcha iOS app: Swift 6.2 and SwiftUI, targeting iOS 26.2 or later, with Supabas
 - Simulator UI automation (tap, swipe, type, read the accessibility tree): the AXe CLI, following the `axe` skill. Prefer `--label`/`--id` selectors over coordinates.
 - Sample states: a Debug build takes the launch argument `-sampleScenario <case>` (cases in `Matcha/Shared/Services/SampleScenario.swift`), e.g. `xcrun simctl launch booted <bundle id> -sampleScenario homeEmpty`.
 - The XcodeBuildMCP server (`.mcp.json`, pinned) can also build, run, test and screenshot on the simulator. The commands above work without it.
-- Designs are in `Match Prototype.pen`, which is encrypted: read it only through the `pencil` MCP server (`.mcp.json`), which needs the Pen desktop app installed in `/Applications`.
+- Designs are in the Matcha Sketch workspace: read them through the `sketch` MCP server (`.mcp.json`), which needs the Sketch Mac app running with its MCP server turned on.
 - `Matcha/` and `MatchaTests/` are synced folders: a new file there needs no `project.pbxproj` edit.
 
 ## How to work

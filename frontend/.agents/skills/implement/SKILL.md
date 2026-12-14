@@ -32,7 +32,7 @@ Copy this and tick it off:
 A request is buildable when it carries four things:
 
 - **Definition**: problem, who, behaviour, every state (loading, empty, error, success), copy, out of scope.
-- **Design**: a frame node ID in `Match Prototype.pen`, read with the Pencil MCP, or a named existing pattern ("follow `<file or screen>`"). Without the Pencil MCP, say so and ask for the frame as an image; don't guess.
+- **Design**: a Sketch artboard in the Matcha workspace, read with the Sketch MCP, or a named existing pattern ("follow `<file or screen>`"). Without the Sketch MCP, say so and ask for the frame as an image; don't guess.
 - **API**: the backend endpoints and response shapes (`../backend`), or a stated backend gap.
 - **Done**: checkable outcomes, each with its verification (a command, a unit test, a screen on the simulator).
 

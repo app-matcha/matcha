@@ -9,15 +9,9 @@
         "mcp"
       ]
     },
-    "pencil": {
-      "type": "stdio",
-      "command": "/Applications/Pen.app/Contents/Resources/app.asar.unpacked/out/mcp-server-darwin-arm64",
-      "args": [
-        "--app",
-        "desktop",
-        "--agent",
-        "claudeCodeCLI"
-      ]
+    "sketch": {
+      "type": "http",
+      "url": "http://localhost:31126/mcp"
     },
     "supabase": {
       "type": "http",
