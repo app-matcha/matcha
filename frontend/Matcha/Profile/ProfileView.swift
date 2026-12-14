@@ -63,7 +63,7 @@ struct ProfileView: View {
 
                         TasteSection(shares: profile.tasteShares)
                     }
-                    .padding([.horizontal, .bottom], 24)
+                    .padding([.horizontal, .bottom], .screenMargin)
                 }
             }
             .background(.v2Bg)

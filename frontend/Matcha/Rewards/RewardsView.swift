@@ -42,7 +42,7 @@ struct RewardsView: View {
                             }
                         }
                     }
-                    .padding([.horizontal, .bottom], 24)
+                    .padding([.horizontal, .bottom], .screenMargin)
                 }
             }
             .background(.v2Bg)

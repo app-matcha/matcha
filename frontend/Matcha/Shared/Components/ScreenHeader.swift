@@ -6,13 +6,12 @@
 import SwiftUI
 
 /// The title row at the top of the Saved, Rewards and Profile tabs. It has the same height and insets with or
-/// without a trailing control, so the title stays in place when switching tabs.
+/// without a trailing control.
 struct ScreenHeader<Trailing: View>: View {
     let title: LocalizedStringResource
     @ViewBuilder var trailing: Trailing
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .title) private var minHeight = 44.0
 
     var body: some View {
         // NOTE: At accessibility sizes a trailing control leaves too little width, so the title would break mid-word.
@@ -27,10 +26,7 @@ struct ScreenHeader<Trailing: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             trailing
         }
-        .frame(minHeight: minHeight)
-        .padding(.horizontal, 24)
-        .padding(.top, 16)
-        .padding(.bottom, 16)
+        .screenHeaderPlacement()
     }
 }
 

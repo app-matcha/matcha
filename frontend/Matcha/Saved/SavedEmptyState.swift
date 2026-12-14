@@ -33,7 +33,7 @@ struct SavedEmptyState: View {
                 Text("Start swiping", comment: "Saved tab empty state: button that switches to the Home tab")
             }
             .buttonStyle(.matchaPrimary)
-            .containerRelativeFrame(.horizontal) { width, _ in width - 48 }
+            .containerRelativeFrame(.horizontal) { width, _ in width - 2 * .screenMargin }
         }
     }
 }

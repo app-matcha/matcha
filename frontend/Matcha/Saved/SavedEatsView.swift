@@ -16,7 +16,7 @@ struct SavedEatsView: View {
                 ScreenHeader(title: LocalizedStringResource("Saved", comment: "Saved tab: screen title"))
                 if !viewModel.isEmpty {
                     SavedSearchField(text: $viewModel.searchText)
-                        .padding([.horizontal, .bottom], 24)
+                        .padding([.horizontal, .bottom], .screenMargin)
                 }
 
                 if viewModel.isEmpty {
@@ -36,7 +36,7 @@ struct SavedEatsView: View {
                                 restaurants: viewModel.visibleRestaurants
                             )
                         }
-                        .padding([.horizontal, .bottom], 24)
+                        .padding([.horizontal, .bottom], .screenMargin)
                     }
                 } else {
                     SavedSearchResults(restaurants: viewModel.searchResults, searchText: viewModel.searchText)
