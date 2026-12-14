@@ -51,6 +51,7 @@ The iOS app reads its Supabase and backend URLs from
 (cd backend && ./gradlew check)   # needs Docker for the integration tests
 ```
 
-These run on every pull request via
-[`.github/workflows/ci.yaml`](.github/workflows/ci.yaml). For the iOS app's
-checks, see [frontend/README.md](frontend/README.md#checks).
+These run on every pull request that changes `backend/` or `contracts/`, via
+[`.github/workflows/ci.yaml`](.github/workflows/ci.yaml). The production deploy
+starts when they pass on `develop`. For the iOS app's checks, see
+[frontend/README.md](frontend/README.md#checks).

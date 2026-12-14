@@ -32,7 +32,9 @@ xcodebuild -project Matcha.xcodeproj -scheme Matcha \
 swiftlint lint --strict --quiet
 ```
 
-CI runs both on every pull request. Run them before you push, so a failure doesn't cost a CI round.
+CI runs both on every pull request that changes `frontend/`, via
+[`.github/workflows/ios.yaml`](../.github/workflows/ios.yaml). Run them before you push, so a
+failure doesn't cost a CI round.
 
 ## Project layout
 

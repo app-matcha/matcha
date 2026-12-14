@@ -1,0 +1,77 @@
+name: iOS
+
+on:
+  pull_request:
+    paths:
+      - frontend/**
+      - .github/workflows/ios.yaml
+  push:
+    branches:
+      - develop
+    paths:
+      - frontend/**
+      - .github/workflows/ios.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # NOTE: on Linux, so the lint answers in under a minute and never waits for a Mac runner.
+  lint:
+    name: iOS (lint)
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:0.65.1
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Lint
+        run: swiftlint lint --strict --reporter github-actions-logging
+
+  ios:
+    name: iOS (build + test)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Cache Swift packages
+        uses: actions/cache@v5
+        with:
+          path: frontend/SourcePackages
+          key: swift-packages-${{ hashFiles('frontend/Matcha.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # NOTE: the simulator is left for xcodebuild to boot after the build. Booting it earlier, alongside
+      # the build, starved the runner and doubled the job's time.
+      - name: Pick a simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          echo "SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: >
+          xcodebuild test
+          -project Matcha.xcodeproj
+          -scheme Matcha
+          -destination "id=$SIMULATOR_ID"
+          -clonedSourcePackagesDirPath SourcePackages
+          -resultBundlePath TestResults.xcresult
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-test-results
+          path: frontend/TestResults.xcresult
