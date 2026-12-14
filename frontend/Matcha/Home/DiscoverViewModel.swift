@@ -55,10 +55,6 @@ final class DiscoverViewModel {
         balance = rewards.balance()
     }
 
-    var placeCount: Int {
-        selectedArea?.placeCount ?? 0
-    }
-
     /// Only the last swipe can be rewound.
     var canRewind: Bool {
         lastSwipe != nil

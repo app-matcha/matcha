@@ -646,7 +646,7 @@
     "Share your location and we’ll find the best bites within walking distance." : {
       "comment" : "Onboarding location step: message under the title"
     },
-    "Show %lld places" : {
+    "Show places" : {
       "comment" : "Filters sheet: button that applies the filters"
     },
     "Shows the opening hours for the week" : {
