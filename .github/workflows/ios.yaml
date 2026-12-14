@@ -1,0 +1,85 @@
+name: iOS
+
+on:
+  pull_request:
+    paths:
+      - frontend/**
+      - .github/workflows/ios.yaml
+  push:
+    branches:
+      - develop
+    paths:
+      - frontend/**
+      - .github/workflows/ios.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PACKAGES: SourcePackages
+  DERIVED_DATA: DerivedData
+
+jobs:
+  ios:
+    name: iOS (lint + build + test)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      # NOTE: a cold simulator takes minutes to boot, so it starts first and boots while the
+      # packages download and the app compiles.
+      - name: Start booting a simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          echo "SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
+          nohup xcrun simctl boot "$udid" > /dev/null 2>&1 &
+
+      - name: Lint
+        run: |
+          command -v swiftlint >/dev/null || brew install swiftlint
+          swiftlint version
+          swiftlint lint --strict --quiet --reporter github-actions-logging
+
+      - name: Cache Swift packages
+        if: ${{ !cancelled() }}
+        uses: actions/cache@v5
+        with:
+          path: frontend/${{ env.PACKAGES }}
+          key: swift-packages-${{ hashFiles('frontend/Matcha.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: >
+          xcodebuild build-for-testing
+          -project Matcha.xcodeproj
+          -scheme Matcha
+          -destination "id=$SIMULATOR_ID"
+          -clonedSourcePackagesDirPath "$PACKAGES"
+          -derivedDataPath "$DERIVED_DATA"
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: >
+          xcodebuild test-without-building
+          -project Matcha.xcodeproj
+          -scheme Matcha
+          -destination "id=$SIMULATOR_ID"
+          -derivedDataPath "$DERIVED_DATA"
+          -resultBundlePath TestResults.xcresult
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-test-results
+          path: frontend/TestResults.xcresult
