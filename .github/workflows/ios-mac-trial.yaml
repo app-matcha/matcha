@@ -38,16 +38,39 @@ jobs:
           sysctl -n hw.ncpu hw.memsize
           xcodebuild -version
 
-      - name: Test
+      - name: Test as an iPhone app on the Mac
+        continue-on-error: true
+        run: >
+          xcodebuild test
+          -project Matcha.xcodeproj
+          -scheme Matcha
+          -destination "platform=macOS,arch=arm64,variant=Designed for [iPad,iPhone]"
+          -clonedSourcePackagesDirPath SourcePackages
+          -derivedDataPath DerivedData/iphone-on-mac
+          -resultBundlePath TestResults-iphone-on-mac.xcresult
+          CODE_SIGN_IDENTITY=-
+          CODE_SIGN_STYLE=Manual
+          CODE_SIGN_ENTITLEMENTS=
+          DEVELOPMENT_TEAM=
+          PROVISIONING_PROFILE_SPECIFIER=
+
+      - name: Turn Mac Catalyst on in the runner's copy of the project
+        if: ${{ !cancelled() }}
+        run: |
+          sed -i '' 's/TARGETED_DEVICE_FAMILY = 1;/TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTS_MACCATALYST = YES;/' Matcha.xcodeproj/project.pbxproj
+          grep -c "SUPPORTS_MACCATALYST = YES" Matcha.xcodeproj/project.pbxproj
+          xcodebuild -project Matcha.xcodeproj -scheme Matcha -clonedSourcePackagesDirPath SourcePackages -showdestinations | grep -i "macOS" || true
+
+      - name: Test as a Mac Catalyst app
+        if: ${{ !cancelled() }}
         run: >
           xcodebuild test
           -project Matcha.xcodeproj
           -scheme Matcha
           -destination "platform=macOS,variant=Mac Catalyst"
           -clonedSourcePackagesDirPath SourcePackages
+          -derivedDataPath DerivedData/catalyst
           -resultBundlePath TestResults.xcresult
-          SUPPORTS_MACCATALYST=YES
-          TARGETED_DEVICE_FAMILY=1,2
           CODE_SIGN_IDENTITY=-
           CODE_SIGN_STYLE=Manual
           CODE_SIGN_ENTITLEMENTS=
