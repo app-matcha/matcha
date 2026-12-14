@@ -72,7 +72,7 @@ struct FeaturedRestaurantCard: View {
                 }
             }
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, .screenMargin)
         .padding(.top, insets.top + 8)
         .padding(.bottom, insets.bottom + 16)
         // NOTE: The card is a fixed-height photo, so its overlay text stops at xxxLarge rather than clipping; the

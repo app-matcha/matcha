@@ -57,14 +57,15 @@ struct RestaurantDetailView: View {
                             ))
                         }
                     }
-                    .padding(24)
+                    .padding(.horizontal, .screenMargin)
+                    .padding(.vertical, 24)
 
                     if !restaurant.dishes.isEmpty {
                         ScrollView(.horizontal) {
                             HStack(alignment: .top, spacing: 16) {
                                 ForEach(restaurant.dishes) { DishCard(dish: $0) }
                             }
-                            .padding(.horizontal, 24)
+                            .padding(.horizontal, .screenMargin)
                         }
                         .scrollIndicators(.hidden)
                         .padding(.bottom, 24)
@@ -75,7 +76,7 @@ struct RestaurantDetailView: View {
                             "On the menu",
                             comment: "Restaurant detail: section title"
                         ))
-                            .padding(.horizontal, 24)
+                            .padding(.horizontal, .screenMargin)
                             .padding(.bottom, 16)
                         MenuSection(photoURLs: restaurant.menuPhotoURLs, menuURL: restaurant.menuURL)
                             .padding(.bottom, 24)
@@ -89,7 +90,7 @@ struct RestaurantDetailView: View {
                             ))
                             ContactCard(restaurant: restaurant)
                         }
-                        .padding(.horizontal, 24)
+                        .padding(.horizontal, .screenMargin)
                         .padding(.bottom, 32)
                     }
                 }

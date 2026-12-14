@@ -13,7 +13,6 @@ struct HomeView: View {
     @State private var path: [RestaurantRoute] = []
     @State private var accountGate: AccountGate?
     @State private var pendingAction: SwipeAction?
-    @State private var width: CGFloat = 0
     @ScaledMetric(relativeTo: .largeTitle) private var illustrationHeight = 180.0
 
     /// The card runs full bleed under the bar while the deck shows.
@@ -46,7 +45,7 @@ struct HomeView: View {
                     .overlay(alignment: .top) {
                         if viewModel.isOffline {
                             OfflineBanner()
-                                .padding(.horizontal, 24)
+                                .padding(.horizontal, .screenMargin)
                                 .padding(.top, 12)
                         }
                     }
@@ -65,7 +64,7 @@ struct HomeView: View {
                             ) {
                                 withAnimation { viewModel.undoSave(savedStore: savedStore) }
                             }
-                            .padding(.horizontal, 24)
+                            .padding(.horizontal, .screenMargin)
                             .padding(.bottom, 16)
                             .transition(.opacity)
                         }
@@ -126,7 +125,7 @@ struct HomeView: View {
                             }
                             .buttonStyle(.matchaSecondary)
                         }
-                        .containerRelativeFrame(.horizontal) { width, _ in width - 48 }
+                        .containerRelativeFrame(.horizontal) { width, _ in width - 2 * .screenMargin }
                     }
                     .background(.v2Bg)
                 case .failed:
@@ -153,31 +152,27 @@ struct HomeView: View {
                             Text("Try again", comment: "Home error state: button that reloads the deck")
                         }
                         .buttonStyle(.matchaPrimary)
-                        .containerRelativeFrame(.horizontal) { width, _ in width - 48 }
+                        .containerRelativeFrame(.horizontal) { width, _ in width - 2 * .screenMargin }
                     }
                     .background(.v2Bg)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // NOTE: the empty and error states ask for more than the screen's width, which pulled the bar past its
+            // margins.
+            .containerRelativeFrame(.horizontal)
+            .frame(maxHeight: .infinity)
             .background(.v2Bg)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    DiscoverTopBar(
-                        areaName: viewModel.isNearby ? nil : viewModel.selectedArea?.name,
-                        cups: viewModel.balance.cupsThisMonth,
-                        onPhoto: isOnPhoto,
-                        onPickArea: viewModel.pickAnotherArea
-                    )
-                    // NOTE: a fixed width, since the bar centres a principal item on its content: sized to fit,
-                    // a longer area name shifted the whole bar.
-                    .frame(width: max(width - 32, 0))
-                }
-                .sharedBackgroundVisibility(.hidden)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                DiscoverTopBar(
+                    areaName: viewModel.isNearby ? nil : viewModel.selectedArea?.name,
+                    cups: viewModel.balance.cupsThisMonth,
+                    onPhoto: isOnPhoto,
+                    onPickArea: viewModel.pickAnotherArea
+                )
+                .frame(minHeight: 44)
+                .padding(.horizontal, .screenMargin)
             }
-            // NOTE: the root's default large-title mode reserved a title row under the bar, pushing the card down.
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+            .toolbarVisibility(.hidden, for: .navigationBar)
             // NOTE: nil kept the loading scheme, leaving the status bar white on the empty and error states.
             .toolbarColorScheme(isOnPhoto ? .dark : colorScheme, for: .navigationBar)
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }

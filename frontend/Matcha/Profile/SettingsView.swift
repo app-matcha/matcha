@@ -171,7 +171,8 @@ struct SettingsView: View {
                     "Saved changes",
                     comment: "Settings: toast after saving the edited profile"
                 ))
-                .padding(24)
+                .padding(.horizontal, .screenMargin)
+                .padding(.vertical, 24)
                 .transition(.opacity)
             }
         }

@@ -27,7 +27,8 @@ struct AccountPromptSheet: View {
                         .foregroundStyle(.v2Text2)
                     AccountGateDetails(gate: gate)
                 }
-                .padding(24)
+                .padding(.horizontal, .screenMargin)
+                .padding(.vertical, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -47,7 +48,7 @@ struct AccountPromptSheet: View {
                     }
                     .buttonStyle(.plain)
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, .screenMargin)
                 .padding(.vertical)
                 .background(.v2Bg)
             }

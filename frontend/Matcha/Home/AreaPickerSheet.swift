@@ -15,7 +15,7 @@ struct AreaPickerSheet: View {
                 actionTitle: LocalizedStringResource("Done", comment: "Area picker sheet: closes it"),
                 action: { viewModel.isAreaPickerPresented = false }
             )
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.top, 24)
 
             List {

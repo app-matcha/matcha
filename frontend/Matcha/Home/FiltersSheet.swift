@@ -83,7 +83,8 @@ struct FiltersSheet: View {
                 .foregroundStyle(.v2Text)
                 .tint(.v2Matcha)
             }
-            .padding(24)
+            .padding(.horizontal, .screenMargin)
+            .padding(.vertical, 24)
         }
         .safeAreaInset(edge: .bottom) {
             Button {
@@ -92,7 +93,7 @@ struct FiltersSheet: View {
                 Text("Show \(viewModel.placeCount) places", comment: "Filters sheet: button that applies the filters")
             }
             .buttonStyle(.matchaPrimary)
-            .padding(.horizontal, 24)
+            .padding(.horizontal, .screenMargin)
             .padding(.bottom, 12)
         }
         .presentationBackground(.v2Surface)
