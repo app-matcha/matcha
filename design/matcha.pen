@@ -63082,14 +63082,27 @@
                                       "strokeWidth": 2
                                     },
                                     {
-                                      "type": "text",
-                                      "id": "UDeMk",
-                                      "name": "Name",
-                                      "fill": "$v2-text",
-                                      "content": "Ramen Alfama",
-                                      "fontFamily": "Nunito",
-                                      "fontSize": 16,
-                                      "fontWeight": "900"
+                                      "type": "frame",
+                                      "id": "svNm2",
+                                      "name": "Name slot",
+                                      "width": "fill_container",
+                                      "height": 44,
+                                      "layout": "vertical",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "UDeMk",
+                                          "name": "Name",
+                                          "fill": "$v2-text",
+                                          "content": "Ramen Alfama",
+                                          "fontFamily": "Nunito",
+                                          "fontSize": 16,
+                                          "fontWeight": "900",
+                                          "textGrowth": "fixed-width",
+                                          "width": "fill_container",
+                                          "lineHeight": 1.35
+                                        }
+                                      ]
                                     },
                                     {
                                       "type": "frame",
@@ -63099,19 +63112,11 @@
                                       "alignItems": "center",
                                       "children": [
                                         {
-                                          "type": "ellipse",
-                                          "id": "x7S8a",
-                                          "name": "Dot",
-                                          "fill": "$v2-matcha",
-                                          "width": 8,
-                                          "height": 8
-                                        },
-                                        {
                                           "type": "text",
                                           "id": "EFVUI",
                                           "name": "Value",
                                           "fill": "$v2-text-2",
-                                          "content": "93% · 0.9 km",
+                                          "content": "Ramen · Alfama",
                                           "fontFamily": "Nunito",
                                           "fontSize": 13,
                                           "fontWeight": "800"
@@ -63708,18 +63713,12 @@
                                           "id": "luJPt",
                                           "name": "Meta",
                                           "fill": "$v2-text-2",
-                                          "content": "Ramen · Japanese · €€ · 0.9 km",
+                                          "content": "Ramen · Japanese · €€ · Alfama",
                                           "fontFamily": "Nunito",
                                           "fontSize": 14,
                                           "fontWeight": "700"
                                         }
                                       ]
-                                    },
-                                    {
-                                      "id": "sN6Xe",
-                                      "type": "ref",
-                                      "ref": "K6HUTl",
-                                      "name": "Fit"
                                     }
                                   ]
                                 }
@@ -64696,13 +64695,22 @@
                                       "height": 150
                                     },
                                     {
-                                      "type": "rectangle",
-                                      "cornerRadius": 999,
-                                      "id": "I2gXgz",
-                                      "name": "Name",
-                                      "fill": "$v2-subtle",
-                                      "width": 110,
-                                      "height": 16
+                                      "type": "frame",
+                                      "id": "svSk2",
+                                      "name": "Name slot",
+                                      "width": "fill_container",
+                                      "height": 44,
+                                      "children": [
+                                        {
+                                          "type": "rectangle",
+                                          "cornerRadius": 999,
+                                          "id": "I2gXgz",
+                                          "name": "Name",
+                                          "fill": "$v2-subtle",
+                                          "width": 110,
+                                          "height": 16
+                                        }
+                                      ]
                                     },
                                     {
                                       "type": "rectangle",
@@ -75906,6 +75914,17 @@
                                       "id": "LmUp7",
                                       "type": "ref",
                                       "ref": "Gl1XK",
+                                      "name": "Portuguese",
+                                      "descendants": {
+                                        "WyKNa": {
+                                          "content": "Portuguese"
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "id": "gdOdQ",
+                                      "type": "ref",
+                                      "ref": "Gl1XK",
                                       "name": "Pizza",
                                       "descendants": {
                                         "WyKNa": {
@@ -75914,24 +75933,13 @@
                                       }
                                     },
                                     {
-                                      "id": "gdOdQ",
+                                      "id": "RYzRW",
                                       "type": "ref",
                                       "ref": "Gl1XK",
                                       "name": "Ramen",
                                       "descendants": {
                                         "WyKNa": {
                                           "content": "Ramen"
-                                        }
-                                      }
-                                    },
-                                    {
-                                      "id": "RYzRW",
-                                      "type": "ref",
-                                      "ref": "Gl1XK",
-                                      "name": "Seafood",
-                                      "descendants": {
-                                        "WyKNa": {
-                                          "content": "Seafood"
                                         }
                                       }
                                     }
@@ -75972,7 +75980,7 @@
                                               "content": "Forno da Graça"
                                             },
                                             "EFVUI": {
-                                              "content": "96% · 0.6 km"
+                                              "content": "Pizza · Graça"
                                             }
                                           }
                                         },
@@ -75996,7 +76004,7 @@
                                               "content": "Sardinha Feliz"
                                             },
                                             "EFVUI": {
-                                              "content": "91% · 1.2 km"
+                                              "content": "Seafood · Mouraria"
                                             }
                                           }
                                         }
@@ -76029,7 +76037,7 @@
                                               "content": "Ramen Alfama"
                                             },
                                             "EFVUI": {
-                                              "content": "93% · 0.9 km"
+                                              "content": "Ramen · Alfama"
                                             }
                                           }
                                         },
@@ -76037,7 +76045,7 @@
                                           "id": "OLX9f",
                                           "type": "ref",
                                           "ref": "w9rDKm",
-                                          "name": "Taberna 1910",
+                                          "name": "Solar dos Presuntos",
                                           "width": "fill_container",
                                           "descendants": {
                                             "rdFYD": {
@@ -76050,10 +76058,10 @@
                                               "strokeWidth": 0
                                             },
                                             "UDeMk": {
-                                              "content": "Taberna 1910"
+                                              "content": "Solar dos Presuntos"
                                             },
                                             "EFVUI": {
-                                              "content": "88% · 1.4 km"
+                                              "content": "Portuguese · Avenida"
                                             }
                                           }
                                         }
@@ -76590,7 +76598,7 @@
                                       "content": "Ramen Koi"
                                     },
                                     "luJPt": {
-                                      "content": "Ramen · Japanese · € · 2.1 km"
+                                      "content": "Ramen · Japanese · € · Intendente"
                                     }
                                   }
                                 }

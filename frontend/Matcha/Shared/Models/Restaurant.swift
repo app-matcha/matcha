@@ -32,6 +32,11 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     var bookingURL: URL?
     var photoURLs: [URL] = []
 
+    /// Each cuisine in `cuisine`, most specific first, e.g. ["Ramen", "Japanese"].
+    var cuisineTags: [String] {
+        String(localized: cuisine).split(separator: " · ").map(String.init)
+    }
+
     var photoCount: Int {
         max(photos.count, photoURLs.count)
     }

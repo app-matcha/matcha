@@ -462,6 +462,9 @@ with a 24 pt screen margin, so content runs 342 pt wide. Spacing sits on a
   status bar and top bar, with the swipe bar and the floating tab bar on top.
 - Restaurant detail pins `ReserveBar` to the bottom edge.
 - Grids are built from rows. Saved uses two 165 pt columns with a 12 pt gap.
+  A saved card always reserves two lines for the name, so cards in a row
+  keep their photos level, and its caption is `cuisine · neighbourhood`.
+  The filter chips are the cuisines of the places actually saved.
 - Touch targets are at least 44 × 44 pt.
 - Four tabs: Home, Saved, Rewards, Profile. Everything else is pushed,
   presented as a sheet (medium and large detents), or shown as a full-screen
