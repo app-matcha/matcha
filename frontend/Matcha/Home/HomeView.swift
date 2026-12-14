@@ -153,8 +153,8 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.v2Bg)
-            // NOTE: a custom bar rather than a toolbar item: the navigation bar centres a principal item on its content,
-            // so a longer area name shifted the whole bar.
+            // NOTE: a custom bar rather than a toolbar item: the navigation bar centres a principal item on its
+            // content, so a longer area name shifted the whole bar.
             .safeAreaInset(edge: .top, spacing: 0) {
                 DiscoverTopBar(
                     areaName: viewModel.isNearby ? nil : viewModel.selectedArea?.name,
