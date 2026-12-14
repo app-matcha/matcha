@@ -32,6 +32,9 @@ class DeckReachIT(
     private val token = "Bearer ${TestTokens.guest(userId)}"
     private val allDay = (1..7).map { OpeningInterval(it, 0, OpeningInterval.MINUTES_PER_DAY) }
 
+    // NOTE: a place can only be published inside a Lisbon area, so each test has its own spot in the city,
+    // more than 2 km from the places of every other test.
+
     private fun deck(
         at: Pair<Double, Double>,
         distanceKm: String? = null,
@@ -80,7 +83,7 @@ class DeckReachIT(
 
     @Test
     fun `with no distance asked for, the deck reaches further out after the places nearby`() {
-        val at = 38.8200 to -9.3300
+        val at = 38.7440 to -9.1850
         val near = restaurants.published("Reach Near", at, hours = allDay)
         val far = restaurants.published("Reach Far", at.first + 0.027 to at.second, hours = allDay)
 
@@ -106,7 +109,7 @@ class DeckReachIT(
 
     @Test
     fun `within reach, an open place comes before a closed one and a closer place before a further one`() {
-        val at = 38.8500 to -9.3600
+        val at = 38.7700 to -9.1600
         val tomorrow =
             LocalDate
                 .now(ZoneId.of("Europe/Lisbon"))
@@ -121,7 +124,7 @@ class DeckReachIT(
 
     @Test
     fun `when nothing new is left, places skipped more than a day ago come back, and liked or rejected ones do not`() {
-        val at = 38.8800 to -9.3900
+        val at = 38.7520 to -9.1450
         val fresh = restaurants.published("Look Fresh", at)
         val skippedToday = restaurants.published("Look Skipped Today", at)
         val skipped = restaurants.published("Look Skipped", at)
