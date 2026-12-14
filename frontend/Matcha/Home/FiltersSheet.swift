@@ -90,14 +90,15 @@ struct FiltersSheet: View {
             Button {
                 Task { await viewModel.applyFilters() }
             } label: {
-                Text("Show \(viewModel.placeCount) places", comment: "Filters sheet: button that applies the filters")
+                Text("Show places", comment: "Filters sheet: button that applies the filters")
             }
             .buttonStyle(.matchaPrimary)
             .padding(.horizontal, .screenMargin)
-            .padding(.bottom, 12)
+            .padding(.vertical, 12)
+            .background(.v2Surface)
         }
         .presentationBackground(.v2Surface)
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
 
