@@ -19,13 +19,24 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  PACKAGES: SourcePackages
-  DERIVED_DATA: DerivedData
-
 jobs:
+  # NOTE: on Linux, so the lint answers in under a minute and never waits for a Mac runner.
+  lint:
+    name: iOS (lint)
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:0.65.1
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Lint
+        run: swiftlint lint --strict --quiet --reporter github-actions-logging
+
   ios:
-    name: iOS (lint + build + test)
+    name: iOS (build + test)
     runs-on: xcode-27
     timeout-minutes: 30
     defaults:
@@ -35,47 +46,28 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
 
-      # NOTE: a cold simulator takes minutes to boot, so it starts first and boots while the
-      # packages download and the app compiles.
-      - name: Start booting a simulator
+      - name: Cache Swift packages
+        uses: actions/cache@v5
+        with:
+          path: frontend/SourcePackages
+          key: swift-packages-${{ hashFiles('frontend/Matcha.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # NOTE: the simulator is left for xcodebuild to boot after the build. Booting it earlier, alongside
+      # the build, starved the runner and doubled the job's time.
+      - name: Pick a simulator
         run: |
           udid=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           echo "SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
-          nohup xcrun simctl boot "$udid" > /dev/null 2>&1 &
-
-      - name: Lint
-        run: |
-          command -v swiftlint >/dev/null || brew install swiftlint
-          swiftlint version
-          swiftlint lint --strict --quiet --reporter github-actions-logging
-
-      - name: Cache Swift packages
-        if: ${{ !cancelled() }}
-        uses: actions/cache@v5
-        with:
-          path: frontend/${{ env.PACKAGES }}
-          key: swift-packages-${{ hashFiles('frontend/Matcha.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-
-      - name: Build
-        if: ${{ !cancelled() }}
-        run: >
-          xcodebuild build-for-testing
-          -project Matcha.xcodeproj
-          -scheme Matcha
-          -destination "id=$SIMULATOR_ID"
-          -clonedSourcePackagesDirPath "$PACKAGES"
-          -derivedDataPath "$DERIVED_DATA"
-          CODE_SIGNING_ALLOWED=NO
 
       - name: Test
-        if: ${{ !cancelled() }}
         run: >
-          xcodebuild test-without-building
+          xcodebuild test
           -project Matcha.xcodeproj
           -scheme Matcha
           -destination "id=$SIMULATOR_ID"
-          -derivedDataPath "$DERIVED_DATA"
+          -clonedSourcePackagesDirPath SourcePackages
           -resultBundlePath TestResults.xcresult
+          CODE_SIGNING_ALLOWED=NO
 
       - name: Upload test results
         if: failure()
