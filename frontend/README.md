@@ -36,6 +36,11 @@ CI runs both on every pull request that changes `frontend/`, via
 [`.github/workflows/ios.yaml`](../.github/workflows/ios.yaml). Run them before you push, so a
 failure doesn't cost a CI round.
 
+On a pull request, CI runs the unit tests as a Mac Catalyst app, because a cold simulator takes
+4 to 5 minutes to boot, and compiles the app for the iPhone in a second job. So the code has to
+compile for Mac Catalyst too: wrap an iPhone-only API in `#if !targetEnvironment(macCatalyst)`.
+The tests run on a simulator after each merge to `develop`.
+
 ## Project layout
 
 | Path                        | What it is                                       |

@@ -35,8 +35,86 @@ jobs:
       - name: Lint
         run: swiftlint lint --strict --reporter github-actions-logging
 
-  ios:
-    name: iOS (build + test)
+  # NOTE: the unit tests run as a Mac Catalyst app on the runner itself. A cold simulator takes 4 to 5
+  # minutes to boot before the first test; on the Mac the tests start as soon as the build ends.
+  test:
+    name: iOS (tests on Mac)
+    runs-on: xcode-27
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Cache Swift packages
+        uses: actions/cache@v5
+        with:
+          path: frontend/SourcePackages
+          key: swift-packages-${{ hashFiles('frontend/Matcha.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      # NOTE: only in the runner's copy. xcodebuild offers no Catalyst destination when the setting is
+      # passed on the command line, and the app itself stays iPhone only.
+      - name: Turn Mac Catalyst on for this run
+        run: |
+          sed -i '' 's/TARGETED_DEVICE_FAMILY = 1;/TARGETED_DEVICE_FAMILY = "1,2"; SUPPORTS_MACCATALYST = YES;/' Matcha.xcodeproj/project.pbxproj
+          grep -q "SUPPORTS_MACCATALYST = YES" Matcha.xcodeproj/project.pbxproj
+
+      - name: Test
+        run: >
+          xcodebuild test
+          -project Matcha.xcodeproj
+          -scheme Matcha
+          -destination "platform=macOS,variant=Mac Catalyst"
+          -clonedSourcePackagesDirPath SourcePackages
+          -resultBundlePath TestResults.xcresult
+          CODE_SIGN_IDENTITY=-
+          CODE_SIGN_STYLE=Manual
+          CODE_SIGN_ENTITLEMENTS=
+          DEVELOPMENT_TEAM=
+          PROVISIONING_PROFILE_SPECIFIER=
+          ENABLE_HARDENED_RUNTIME=NO
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-test-results
+          path: frontend/TestResults.xcresult
+
+  # NOTE: the Mac job compiles for Catalyst, so this one proves the app and its tests still compile
+  # for the iPhone. It builds for the simulator without booting one.
+  build:
+    name: iOS (iPhone build)
+    runs-on: xcode-27
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Cache Swift packages
+        uses: actions/cache@v5
+        with:
+          path: frontend/SourcePackages
+          key: swift-packages-${{ hashFiles('frontend/Matcha.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Build
+        run: >
+          xcodebuild build-for-testing
+          -project Matcha.xcodeproj
+          -scheme Matcha
+          -destination "generic/platform=iOS Simulator"
+          -clonedSourcePackagesDirPath SourcePackages
+          CODE_SIGNING_ALLOWED=NO
+
+  # NOTE: after a merge only. It blocks nothing, and catches what behaves differently on an iPhone.
+  simulator:
+    name: iOS (tests on the simulator)
+    if: github.event_name == 'push'
     runs-on: xcode-27
     timeout-minutes: 30
     defaults:
@@ -52,8 +130,6 @@ jobs:
           path: frontend/SourcePackages
           key: swift-packages-${{ hashFiles('frontend/Matcha.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
-      # NOTE: the simulator is left for xcodebuild to boot after the build. Booting it earlier, alongside
-      # the build, starved the runner and doubled the job's time.
       - name: Pick a simulator
         run: |
           udid=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
@@ -73,5 +149,5 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: ios-test-results
+          name: ios-simulator-test-results
           path: frontend/TestResults.xcresult
