@@ -25,10 +25,17 @@ struct BookingDrawer: View {
                     Button {
                         open(url)
                     } label: {
-                        Text(
-                            "Book on \(provider)",
-                            comment: "Booking drawer: opens the booking site; the value is its name, e.g. TheFork"
-                        )
+                        if provider.contains(".") {
+                            Text(
+                                "Book on their website",
+                                comment: "Booking drawer: opens the restaurant's own booking page"
+                            )
+                        } else {
+                            Text(
+                                "Book on \(provider)",
+                                comment: "Booking drawer: opens the booking site; the value is its name, e.g. TheFork"
+                            )
+                        }
                     }
                     .buttonStyle(.matchaPrimary)
                     DirectionsButton(restaurant: restaurant, open: open)
