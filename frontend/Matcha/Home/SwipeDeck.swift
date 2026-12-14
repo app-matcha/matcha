@@ -53,8 +53,10 @@ struct SwipeDeck: View {
         // NOTE: every card fills the screen and pads its text by the bars' insets, so a dragged card and the one
         // under it stay full bleed; a photo that only ran under the bars by ignoring the safe area got cut to the
         // card's frame mid-swipe. The deck keeps its place in the layout, so banners and toasts laid over it stay
-        // clear of the bars, and the insets are the gap between that place and the screen.
-        Color.clear
+        // clear of the bars, and the insets are the gap between that place and the screen. Not a `Color`: a colour
+        // used as a view runs into the safe area by itself, which made the slot the whole screen.
+        VStack { Spacer(minLength: 0) }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slot = $0 }
         .overlay {
             deck(insets: insets)
