@@ -13,17 +13,11 @@ struct SavedEatsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Saved", comment: "Saved tab: screen title")
-                        .font(.matchaTitle)
-                        .foregroundStyle(.v2Text)
-                        .accessibilityAddTraits(.isHeader)
-                    if !viewModel.isEmpty {
-                        SavedSearchField(text: $viewModel.searchText)
-                    }
+                ScreenHeader(title: LocalizedStringResource("Saved", comment: "Saved tab: screen title"))
+                if !viewModel.isEmpty {
+                    SavedSearchField(text: $viewModel.searchText)
+                        .padding([.horizontal, .bottom], 24)
                 }
-                .padding([.horizontal, .top], 24)
-                .padding(.bottom, 16)
 
                 if viewModel.isEmpty {
                     SavedEmptyState()

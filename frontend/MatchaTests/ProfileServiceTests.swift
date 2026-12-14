@@ -18,7 +18,7 @@ struct ProfileServiceTests {
         #expect(profile.liked == 48)
         #expect(profile.saved == 12)
         #expect(profile.reviews == 7)
-        #expect(profile.tasteShares.map(\.0) == [.pizza, .ramen, .seafood])
+        #expect(profile.tasteShares.map(\.percent) == [32, 18, 14])
     }
 
     @Test func updateIsReturnedByNextRead() async throws {

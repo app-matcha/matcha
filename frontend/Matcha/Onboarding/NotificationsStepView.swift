@@ -7,7 +7,8 @@ import SwiftUI
 
 struct NotificationsStepView: View {
     let onClose: () -> Void
-    let onFinish: () -> Void
+    let onContinue: () -> Void
+    let onNotNow: () -> Void
 
     @ScaledMetric(relativeTo: .headline) private var textButtonHeight = 48.0
 
@@ -28,9 +29,9 @@ struct NotificationsStepView: View {
             }
             .multilineTextAlignment(.center)
         } actions: {
-            Button("Continue", action: onFinish)
+            Button("Continue", action: onContinue)
                 .buttonStyle(.matchaPrimary)
-            Button(action: onFinish) {
+            Button(action: onNotNow) {
                 Text("Not now")
                     .font(.matchaTitleSmall)
                     .foregroundStyle(.v2Text2)
@@ -44,6 +45,6 @@ struct NotificationsStepView: View {
 
 #Preview {
     NavigationStack {
-        NotificationsStepView(onClose: {}, onFinish: {})
+        NotificationsStepView(onClose: {}, onContinue: {}, onNotNow: {})
     }
 }

@@ -3,6 +3,8 @@
 //  Matcha
 //
 
+import Foundation
+
 final class ProfileService {
     private static var sample = UserProfile(
         name: "Joana Martins",
@@ -11,7 +13,11 @@ final class ProfileService {
         liked: 48,
         saved: 12,
         reviews: 7,
-        tasteShares: [(.pizza, 32), (.ramen, 18), (.seafood, 14)]
+        tasteShares: [
+            TasteShare(label: String(localized: FoodCategory.pizza.title), percent: 32),
+            TasteShare(label: String(localized: FoodCategory.ramen.title), percent: 18),
+            TasteShare(label: String(localized: FoodCategory.seafood.title), percent: 14)
+        ]
     )
 
     private static let blank = UserProfile(
@@ -55,8 +61,24 @@ final class ProfileService {
     }
 
     func sync(cravings: [String]) async {
+        await updatePreferences { $0.cravings = cravings }
+    }
+
+    func sync(notificationsEnabled: Bool, useLocation: Bool) async {
+        await updatePreferences {
+            $0.notificationsEnabled = notificationsEnabled
+            $0.useLocation = useLocation
+        }
+    }
+
+    /// The API replaces all preferences at once, so this reads them, changes some and writes them all back.
+    private func updatePreferences(_ change: (inout Preferences) -> Void) async {
         guard usesBackend else { return }
-        try? await api.request("PUT", "v1/me/preferences", body: ["cravings": cravings])
+        // NOTE: if the read fails, writing would wipe the choices it couldn't read, so nothing is sent.
+        let current: Preferences? = try? await api.request("GET", "v1/me/preferences")
+        guard var preferences = current else { return }
+        change(&preferences)
+        try? await api.request("PUT", "v1/me/preferences", body: preferences)
     }
 
     func sync(name: String) async {

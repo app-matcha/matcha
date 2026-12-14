@@ -15,7 +15,7 @@ struct LisbonPassportSection: View {
         let earned = stamps.filter(\.isEarned).count
         VStack(alignment: .leading, spacing: 16) {
             SectionHeader(
-                title: LocalizedStringResource("Lisbon passport", comment: "Rewards and Profile: section title"),
+                title: LocalizedStringResource("Lisbon passport", comment: "Rewards: section title"),
                 trailing: Text("\(earned) / \(total)", comment: "Lisbon passport: stamps earned out of the total")
             )
             LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumColumnWidth), alignment: .top)], spacing: 16) {

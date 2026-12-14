@@ -2,7 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ %@" : {
-      "comment" : "Profile: taste chip; the values are a food category and its share, such as Pizza 32%"
+      "comment" : "Profile: taste chip; the values are a cuisine and its share of liked and saved places"
     },
     "%@ (%@)" : {
       "comment" : "Restaurant meta label: rating then review count in brackets, such as 4.7 (312)"
@@ -359,7 +359,7 @@
       "comment" : "Filters sheet: late-night chip"
     },
     "leaves" : {
-      "comment" : "Leaves earned: unit under the big count\nProfile: stat label under the leaves balance"
+      "comment" : "Leaves earned: unit under the big count"
     },
     "Light & green" : {
       "comment" : "Onboarding craving step: option row for light, vegetarian food"
@@ -370,17 +370,23 @@
     "LIKE" : {
       "comment" : "Home card: stamp, dragging right"
     },
+    "Like or save a few places and the cuisines you love most will show up here." : {
+      "comment" : "Profile: shown under Your taste before the user has liked or saved any place"
+    },
     "liked" : {
       "comment" : "Profile: stat label under the number of places liked"
     },
     "Lisbon passport" : {
-      "comment" : "Rewards and Profile: section title"
+      "comment" : "Rewards: section title"
     },
     "Lisbon’s best local spots, one card at a time. Right to like, left to skip, up to save." : {
       "comment" : "Welcome: message under the title explaining the swipe gestures"
     },
     "Loading" : {
       "comment" : "Launch screen: accessibility label for the animated three-dot loader"
+    },
+    "Location is turned off for Matcha in iOS Settings." : {
+      "comment" : "Settings: note under the Use my location toggle when iOS has location off"
     },
     "Make Matcha yours" : {
       "comment" : "Profile: title of the guest card that asks for an email"
@@ -415,11 +421,17 @@
     "Notifications" : {
       "comment" : "Settings: preferences toggle"
     },
+    "Notifications are turned off for Matcha in iOS Settings." : {
+      "comment" : "Settings: note under the Notifications toggle when iOS has notifications off"
+    },
     "Open" : {
       "comment" : "Home card: VoiceOver action that shows details"
     },
     "Open in Google Maps" : {
       "comment" : "Book a table: opens the restaurant in Google Maps"
+    },
+    "Open iOS Settings" : {
+      "comment" : "Settings: link that opens Matcha's page in the iOS Settings app"
     },
     "Open late, like your saves" : {
       "comment" : "Discover card: why it fits"
@@ -476,7 +488,7 @@
       "comment" : "Settings: about row"
     },
     "Profile" : {
-      "comment" : "Tab bar: Profile tab"
+      "comment" : "Profile tab: screen title\nTab bar: Profile tab"
     },
     "Quick" : {
       "comment" : "Write a review: tag chip, for fast service"
@@ -599,7 +611,7 @@
       "comment" : "Home error state: message"
     },
     "Start swiping" : {
-      "comment" : "Saved tab empty state: button that switches to the Home tab"
+      "comment" : "Profile: button under the empty Your taste section that switches to Home\nSaved tab empty state: button that switches to the Home tab"
     },
     "Stays on this phone until you make an account." : {
       "comment" : "Name step: privacy note under the first-name field"

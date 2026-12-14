@@ -10,6 +10,6 @@ nonisolated struct UserProfile: Sendable {
     let liked: Int
     let saved: Int
     let reviews: Int
-    /// Percent of the user's likes per category, largest first.
-    let tasteShares: [(FoodCategory, Int)]
+    /// Share of the user's liked and saved places per cuisine, largest first.
+    let tasteShares: [TasteShare]
 }

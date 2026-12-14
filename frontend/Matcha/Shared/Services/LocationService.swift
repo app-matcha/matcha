@@ -4,6 +4,7 @@
 //
 
 import CoreLocation
+import Foundation
 
 final class LocationService {
     static let shared = LocationService()
@@ -14,7 +15,22 @@ final class LocationService {
         session = CLServiceSession(authorization: .whenInUse)
     }
 
+    /// The Use my location choice from onboarding and Settings; on until the user turns it off.
+    var isOnForUser: Bool {
+        UserDefaults.standard.object(forKey: Constants.useLocationOnKey) as? Bool ?? true
+    }
+
+    var isDeniedBySystem: Bool {
+        [.denied, .restricted].contains(CLLocationManager().authorizationStatus)
+    }
+
+    /// With `asking`, the user tapped for their location, which turns Use my location back on.
     func current(asking: Bool = false) async -> CLLocationCoordinate2D? {
+        if asking {
+            UserDefaults.standard.set(true, forKey: Constants.useLocationOnKey)
+        } else if !isOnForUser {
+            return nil
+        }
         let manager = CLLocationManager()
         if asking, manager.authorizationStatus == .notDetermined {
             requestPermission()

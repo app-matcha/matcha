@@ -5,50 +5,61 @@
 
 import SwiftUI
 
-struct ScreenHeader: View {
+/// The title row at the top of the Saved, Rewards and Profile tabs. It has the same height and insets with or
+/// without a trailing control, so the title stays in place when switching tabs.
+struct ScreenHeader<Trailing: View>: View {
     let title: LocalizedStringResource
-    let leaves: Int
+    @ViewBuilder var trailing: Trailing
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .title) private var minHeight = 44.0
 
     var body: some View {
-        // NOTE: At accessibility sizes the pill leaves too little width, so the title would break mid-word.
+        // NOTE: At accessibility sizes a trailing control leaves too little width, so the title would break mid-word.
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+            : AnyLayout(HStackLayout())
         layout {
             Text(title)
                 .font(.matchaTitle)
                 .foregroundStyle(.v2Text)
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            PointsPill(leaves: leaves)
+            trailing
         }
+        .frame(minHeight: minHeight)
+        .padding(.horizontal, 24)
+        .padding(.top, 16)
+        .padding(.bottom, 16)
+    }
+}
+
+extension ScreenHeader where Trailing == EmptyView {
+    init(title: LocalizedStringResource) {
+        self.init(title: title) { EmptyView() }
     }
 }
 
 #Preview("Light") {
-    VStack {
-        ScreenHeader(title: "Saved", leaves: 1250)
-        ScreenHeader(title: "Rewards", leaves: 320)
+    VStack(spacing: 0) {
+        ScreenHeader(title: "Saved")
+        ScreenHeader(title: "Rewards") { PointsPill(leaves: 320) }
+        ScreenHeader(title: "Profile") { Image(systemName: "gearshape") }
     }
-    .padding()
     .background(.v2Bg)
 }
 
 #Preview("Dark") {
-    VStack {
-        ScreenHeader(title: "Saved", leaves: 1250)
-        ScreenHeader(title: "Rewards", leaves: 320)
+    VStack(spacing: 0) {
+        ScreenHeader(title: "Saved")
+        ScreenHeader(title: "Rewards") { PointsPill(leaves: 320) }
     }
-    .padding()
     .background(.v2Bg)
     .preferredColorScheme(.dark)
 }
 
 #Preview("AX3") {
-    ScreenHeader(title: "Saved", leaves: 1250)
-        .padding()
+    ScreenHeader(title: "Rewards") { PointsPill(leaves: 1250) }
         .background(.v2Bg)
         .dynamicTypeSize(.accessibility3)
 }
