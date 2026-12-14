@@ -7,6 +7,7 @@ import app.matcha.catalog.domain.PublishRules
 import app.matcha.catalog.domain.RestaurantInfo
 import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.ScrapedDetails
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 
@@ -49,6 +50,8 @@ class PlaceDetailsImport(
     private val tx: TransactionTemplate,
     private val photos: PhotoStore,
 ) {
+    private val log = LoggerFactory.getLogger(javaClass)
+
     fun run(rows: List<PlaceDetailsRow>): PlaceDetailsReport {
         var unknown = 0
         var updated = 0
@@ -111,6 +114,7 @@ class PlaceDetailsImport(
                     }
                 }
             } catch (e: RuntimeException) {
+                log.warn("Place details for {} failed", row.externalId, e)
                 failed++
             }
         }
