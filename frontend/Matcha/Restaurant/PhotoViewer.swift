@@ -7,6 +7,7 @@ import SwiftUI
 
 struct PhotoViewer<Photo: View>: View {
     let count: Int
+    let aspectRatio: CGFloat
     let title: (Int) -> Text?
     let subtitle: Text?
     @ViewBuilder let photo: (Int) -> Photo
@@ -18,11 +19,13 @@ struct PhotoViewer<Photo: View>: View {
     init(
         count: Int,
         startIndex: Int = 0,
+        aspectRatio: CGFloat = 1,
         subtitle: Text? = nil,
         title: @escaping (Int) -> Text? = { _ in nil },
         @ViewBuilder photo: @escaping (Int) -> Photo
     ) {
         self.count = count
+        self.aspectRatio = aspectRatio
         self.subtitle = subtitle
         self.title = title
         self.photo = photo
@@ -33,7 +36,7 @@ struct PhotoViewer<Photo: View>: View {
         TabView(selection: $selection) {
             ForEach(0..<count, id: \.self) { index in
                 Color.clear
-                    .aspectRatio(1, contentMode: .fit)
+                    .aspectRatio(aspectRatio, contentMode: .fit)
                     .overlay { photo(index) }
                     .clipped()
                     .accessibilityHidden(true)
