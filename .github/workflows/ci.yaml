@@ -54,7 +54,7 @@ jobs:
         run: docker build backend
 
   ios:
-    name: iOS (build + test)
+    name: iOS (lint + build + test)
     runs-on: xcode-27
     timeout-minutes: 30
     defaults:
@@ -64,12 +64,20 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
 
+      - name: Lint
+        run: |
+          command -v swiftlint >/dev/null || brew install swiftlint
+          swiftlint version
+          swiftlint lint --strict --quiet --reporter github-actions-logging
+
       - name: Pick a simulator
+        if: ${{ !cancelled() }}
         run: |
           udid=$(xcrun simctl list devices available --json | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           echo "SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
 
       - name: Test
+        if: ${{ !cancelled() }}
         run: >
           xcodebuild test
           -project Matcha.xcodeproj

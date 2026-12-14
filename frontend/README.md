@@ -32,7 +32,7 @@ xcodebuild -project Matcha.xcodeproj -scheme Matcha \
 swiftlint lint --strict --quiet
 ```
 
-CI doesn't build the iOS app yet, so run both before opening a pull request.
+CI runs both on every pull request. Run them before you push, so a failure doesn't cost a CI round.
 
 ## Project layout
 
