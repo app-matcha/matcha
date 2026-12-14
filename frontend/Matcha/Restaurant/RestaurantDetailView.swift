@@ -145,6 +145,7 @@ struct RestaurantDetailView: View {
             .tabViewStyle(.page(indexDisplayMode: restaurant.photoCount > 1 ? .always : .never))
             .frame(height: 360)
             .accessibilityHidden(true)
+            .onAppear { PhotoLoader.shared.prefetch(restaurant.photoURLs) }
         }
     }
 
