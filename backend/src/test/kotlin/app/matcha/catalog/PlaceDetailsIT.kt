@@ -2,7 +2,6 @@ package app.matcha.catalog
 
 import app.matcha.catalog.api.PlaceDetailsCommand
 import app.matcha.catalog.application.PlaceDetailsImport
-import app.matcha.catalog.domain.PhotoStore
 import app.matcha.ingestion.ScrapeRows
 import app.matcha.ingestion.application.PlaceImport
 import app.matcha.ingestion.domain.PlaceFormat
@@ -11,9 +10,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.TestConfiguration
-import org.springframework.context.annotation.Bean
-import org.springframework.context.annotation.Primary
 import org.springframework.jdbc.core.JdbcTemplate
 import tools.jackson.databind.json.JsonMapper
 import java.io.StringReader
@@ -156,18 +152,5 @@ class PlaceDetailsIT(
         val google = restaurant(viaGoogle)
         assertThat(google["booking_url"]).isEqualTo("https://www.google.com/maps/reserve/v/dine/c/abc")
         assertThat(google["booking_provider"]).isEqualTo("UMAI")
-    }
-
-    @TestConfiguration
-    class Photos {
-        @Bean
-        @Primary
-        fun photoStore() =
-            object : PhotoStore {
-                override fun copy(
-                    key: String,
-                    sourceUrl: String,
-                ) = "https://photos.test/$key"
-            }
     }
 }
