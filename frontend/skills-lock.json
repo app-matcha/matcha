@@ -1,6 +1,30 @@
 {
   "version": 1,
   "skills": {
+    "best-practices": {
+      "source": "mobbin/skills",
+      "sourceType": "github",
+      "skillPath": "skills/best-practices/SKILL.md",
+      "computedHash": "3cda8c73f230e34b95423ab0bbc2392f44efd6625fdceb87f24138ed75c7dd6e"
+    },
+    "redesign-screen": {
+      "source": "mobbin/skills",
+      "sourceType": "github",
+      "skillPath": "skills/redesign-screen/SKILL.md",
+      "computedHash": "30ceee22bf6b2ebd7505181136fc1e24b003706ced2797c4997cb3fdd5d17a66"
+    },
+    "search": {
+      "source": "mobbin/skills",
+      "sourceType": "github",
+      "skillPath": "skills/search/SKILL.md",
+      "computedHash": "95c04f0c05f75cb6d06045254df0ff11a69c7d766799a27ba89a2d6b8fb5de10"
+    },
+    "sketch-design-from-reference": {
+      "source": "sketch-hq/agents",
+      "sourceType": "github",
+      "skillPath": "skills/sketch-design-from-reference/SKILL.md",
+      "computedHash": "2ccdfbcfb6d855afc0c6e6a749c9971cd3d453373f690f370d61bbf8db306103"
+    },
     "swiftui-animation": {
       "source": "dpearson2699/swift-ios-skills",
       "sourceType": "github",
