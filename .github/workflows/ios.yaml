@@ -37,8 +37,10 @@ jobs:
 
   # NOTE: the unit tests run as a Mac Catalyst app on the runner itself. A cold simulator takes 4 to 5
   # minutes to boot before the first test; on the Mac the tests start as soon as the build ends.
+  # Pull requests only: after a merge the simulator job builds and tests the same code.
   test:
     name: iOS (tests on Mac)
+    if: github.event_name == 'pull_request'
     runs-on: xcode-27
     timeout-minutes: 20
     defaults:
@@ -87,6 +89,7 @@ jobs:
   # for the iPhone. It builds for the simulator without booting one.
   build:
     name: iOS (iPhone build)
+    if: github.event_name == 'pull_request'
     runs-on: xcode-27
     timeout-minutes: 20
     defaults:
