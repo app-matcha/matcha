@@ -68,6 +68,10 @@ docker build .         # production image
 Integration tests start Postgres and Kafka in Docker through Testcontainers,
 so Docker must be running. The first run pulls the images.
 
+All integration tests share one application and one pair of containers. A test
+that declares its own beans gets a second application with new containers, so a
+test double goes in `support/` and is imported by `@IntegrationTest`.
+
 ## Importing places
 
 The Ingestion module loads a Google Maps scrape (the CSV in `app-matcha/dataset`)

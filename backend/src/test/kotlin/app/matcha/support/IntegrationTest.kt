@@ -10,11 +10,12 @@ import org.springframework.context.annotation.Import
     properties = [
         "matcha.supabase.url=${TestTokens.SUPABASE_URL}",
         "matcha.supabase.service-role-key=",
+        "spring.testcontainers.beans.startup=parallel",
         "spring.kafka.producer.properties.max.block.ms=2000",
         "spring.kafka.producer.properties.request.timeout.ms=2000",
         "spring.kafka.producer.properties.delivery.timeout.ms=4000",
     ],
 )
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration::class, TestTokens.Decoder::class)
+@Import(TestcontainersConfiguration::class, TestTokens.Decoder::class, TestPhotos::class)
 annotation class IntegrationTest

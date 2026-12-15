@@ -35,6 +35,14 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v7
 
+      # NOTE: in the background, so Postgres and Kafka are already on the runner when the first test
+      # starts them. Without this the tests wait for both pulls, after Gradle has linted and compiled.
+      - name: Pull the test images early
+        run: |
+          grep -o 'DockerImageName.parse("[^"]*")' src/test/kotlin/app/matcha/support/TestcontainersConfiguration.kt \
+            | cut -d '"' -f 2 \
+            | xargs -r -P 2 -n 1 docker pull --quiet > "$RUNNER_TEMP/test-images.log" 2>&1 &
+
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
