@@ -26,7 +26,6 @@ struct ProfileView: View {
                         memberSinceYear: profile.memberSinceYear
                     )
 
-                    // NOTE: leaves stay off Profile until rewards are real; they live on the Rewards tab.
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: statColumns)) {
                         StatColumn(value: profile.liked, label: LocalizedStringResource(
                             "liked", comment: "Profile: stat label under the number of places liked"

@@ -19,53 +19,6 @@
     "%@ · %@ · %@" : {
       "comment" : "Booked: booking summary; the values are the day, the time and the party size\nCheck in: booking summary; the values are the day, the time and the party size\nYour booking: booking summary; the values are the day, the time and the party size"
     },
-    "%@, locked" : {
-      "comment" : "Lisbon passport: an area stamp not earned yet"
-    },
-    "%@, stamp earned" : {
-      "comment" : "Lisbon passport: an earned area stamp"
-    },
-    "%lld / %lld" : {
-      "comment" : "Lisbon passport: stamps earned out of the total"
-    },
-    "%lld cups this month" : {
-      "comment" : "Home: VoiceOver label for the cups count"
-    },
-    "%lld leaves" : {
-      "comment" : "Points pill: accessibility label for the leaves balance; leaves are the app’s reward points",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld leaf"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld leaves"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld of %lld cups filled" : {
-      "comment" : "Rewards: tea cup progress"
-    },
-    "%lld of %lld new places" : {
-      "comment" : "Rewards: monthly goal; the values are places visited and the goal"
-    },
-    "%lld of %lld new places this month" : {
-      "comment" : "Leaves earned: monthly goal progress; the values are places visited and the goal"
-    },
-    "%lld of %lld stars" : {
-      "comment" : "Write a review: star rating value"
-    },
     "%lld percent match" : {
       "comment" : "Taste ring: accessibility label for how well a place fits the user’s taste"
     },
@@ -95,15 +48,6 @@
     "%lld%% your taste" : {
       "comment" : "Taste match percent on Restaurant detail and in Home card VoiceOver"
     },
-    "+%lld" : {
-      "comment" : "Leaves earned: the leaves just earned, such as +50\nRewards: leaves a task earns\nRewards: monthly goal bonus in leaves"
-    },
-    "+%lld leaves" : {
-      "comment" : "Leaves earned: spoken count"
-    },
-    "1 of 2 done" : {
-      "comment" : "Rewards: progress of the review task"
-    },
     "12-minute walk from you" : {
       "comment" : "Why this match: distance reason"
     },
@@ -122,14 +66,8 @@
     "Account" : {
       "comment" : "Settings: section kicker"
     },
-    "Add your email to book tables, earn leaves and fill your passport." : {
+    "Add your email to book tables and keep your saves on any phone." : {
       "comment" : "Profile: guest card message explaining what an account unlocks"
-    },
-    "Add your email to check in" : {
-      "comment" : "Account prompt: title when a guest checks in"
-    },
-    "Add your email to post a review" : {
-      "comment" : "Account prompt: title when a guest writes a review"
     },
     "All" : {
       "comment" : "Saved tab: category chip for every saved place\nExplore: map filter chip that shows every place"
@@ -145,9 +83,6 @@
     },
     "Book a table" : {
       "comment" : "Match screen: primary button that books the matched place\nRestaurant detail: opens the booking drawer"
-    },
-    "Book a table with friends" : {
-      "comment" : "Rewards: earn-leaves task title"
     },
     "Book by phone" : {
       "comment" : "Booking drawer: title when the place only books by phone"
@@ -168,7 +103,7 @@
       "comment" : "Booking drawer: calls the restaurant to book a table"
     },
     "Cancel" : {
-      "comment" : "Account prompt: backs out of an action that needs an account\nExplore search: button that closes search"
+      "comment" : "Explore search: button that closes search"
     },
     "Can’t find it? Check spam or promotions. The code works for 10 minutes." : {
       "comment" : "Enter code: help text under the code boxes"
@@ -182,20 +117,8 @@
     "Cheap and cosy, like your saves" : {
       "comment" : "Discover card: why it fits"
     },
-    "Check in at a liked spot" : {
-      "comment" : "Rewards: earn-leaves task title"
-    },
-    "Check in to earn leaves and stamp %@ in your passport." : {
-      "comment" : "Check in: message; the value is the restaurant's neighbourhood"
-    },
-    "Check in · +30 leaves" : {
-      "comment" : "Check in: primary button; the leaves a check-in earns"
-    },
     "Check your email" : {
       "comment" : "Enter code: title of the screen that asks for the emailed 6-digit code"
-    },
-    "Check-ins earn leaves, so they need an account. Your swipes and saves come with you." : {
-      "comment" : "Account prompt before checking in"
     },
     "Choose where you’re eating" : {
       "comment" : "Home: area picker button hint"
@@ -207,7 +130,7 @@
       "comment" : "Saved tab: button that empties the search field"
     },
     "Close" : {
-      "comment" : "Leaves earned: button that closes the reward\nPhoto viewer: closes the full-screen photos\nBadge earned: button that closes the screen"
+      "comment" : "Photo viewer: closes the full-screen photos\nBadge earned: button that closes the screen"
     },
     "Closed" : {
       "comment" : "Restaurant detail: weekly hours, a day it doesn't open"
@@ -230,9 +153,6 @@
     "Continue with email" : {
       "comment" : "Account prompt and Profile guest card: button that opens the email step"
     },
-    "Cosy" : {
-      "comment" : "Write a review: tag chip"
-    },
     "Couldn’t check the code. Check your connection and try again." : {
       "comment" : "Enter code: error under the code boxes when the code can't be checked"
     },
@@ -254,9 +174,6 @@
     "Create account" : {
       "comment" : "Settings: a guest's row that opens Continue with email"
     },
-    "Date-worthy" : {
-      "comment" : "Write a review: tag chip"
-    },
     "Delete account" : {
       "comment" : "Delete account dialog: destructive button that confirms\nSettings: button that opens the delete account dialog"
     },
@@ -272,12 +189,6 @@
     "Done" : {
       "comment" : "Area picker sheet: closes it\nBooked: secondary button that closes the confirmation\nWhy this match sheet: closes it\nBadge earned: button that closes the screen"
     },
-    "Done this week" : {
-      "comment" : "Rewards: status of a finished task"
-    },
-    "Earn leaves" : {
-      "comment" : "Rewards: section title above the tasks that earn leaves"
-    },
     "Eating Lisbon since %@" : {
       "comment" : "Profile: subtitle under the name; the value is the year the user joined"
     },
@@ -290,34 +201,8 @@
     "Enter the 6-digit code we sent to" : {
       "comment" : "Enter code: instruction; the email address follows on the next line"
     },
-    "Fill %lld more cups for" : {
-      "comment" : "Rewards: monthly goal hint, followed by a leaf and the bonus, such as +200",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Fill %lld more cup for"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Fill %lld more cups for"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "First name" : {
       "comment" : "Name step: label and accessibility label of the first-name field"
-    },
-    "Friendly" : {
-      "comment" : "Write a review: tag chip"
     },
     "Full menu" : {
       "comment" : "Restaurant detail: opens the restaurant's menu page"
@@ -328,14 +213,8 @@
     "Get started" : {
       "comment" : "Welcome: primary button that starts onboarding"
     },
-    "Good value" : {
-      "comment" : "Write a review: tag chip"
-    },
     "Grab a table" : {
       "comment" : "Booking drawer: title when the place books online"
-    },
-    "Great food" : {
-      "comment" : "Write a review: tag chip"
     },
     "Grilled sardines" : {
       "comment" : "Dish name on the restaurant detail"
@@ -348,9 +227,6 @@
     },
     "Home" : {
       "comment" : "Tab bar: Home tab, the swipe deck"
-    },
-    "How was %@?" : {
-      "comment" : "Write a review: title; the value is the restaurant name"
     },
     "I already have an account" : {
       "comment" : "Welcome: secondary button that opens Continue with email"
@@ -375,6 +251,9 @@
     },
     "Keep your saves" : {
       "comment" : "Account prompt: title after a guest's first save"
+    },
+    "Your saves, likes and reviews will be gone for good." : {
+      "comment" : "Delete account dialog: what is lost"
     },
     "leaves" : {
       "comment" : "Leaves earned: unit under the big count"
@@ -430,17 +309,14 @@
     "Never miss a perfect match" : {
       "comment" : "Onboarding notifications step: title"
     },
-    "Nice!" : {
-      "comment" : "Leaves earned: primary button that closes it and returns to Rewards"
-    },
     "Not for me? Show fewer like this" : {
       "comment" : "Why this match sheet: button that asks for fewer places like this one"
     },
     "Not now" : {
-      "comment" : "Check in: secondary button that goes back without checking in"
+      "comment" : "Account prompt: skips adding an email after a save\nHome: location alert button that closes it"
     },
     "Not started" : {
-      "comment" : "Rewards: status of a task with no progress\nBadges: under a badge with no places visited yet"
+      "comment" : "Badges: under a badge with no places visited yet"
     },
     "Nothing saved yet" : {
       "comment" : "Saved tab empty state: title"
@@ -484,9 +360,6 @@
     "Or pick a neighbourhood" : {
       "comment" : "Area picker sheet: header above the list of areas, under Use my location"
     },
-    "Photo" : {
-      "comment" : "Write a review: button that adds a photo"
-    },
     "Photos" : {
       "comment" : "Restaurant detail: VoiceOver label of the top photo"
     },
@@ -508,9 +381,6 @@
     "Popular dishes" : {
       "comment" : "Restaurant detail: section title"
     },
-    "Post review · +50 leaves" : {
-      "comment" : "Write a review: primary button; the leaves a review earns"
-    },
     "Preferences" : {
       "comment" : "Settings: section kicker"
     },
@@ -519,9 +389,6 @@
     },
     "Profile" : {
       "comment" : "Profile tab: screen title\nTab bar: Profile tab"
-    },
-    "Quick" : {
-      "comment" : "Write a review: tag chip, for fast service"
     },
     "Ramen" : {
       "comment" : "Food category name on filter and taste chips"
@@ -535,29 +402,11 @@
     "Rather not? [Pick an area instead](matcha://pick-area)" : {
       "comment" : "Onboarding location step: footnote under Continue; keep the Markdown link, its text is a tappable link that skips location sharing"
     },
-    "Rating" : {
-      "comment" : "Write a review: accessibility label of the star rating"
-    },
-    "Really good" : {
-      "comment" : "Write a review: label for a 4-star rating"
-    },
     "Resend code in %@" : {
       "comment" : "Enter code: countdown before a new code can be sent; the value is a timer like 0:24"
     },
-    "Review" : {
-      "comment" : "Write a review: screen title"
-    },
-    "Review a place you liked" : {
-      "comment" : "Rewards: earn-leaves task title"
-    },
     "reviews" : {
       "comment" : "Profile: stat label under the number of reviews written"
-    },
-    "Reviews are public, so they need a name behind them. Your swipes and saves come with you." : {
-      "comment" : "Account prompt before writing a review"
-    },
-    "Rewards" : {
-      "comment" : "Rewards tab: screen title"
     },
     "Rewind" : {
       "comment" : "Home: swipe action button that brings back the last card"
@@ -667,9 +516,6 @@
     "Swipe. Eat. Repeat." : {
       "comment" : "Launch screen: tagline under the Matcha wordmark"
     },
-    "Thanks for the review! Your taste ring just got sharper." : {
-      "comment" : "Leaves earned: thank-you message after posting a review"
-    },
     "That code doesn’t match. Check it or get a new one." : {
       "comment" : "Enter code: error under the code boxes when the code is wrong or expired"
     },
@@ -678,12 +524,6 @@
     },
     "That’s everything for now. Your saved spots are waiting for you." : {
       "comment" : "Home empty state: message when there is nothing left to show anywhere"
-    },
-    "The margherita was perfect. Tiny place, book ahead." : {
-      "comment" : "Write a review: example text shown in the empty review field"
-    },
-    "Today · %@" : {
-      "comment" : "Check in: when the visit is; the value is the current time"
     },
     "Tonkotsu ramen" : {
       "comment" : "Dish name on the restaurant detail"
@@ -714,9 +554,6 @@
     },
     "What should we call you?" : {
       "comment" : "Name step: title"
-    },
-    "What stood out?" : {
-      "comment" : "Write a review: heading above the tag chips"
     },
     "What to order" : {
       "comment" : "Restaurant detail: section title"
@@ -769,9 +606,6 @@
     "Your saves and likes come with you" : {
       "comment" : "Account prompt after the first save: first benefit of an account"
     },
-    "Your saves, reviews, %@ leaves and passport stamps will be gone for good." : {
-      "comment" : "Delete account dialog: what is lost; the value is the leaves balance"
-    },
     "your taste" : {
       "comment" : "Taste ring (large): caption under the percentage"
     },
@@ -780,9 +614,6 @@
     },
     "Your taste profile keeps learning" : {
       "comment" : "Account prompt after the first save: second benefit of an account"
-    },
-    "You’re at %@" : {
-      "comment" : "Check in: title; the value is a restaurant name"
     },
     "You’re offline, showing saved places" : {
       "comment" : "Home: banner shown over the deck when offline"

@@ -19,8 +19,6 @@ struct AccountGateDetails: View {
             }
             .font(.matchaBodyStrong)
             .foregroundStyle(.v2Text)
-        case .checkIn, .review:
-            EmptyView()
         }
     }
 }

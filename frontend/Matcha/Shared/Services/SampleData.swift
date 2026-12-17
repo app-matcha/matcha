@@ -32,50 +32,6 @@ enum SampleData {
     static let savedRestaurantIDs: [Restaurant.ID] = [
         "forno-da-graca", "sardinha-feliz", "ramen-alfama", "taberna-1910", "ramen-koi"
     ]
-
-    static let balance = LeavesBalance(leaves: 1250, cupsThisMonth: 4)
-
-    static let rewardsSummary = RewardsSummary(
-        month: .now,
-        newPlaces: 3,
-        newPlacesGoal: 5,
-        goalBonus: 200,
-        stamps: [
-            PassportStamp(id: "alfama", code: "AL", areaName: "Alfama", tint: .v2Primary, isEarned: true),
-            PassportStamp(id: "chiado", code: "CH", areaName: "Chiado", tint: .v2Sky, isEarned: true),
-            PassportStamp(
-                id: "principe-real", code: "PR", areaName: "Príncipe Real", tint: .v2Tangerine, isEarned: true
-            ),
-            PassportStamp(id: "belem", code: "?", areaName: "Belém", tint: .v2Line, isEarned: false)
-        ],
-        stampTotal: 12,
-        tasks: [
-            RewardTask(
-                id: .review,
-                title: LocalizedStringResource("Review a place you liked", comment: "Rewards: earn-leaves task title"),
-                status: LocalizedStringResource("1 of 2 done", comment: "Rewards: progress of the review task"),
-                progress: 0.5,
-                leaves: 50,
-                isDone: false
-            ),
-            RewardTask(
-                id: .bookWithFriends,
-                title: LocalizedStringResource("Book a table with friends", comment: "Rewards: earn-leaves task title"),
-                status: LocalizedStringResource("Not started", comment: "Rewards: status of a task with no progress"),
-                progress: 0,
-                leaves: 100,
-                isDone: false
-            ),
-            RewardTask(
-                id: .checkIn,
-                title: LocalizedStringResource("Check in at a liked spot", comment: "Rewards: earn-leaves task title"),
-                status: LocalizedStringResource("Done this week", comment: "Rewards: status of a finished task"),
-                progress: 1,
-                leaves: 30,
-                isDone: true
-            )
-        ]
-    )
 }
 
 // MARK: - Restaurants
@@ -106,7 +62,6 @@ extension SampleData {
         distance: .init(value: 0.6, unit: .kilometers),
         closesAt: DateComponents(hour: 23, minute: 0),
         tasteFit: 93,
-        isTopRated: true,
         highlight: LocalizedStringResource("You liked 4 pizza spots this month", comment: "Discover card: why it fits"),
         summary: LocalizedStringResource(
             "You liked 3 pizza spots and often save places in Graça.",
@@ -167,7 +122,6 @@ extension SampleData {
         distance: .init(value: 0.9, unit: .kilometers),
         closesAt: DateComponents(hour: 23, minute: 0),
         tasteFit: 93,
-        isTopRated: false,
         highlight: LocalizedStringResource("You liked 4 ramen spots", comment: "Discover card: why it fits"),
         summary: LocalizedStringResource(
             "You liked 4 ramen spots and often save places in Alfama.",
@@ -223,7 +177,6 @@ extension SampleData {
         distance: .init(value: 1.2, unit: .kilometers),
         closesAt: DateComponents(hour: 22, minute: 30),
         tasteFit: 91,
-        isTopRated: false,
         highlight: LocalizedStringResource("You saved 3 seafood spots", comment: "Discover card: why it fits"),
         summary: LocalizedStringResource(
             "You saved 3 seafood spots and often eat near the river.",
@@ -254,7 +207,6 @@ extension SampleData {
         distance: .init(value: 1.4, unit: .kilometers),
         closesAt: DateComponents(hour: 0, minute: 0),
         tasteFit: 88,
-        isTopRated: false,
         highlight: LocalizedStringResource("Open late, like your saves", comment: "Discover card: why it fits"),
         summary: LocalizedStringResource(
             "You often save late-night places in Chiado.",
@@ -285,7 +237,6 @@ extension SampleData {
         distance: .init(value: 2.1, unit: .kilometers),
         closesAt: DateComponents(hour: 22, minute: 0),
         tasteFit: 85,
-        isTopRated: false,
         highlight: LocalizedStringResource("Cheap and cosy, like your saves", comment: "Discover card: why it fits"),
         summary: LocalizedStringResource(
             "You liked 4 ramen spots and often pick cheaper places.",

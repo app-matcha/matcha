@@ -30,7 +30,6 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
     let distanceM: Int?
     let closesAt: String?
     let tasteFit: Int?
-    let isTopRated: Bool?
     let heroPhotoUrl: String?
     let photoUrls: [String]?
     let address: String?
@@ -59,7 +58,6 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
             distance: distanceM.map { Measurement(value: Double($0), unit: UnitLength.meters) },
             closesAt: closesAt.flatMap(Self.time),
             tasteFit: tasteFit,
-            isTopRated: isTopRated ?? false,
             highlight: nil,
             summary: nil,
             matchReasons: (matchReasons ?? []).enumerated().compactMap { $1.reason(id: $0) },

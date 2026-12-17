@@ -5,6 +5,7 @@
 
 import SwiftUI
 
+/// The Home swipe card: photo, name, cuisine, price and whether it's open now.
 struct FeaturedRestaurantCard: View {
     let restaurant: Restaurant
     var photoIndex = 0
@@ -20,18 +21,6 @@ struct FeaturedRestaurantCard: View {
             Spacer(minLength: 0)
 
             VStack(alignment: .leading, spacing: 8) {
-                if restaurant.isTopRated {
-                    GlassPill(isGlass: false) {
-                        Label {
-                            Text("Top rated", comment: "Home card: badge on a top-rated place")
-                        } icon: {
-                            Image(systemName: "trophy.fill")
-                                .foregroundStyle(.v2Butter)
-                        }
-                        .font(.matchaLabelSmall)
-                    }
-                }
-
                 Text(verbatim: restaurant.name)
                     .font(.matchaTitle)
                     .foregroundStyle(.v2On)
@@ -52,26 +41,9 @@ struct FeaturedRestaurantCard: View {
                         Text(verbatim: String(repeating: "€", count: restaurant.priceLevel))
                             .font(.matchaLabel)
                     }
-                    if let distance = restaurant.cardDistance {
-                        GlassPill(isGlass: false) { MetaLabel(.distance(distance)) }
-                    }
-                    if let rating = restaurant.rating {
-                        GlassPill(isGlass: false) { MetaLabel(.rating(rating, reviews: nil)) }
-                    }
                     if restaurant.closesAt != nil {
                         GlassPill(isGlass: false) { MetaLabel(.openNow) }
                     }
-                }
-
-                if let highlight = restaurant.highlight {
-                    Label {
-                        Text(highlight)
-                            .foregroundStyle(.v2On)
-                    } icon: {
-                        Image(systemName: "heart.fill")
-                            .foregroundStyle(.v2Primary)
-                    }
-                    .font(.matchaLabel)
                 }
             }
         }

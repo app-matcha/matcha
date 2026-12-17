@@ -21,7 +21,6 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     let closesAt: DateComponents?
     /// Percent, 0...100.
     let tasteFit: Int?
-    let isTopRated: Bool
     let highlight: LocalizedStringResource?
     let summary: LocalizedStringResource?
     let matchReasons: [MatchReason]

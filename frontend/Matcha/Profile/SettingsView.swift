@@ -12,8 +12,6 @@ struct SettingsView: View {
     @Environment(AccountStore.self) private var account
     @Environment(SavedStore.self) private var savedStore
 
-    private let leaves = RewardsService().balance().leaves
-
     var body: some View {
         List {
             Group {
@@ -179,7 +177,6 @@ struct SettingsView: View {
         .overlay {
             if viewModel.isDeleteDialogPresented {
                 DeleteAccountDialog(
-                    leaves: leaves,
                     isDeleting: viewModel.isDeleting,
                     error: viewModel.deleteError,
                     onDelete: deleteAccount,

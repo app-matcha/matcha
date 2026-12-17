@@ -25,7 +25,6 @@ extension SampleData {
             distance: nil,
             closesAt: nil,
             tasteFit: nil,
-            isTopRated: false,
             highlight: nil,
             summary: nil,
             matchReasons: [],

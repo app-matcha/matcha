@@ -5,12 +5,11 @@
 
 import SwiftUI
 
-/// Home's top bar: where you're eating on the leading edge, the cups count pinned to the trailing edge.
+/// Home's top bar: where you're eating.
 struct DiscoverTopBar: View {
     /// Nil while the deck follows the user's location.
     let areaName: String?
-    let cups: Int
-    /// True while the full-bleed card runs under the bar: each side sits on a glass pill with light text.
+    /// True while the full-bleed card runs under the bar: the area sits on a glass pill with light text.
     var onPhoto = false
     let onPickArea: () -> Void
 
@@ -27,14 +26,7 @@ struct DiscoverTopBar: View {
                 }
                 .accessibilityShowsLargeContentViewer()
 
-                Spacer(minLength: 8)
-
-                // NOTE: leaves stay off the bar until rewards are real; they live on the Rewards tab.
-                BarGroup(onPhoto: onPhoto) {
-                    CupsLabel(cups: cups)
-                        .fixedSize()
-                }
-                .accessibilityShowsLargeContentViewer()
+                Spacer(minLength: 0)
             }
         }
         // NOTE: Bar content caps its text size like system bars; the large content viewer covers larger sizes.
@@ -92,30 +84,12 @@ struct DiscoverTopBar: View {
             if isOnPhoto { .v2On } else if areaName == nil { .v2Sky } else { .v2Primary }
         }
     }
-
-    private struct CupsLabel: View {
-        let cups: Int
-
-        @Environment(\.isOnPhoto) private var isOnPhoto
-
-        var body: some View {
-            HStack(spacing: 4) {
-                Image(systemName: "cup.and.saucer.fill")
-                    .foregroundStyle(isOnPhoto ? Color.v2On : Color.v2Matcha)
-                Text(cups, format: .number)
-                    .foregroundStyle(isOnPhoto ? Color.v2On : Color.v2MatchaText)
-            }
-            .font(.matchaButton)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("\(cups) cups this month", comment: "Home: VoiceOver label for the cups count"))
-        }
-    }
 }
 
 #Preview("On photo") {
     VStack {
-        DiscoverTopBar(areaName: nil, cups: 4, onPhoto: true) {}
-        DiscoverTopBar(areaName: "Santa Maria Maior e Misericórdia", cups: 12, onPhoto: true) {}
+        DiscoverTopBar(areaName: nil, onPhoto: true) {}
+        DiscoverTopBar(areaName: "Santa Maria Maior e Misericórdia", onPhoto: true) {}
         Spacer()
     }
     .padding(.horizontal, 16)
@@ -124,9 +98,9 @@ struct DiscoverTopBar: View {
 
 #Preview("Near me") {
     VStack {
-        DiscoverTopBar(areaName: nil, cups: 4) {}
-        DiscoverTopBar(areaName: "Príncipe Real", cups: 4) {}
-        DiscoverTopBar(areaName: "Santa Maria Maior e Misericórdia", cups: 12) {}
+        DiscoverTopBar(areaName: nil) {}
+        DiscoverTopBar(areaName: "Príncipe Real") {}
+        DiscoverTopBar(areaName: "Santa Maria Maior e Misericórdia") {}
         Spacer()
     }
     .background(.v2Bg)
@@ -134,7 +108,7 @@ struct DiscoverTopBar: View {
 
 #Preview("Dark") {
     VStack {
-        DiscoverTopBar(areaName: nil, cups: 4) {}
+        DiscoverTopBar(areaName: nil) {}
         Spacer()
     }
     .background(.v2Bg)
