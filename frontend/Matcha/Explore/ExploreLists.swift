@@ -8,21 +8,22 @@ import SwiftUI
 /// The sheet's content when no search is shown: the hot and new shelves, then the lists.
 struct ExploreLists: View {
     let viewModel: ExploreViewModel
-    let onShowOnMap: (ExploreFilter) -> Void
+    /// Called with a shelf's title and places after its See all.
+    let onShowOnMap: (String, [ListPlace]) -> Void
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 28) {
             if !viewModel.hot.isEmpty {
-                PlaceShelf(
-                    title: LocalizedStringResource("Hot right now", comment: "Explore: title of the hot places shelf"),
-                    places: viewModel.hot
-                ) { onShowOnMap(.hot) }
+                let title = LocalizedStringResource("Hot right now", comment: "Explore: title of the hot places shelf")
+                PlaceShelf(title: title, places: viewModel.hot) {
+                    onShowOnMap(String(localized: title), viewModel.hot)
+                }
             }
             if !viewModel.new.isEmpty {
-                PlaceShelf(
-                    title: LocalizedStringResource("New in Lisbon", comment: "Explore: title of the new places shelf"),
-                    places: viewModel.new
-                ) { onShowOnMap(.new) }
+                let title = LocalizedStringResource("New in Lisbon", comment: "Explore: title of the new places shelf")
+                PlaceShelf(title: title, places: viewModel.new) {
+                    onShowOnMap(String(localized: title), viewModel.new)
+                }
             }
             if let featured = viewModel.featuredList {
                 NavigationLink(value: ListRoute(listID: featured.id)) {
@@ -41,7 +42,7 @@ struct ExploreLists: View {
 #Preview("Light") {
     NavigationStack {
         ScrollView {
-            ExploreLists(viewModel: ExploreViewModel()) { _ in }
+            ExploreLists(viewModel: ExploreViewModel()) { _, _ in }
         }
         .background(.v2Bg)
     }
@@ -50,7 +51,7 @@ struct ExploreLists: View {
 #Preview("AX3") {
     NavigationStack {
         ScrollView {
-            ExploreLists(viewModel: ExploreViewModel()) { _ in }
+            ExploreLists(viewModel: ExploreViewModel()) { _, _ in }
         }
         .background(.v2Bg)
     }

@@ -7,7 +7,6 @@ import MapKit
 import SwiftUI
 
 struct ExploreView: View {
-    @Environment(SavedStore.self) private var savedStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewModel = ExploreViewModel()
     @State private var path = NavigationPath()
@@ -23,12 +22,6 @@ struct ExploreView: View {
                     path.append(RestaurantRoute(restaurantID: place.restaurantID))
                 }
                 .ignoresSafeArea()
-                .overlay(alignment: .top) {
-                    if viewModel.searchResult == nil {
-                        ExploreFilterBar(filter: $viewModel.filter)
-                            .padding(.top, 8)
-                    }
-                }
 
                 ExploreSheet(isExpanded: $isExpanded) {
                     if let result = viewModel.searchResult {
@@ -90,16 +83,16 @@ struct ExploreView: View {
     }
 
     private var pins: [ListPlace] {
-        viewModel.pins(savedIDs: savedStore.savedIDs)
+        viewModel.pins()
     }
 
     private var animation: Animation? {
         reduceMotion ? nil : .snappy
     }
 
-    private func showOnMap(_ filter: ExploreFilter) {
+    private func showOnMap(title: String, places: [ListPlace]) {
         withAnimation(animation) {
-            viewModel.filter = filter
+            viewModel.showShelf(title: title, places: places)
             isExpanded = false
         }
     }
