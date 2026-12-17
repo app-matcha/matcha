@@ -12,7 +12,7 @@ extension SampleData {
         return lists.flatMap(\.places).filter { seen.insert($0.restaurantID).inserted }.map(restaurant(for:))
     }()
 
-    private static func restaurant(for place: ListPlace) -> Restaurant {
+    private nonisolated static func restaurant(for place: ListPlace) -> Restaurant {
         Restaurant(
             id: place.restaurantID,
             name: place.name,
