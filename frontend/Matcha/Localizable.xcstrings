@@ -69,9 +69,6 @@
     "Add your email to book tables and keep your saves on any phone." : {
       "comment" : "Profile: guest card message explaining what an account unlocks"
     },
-    "All" : {
-      "comment" : "Saved tab: category chip for every saved place"
-    },
     "Area: %@" : {
       "comment" : "Home: area picker button; the value is the area"
     },
