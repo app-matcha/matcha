@@ -71,18 +71,6 @@ class Curation(
         announce(restaurant, listOf("tags"))
     }
 
-    fun rename(
-        id: UUID,
-        name: String,
-    ) {
-        val restaurant = locked(id)
-        val clean = name.trim()
-        require(clean.isNotEmpty()) { "A name cannot be blank" }
-        if (clean == restaurant.name) return
-        catalog.save(restaurant.copy(name = clean))
-        announce(restaurant, listOf("name"))
-    }
-
     fun setInfo(
         id: UUID,
         info: RestaurantInfo,

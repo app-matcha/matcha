@@ -71,6 +71,29 @@ class PlaceImportIT(
     }
 
     @Test
+    fun `a cuisine added to a place in a later file reaches its restaurant, and no tag is removed`() {
+        val id = ScrapeRows.newId()
+        val generic = mapOf("categoryName" to "Restaurant", "categories" to """["Restaurant"]""")
+        run(listOf(ScrapeRows.placeFormat(id, "Tasca Sem Cozinha", extra = generic)))
+        assertThat(tags(id)).isEmpty()
+
+        val report = run(listOf(ScrapeRows.placeFormat(id, "Tasca Sem Cozinha", extra = generic + ("category" to "tascas"))))
+        assertThat(report.restaurantsUpdated).isEqualTo(1)
+        assertThat(tags(id)).containsExactly("portuguese")
+
+        run(listOf(ScrapeRows.placeFormat(id, "Tasca Sem Cozinha", extra = generic)))
+        assertThat(tags(id)).containsExactly("portuguese")
+    }
+
+    private fun tags(id: String) =
+        jdbc.queryForList(
+            "select t.slug from catalog_restaurant_tag rt join catalog_tag t on t.id = rt.tag_id " +
+                "join catalog_restaurant r on r.id = rt.restaurant_id where r.external_id = ? order by t.slug",
+            String::class.java,
+            id,
+        )
+
+    @Test
     fun `an older scrape never overwrites a newer one`() {
         val id = ScrapeRows.newId()
         run(listOf(ScrapeRows.placeFormat(id, "Nome Novo", scrapedAt = "2026-09-10T00:00:00.000Z")))
