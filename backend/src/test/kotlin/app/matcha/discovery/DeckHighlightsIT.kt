@@ -131,7 +131,11 @@ class DeckHighlightsIT(
 
         val bad =
             highlights.run(
-                listOf(HighlightRow(second.toString(), "new"), HighlightRow("no-such-place", "hot"), HighlightRow(first.toString(), "trendy")),
+                listOf(
+                    HighlightRow(second.toString(), "new"),
+                    HighlightRow("no-such-place", "hot"),
+                    HighlightRow(first.toString(), "trendy"),
+                ),
             )
         assertThat(bad.unknownRestaurants).containsExactly("no-such-place")
         assertThat(bad.invalidKinds).containsExactly(first.toString())
