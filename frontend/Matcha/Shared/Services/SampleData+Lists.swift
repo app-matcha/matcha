@@ -7,7 +7,7 @@ import SwiftUI
 
 // NOTE: generated from the dataset repo's lists/*.yaml and maps.csv. Cuisine lines, hot and new picks,
 // photos and visits are stand-ins until the lists endpoints and visit confirmation exist.
-// swiftlint:disable line_length file_length type_body_length
+// swiftlint:disable line_length file_length
 extension SampleData {
     static let lists: [PlaceList] = [
         top5AsianInLisbon,
@@ -692,4 +692,4 @@ extension SampleData {
         ]
     )
 }
-// swiftlint:enable line_length file_length type_body_length
+// swiftlint:enable line_length file_length
