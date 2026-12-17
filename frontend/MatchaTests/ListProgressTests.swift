@@ -7,6 +7,7 @@ import Foundation
 import Testing
 @testable import Matcha
 
+@MainActor
 struct ListProgressTests {
     private let list = SampleData.lists[0]
 
