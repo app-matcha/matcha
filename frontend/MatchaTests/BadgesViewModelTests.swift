@@ -24,7 +24,7 @@ struct BadgesViewModelTests {
 
     @Test func profileShowsEarnedFirst() {
         #expect(viewModel.highlights.count == 3)
-        #expect(viewModel.highlights.prefix(2).allSatisfy(\.isComplete))
+        #expect(viewModel.highlights.prefix(2).allSatisfy { $0.isComplete })
     }
 
     @Test func badgeIsNewForAWeek() throws {
