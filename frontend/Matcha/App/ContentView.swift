@@ -24,12 +24,6 @@ struct ContentView: View {
                 Label("Saved", systemImage: selectedTab == .saved ? "heart.fill" : "heart")
                     .environment(\.symbolVariants, .none)
             }
-            Tab(value: .rewards) {
-                RewardsView()
-            } label: {
-                Label("Rewards", systemImage: selectedTab == .rewards ? "trophy.fill" : "trophy")
-                    .environment(\.symbolVariants, .none)
-            }
             Tab(value: .profile) {
                 ProfileView()
             } label: {

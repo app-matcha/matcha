@@ -7,7 +7,6 @@ import SwiftUI
 
 // NOTE: a custom card, not an alert, because it carries the spot illustration.
 struct DeleteAccountDialog: View {
-    let leaves: Int
     let isDeleting: Bool
     var error: LocalizedStringResource?
     let onDelete: () -> Void
@@ -27,8 +26,8 @@ struct DeleteAccountDialog: View {
                 .foregroundStyle(.v2Text)
                 .accessibilityAddTraits(.isHeader)
             Text(
-                "Your saves, reviews, \(leaves, format: .number) leaves and passport stamps will be gone for good.",
-                comment: "Delete account dialog: what is lost; the value is the leaves balance"
+                "Your saves, likes and reviews will be gone for good.",
+                comment: "Delete account dialog: what is lost"
             )
             .font(.matchaBody)
             .foregroundStyle(.v2Text2)
@@ -83,15 +82,15 @@ struct DeleteAccountDialog: View {
 }
 
 #Preview("Light") {
-    DeleteAccountDialog(leaves: 1250, isDeleting: false, onDelete: {}, onKeep: {})
+    DeleteAccountDialog(isDeleting: false, onDelete: {}, onKeep: {})
 }
 
 #Preview("Dark") {
-    DeleteAccountDialog(leaves: 1250, isDeleting: false, onDelete: {}, onKeep: {})
+    DeleteAccountDialog(isDeleting: false, onDelete: {}, onKeep: {})
         .preferredColorScheme(.dark)
 }
 
 #Preview("AX3") {
-    DeleteAccountDialog(leaves: 1250, isDeleting: false, onDelete: {}, onKeep: {})
+    DeleteAccountDialog(isDeleting: false, onDelete: {}, onKeep: {})
         .dynamicTypeSize(.accessibility3)
 }

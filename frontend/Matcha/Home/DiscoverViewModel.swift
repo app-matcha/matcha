@@ -43,18 +43,15 @@ final class DiscoverViewModel {
     var match: Restaurant?
     var isWhyPresented = false
     private(set) var undoRestaurant: Restaurant?
-    let balance: LeavesBalance
 
     init(
         restaurants: RestaurantService = .init(),
-        rewards: RewardsService = .init(),
         interactions: InteractionsService = .init(),
         location: LocationService = .shared
     ) {
         service = restaurants
         self.interactions = interactions
         self.location = location
-        balance = rewards.balance()
     }
 
     /// Only the last swipe can be rewound.

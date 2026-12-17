@@ -146,7 +146,6 @@ struct HomeView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 DiscoverTopBar(
                     areaName: viewModel.isNearby ? nil : viewModel.selectedArea?.name,
-                    cups: viewModel.balance.cupsThisMonth,
                     onPhoto: isOnPhoto,
                     onPickArea: viewModel.pickAnotherArea
                 )

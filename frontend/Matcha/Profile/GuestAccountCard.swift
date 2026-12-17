@@ -20,7 +20,7 @@ struct GuestAccountCard: View {
                     Text("Make Matcha yours")
                         .font(.matchaBodyStrong)
                         .foregroundStyle(.v2Text)
-                    Text("Add your email to book tables, earn leaves and fill your passport.")
+                    Text("Add your email to book tables and keep your saves on any phone.")
                         .font(.matchaCaption)
                         .foregroundStyle(.v2Text2)
                 }
