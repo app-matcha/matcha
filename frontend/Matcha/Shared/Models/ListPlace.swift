@@ -1,0 +1,45 @@
+//
+//  ListPlace.swift
+//  Matcha
+//
+
+import CoreLocation
+import DeveloperToolsSupport
+
+nonisolated struct ListPlace: Identifiable, Sendable {
+    enum Layout: Sendable {
+        /// A full-width photo with the rank or tag on it.
+        case lead
+        /// One rounded photo under the name.
+        case inset
+        /// Two rounded photos side by side under the name.
+        case pair
+    }
+
+    let restaurantID: Restaurant.ID
+    let name: String
+    /// Most specific first, e.g. "Noodles · Chinese".
+    let cuisine: String
+    /// 1...3, shown as that many € signs.
+    let priceLevel: Int?
+    let latitude: Double?
+    let longitude: Double?
+    let tag: String?
+    let layout: Layout
+    let blurb: String
+    let order: String?
+    let photos: [ImageResource]
+
+    var id: Restaurant.ID { restaurantID }
+
+    var coordinate: CLLocationCoordinate2D? {
+        guard let latitude, let longitude else { return nil }
+        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+
+    /// e.g. "Noodles · Chinese · €€".
+    var metaLine: String {
+        guard let priceLevel, priceLevel > 0 else { return cuisine }
+        return "\(cuisine) · \(String(repeating: "€", count: priceLevel))"
+    }
+}
