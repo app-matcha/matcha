@@ -6,10 +6,12 @@
 import SwiftUI
 
 /// The pull-up sheet over the Explore map. Collapsed it leaves the map showing; expanded it covers it.
-struct ExploreSheet<Header: View, Content: View>: View {
+struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @Binding var isExpanded: Bool
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
+    /// Rides on the map just above the collapsed sheet's top-right corner, such as the location button.
+    @ViewBuilder let accessory: Accessory
 
     @State private var height = 0.0
     @GestureState private var dragOffset = 0.0
@@ -55,6 +57,13 @@ struct ExploreSheet<Header: View, Content: View>: View {
                 .fill(.v2Bg)
                 .shadow(color: .black.opacity(0.12), radius: 12, y: -2)
                 .ignoresSafeArea(edges: .bottom)
+        }
+        .overlay(alignment: .topTrailing) {
+            if !isExpanded {
+                accessory
+                    .padding(.trailing, .screenMargin)
+                    .alignmentGuide(.top) { $0[.bottom] + 12 }
+            }
         }
         .gesture(drag, isEnabled: !isExpanded)
         .offset(y: max(0, restingOffset + dragOffset))

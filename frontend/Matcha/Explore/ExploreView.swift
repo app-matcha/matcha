@@ -14,11 +14,12 @@ struct ExploreView: View {
     @State private var isExpanded = false
     @State private var isSearching = false
     @State private var position = MapCameraPosition.region(ExploreMap.lisbon)
+    @Namespace private var mapScope
 
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
-                ExploreMap(pins: pins, position: $position) { place in
+                ExploreMap(pins: pins, position: $position, scope: mapScope) { place in
                     path.append(RestaurantRoute(restaurantID: place.restaurantID))
                 }
                 .ignoresSafeArea()
@@ -43,6 +44,10 @@ struct ExploreView: View {
                     } else {
                         ExploreLists(viewModel: viewModel, onShowOnMap: showOnMap)
                     }
+                } accessory: {
+                    MapUserLocationButton(scope: mapScope)
+                        .buttonBorderShape(.circle)
+                        .tint(.v2Text)
                 }
 
                 if isSearching {
@@ -67,6 +72,7 @@ struct ExploreView: View {
                         .ignoresSafeArea(edges: .top)
                 }
             }
+            .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .onChange(of: pins.map(\.id)) {
                 withAnimation(animation) { position = .automatic }
