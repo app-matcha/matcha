@@ -75,6 +75,7 @@ class ImportService(
             return ImportOutcome.Closed(restaurant.id)
         }
         val applied = apply(restaurant, place, changed).toMutableList()
+        if (ImportedField.TAGS in changed && addTags(restaurant.id, place.tagSlugs)) applied += ImportedField.TAGS.value
         val status = if (ImportedField.TEMPORARILY_CLOSED in changed) nextStatus(restaurant, place.temporarilyClosed) else null
         if (status != null) {
             catalog.setStatus(restaurant.id, status.first, status.second)
@@ -123,6 +124,18 @@ class ImportService(
             if (area != restaurant.areaId) applied += "area"
         }
         return applied
+    }
+
+    /** Adds the scrape's tags that the place lacks. Tags are never removed, so a curator's tags stay. */
+    private fun addTags(
+        id: UUID,
+        slugs: List<String>,
+    ): Boolean {
+        val current = requireNotNull(catalog.details(id)).tags.map { it.slug }.toSet()
+        val missing = catalog.tagsBySlug(slugs).filter { it.slug !in current }
+        if (missing.isEmpty()) return false
+        catalog.addTags(id, missing.map { it.id })
+        return true
     }
 
     private fun uniqueSlug(name: String): String {

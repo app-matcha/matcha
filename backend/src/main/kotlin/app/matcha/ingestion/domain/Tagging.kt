@@ -72,6 +72,8 @@ object Tagging {
             "michelin" to "fine-dining",
             "breakfast" to "brunch",
             "tascas" to "portuguese",
+            "portuguese" to "portuguese",
+            "mediterranean" to "mediterranean",
         )
 
     fun suggest(
