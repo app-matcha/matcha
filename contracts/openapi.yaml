@@ -14,6 +14,7 @@ tags:
 - name: Catalog
 - name: Discovery
 - name: Interactions
+- name: Lists
 - name: Groups
 - name: Bookings
 - name: Rewards
@@ -503,6 +504,79 @@ paths:
       responses:
         '204':
           description: Removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/lists:
+    get:
+      tags:
+      - Lists
+      operationId: listLists
+      summary: Live lists for a city, in Explore order
+      description: The featured list comes first, then the rest by position. A list whose starts_at is in the future
+        or whose ends_at has passed is left out. Places that are no longer live are left out of place_count and places.
+      parameters:
+      - name: city
+        in: query
+        required: true
+        description: City id, for example lisbon
+        schema:
+          type: string
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/lists/{slug}:
+    get:
+      tags:
+      - Lists
+      operationId: getList
+      summary: One live list with its places in order, and two other lists to keep reading
+      description: Only live lists in their date window are found. A place that is no longer live is left out.
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/lists/{slug}/saved:
+    put:
+      tags:
+      - Lists
+      operationId: saveList
+      summary: Save every place on a list
+      description: Each place is saved as with PUT /v1/me/saved/{restaurant_id}. Places already saved stay saved.
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Saved
+        '404':
+          $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /v1/visits:
@@ -1368,6 +1442,117 @@ components:
             url:
               type: string
               format: uri
+    ListSummary:
+      type: object
+      description: A list as Explore shows it. The user's progress on a list comes with visit confirmation and is
+        not served yet.
+      required:
+      - slug
+      - title
+      - kind
+      - featured
+      - place_count
+      - places
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        lede:
+          type: string
+        kind:
+          type: string
+          description: ranked lists show big numbers, tagged lists show a tag per place
+          enum:
+          - ranked
+          - tagged
+        cover_photo_url:
+          type: string
+        featured:
+          type: boolean
+          description: The big card at the top of Explore, such as the list of the month
+        place_count:
+          type: integer
+          minimum: 0
+        places:
+          type: array
+          description: The list's places in order, for the map
+          items:
+            $ref: '#/components/schemas/ListPlacePin'
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+          description: Set on a list with a badge. The list leaves Explore after it.
+        badge:
+          type: string
+          description: Badge slug, earned by visiting every place before ends_at
+    ListPlacePin:
+      type: object
+      required:
+      - restaurant_id
+      properties:
+        restaurant_id:
+          type: string
+          format: uuid
+        location:
+          $ref: '#/components/schemas/Point'
+    ListDetail:
+      allOf:
+      - $ref: '#/components/schemas/ListSummary'
+      - type: object
+        required:
+        - items
+        - keep_reading
+        properties:
+          closing:
+            type: string
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/ListItem'
+          keep_reading:
+            type: array
+            description: Up to two other live lists in the same city
+            maxItems: 2
+            items:
+              $ref: '#/components/schemas/ListSummary'
+    ListItem:
+      type: object
+      required:
+      - position
+      - blurb
+      - layout
+      - photo_urls
+      - restaurant
+      properties:
+        position:
+          type: integer
+          minimum: 1
+          description: The big number on a ranked list
+        tag:
+          type: string
+          description: Tagged lists only, for example Date night
+        blurb:
+          type: string
+        order:
+          type: string
+          description: Only where the place has a real must-try, for example Order the carbonara.
+        layout:
+          type: string
+          enum:
+          - lead
+          - inset
+          - pair
+        photo_urls:
+          type: array
+          description: One photo for lead and inset, two for pair
+          items:
+            type: string
+        restaurant:
+          $ref: '#/components/schemas/RestaurantCard'
     Deck:
       type: object
       required:
