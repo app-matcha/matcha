@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// A banner with a notch cut into each end.
-struct RibbonShape: Shape {
+nonisolated struct RibbonShape: Shape {
     var notch = 14.0
 
     func path(in rect: CGRect) -> Path {

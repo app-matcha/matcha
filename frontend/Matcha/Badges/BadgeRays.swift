@@ -21,7 +21,7 @@ struct BadgeRays: View {
         .accessibilityHidden(true)
     }
 
-    private struct RayShape: Shape {
+    private nonisolated struct RayShape: Shape {
         func path(in rect: CGRect) -> Path {
             Path { path in
                 path.move(to: CGPoint(x: rect.midX, y: rect.midY))
