@@ -9,6 +9,7 @@ import app.matcha.catalog.domain.DeckEntry
 import app.matcha.catalog.domain.DeckQuery
 import app.matcha.catalog.domain.Dish
 import app.matcha.catalog.domain.GeoPoint
+import app.matcha.catalog.domain.Highlight
 import app.matcha.catalog.domain.LocalHours
 import app.matcha.catalog.domain.NewRestaurant
 import app.matcha.catalog.domain.OpeningHours
@@ -232,6 +233,27 @@ class JdbcCatalogRepository(
                 categories = group.filter { it.kind == "category" }.mapNotNull { it.slug },
                 priceLevel = group.first().priceLevel,
             )
+        }
+    }
+
+    override fun highlights(ids: Collection<UUID>): Map<UUID, Highlight> {
+        if (ids.isEmpty()) return emptyMap()
+        return jdbc
+            .sql("select restaurant_id, kind from catalog_highlight where restaurant_id = any(cast(:ids as uuid[]))")
+            .param("ids", ids.joinToString(",", "{", "}"))
+            .query { rs, _ -> rs.getObject("restaurant_id", UUID::class.java) to Highlight.of(rs.getString("kind")) }
+            .list()
+            .mapNotNull { (id, kind) -> kind?.let { id to it } }
+            .toMap()
+    }
+
+    override fun replaceHighlights(highlights: Map<UUID, Highlight>) {
+        jdbc.sql("delete from catalog_highlight").update()
+        highlights.forEach { (id, kind) ->
+            jdbc
+                .sql("insert into catalog_highlight (restaurant_id, kind) values (?, ?)")
+                .params(id, kind.value)
+                .update()
         }
     }
 

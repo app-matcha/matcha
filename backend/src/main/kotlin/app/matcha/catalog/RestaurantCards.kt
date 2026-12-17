@@ -86,4 +86,7 @@ interface RestaurantCards {
     fun exists(id: UUID): Boolean
 
     fun traits(ids: Collection<UUID>): Map<UUID, RestaurantTraits>
+
+    /** Those of [ids] a curator marked as hot or new. */
+    fun highlighted(ids: Collection<UUID>): Set<UUID>
 }

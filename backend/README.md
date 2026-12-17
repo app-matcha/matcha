@@ -135,6 +135,24 @@ java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
 
 Only https links are accepted, and tracking parameters are dropped. The report lists unknown restaurants and refused links.
 
+## Hot and new places
+
+Until a user's taste is known, the deck leads with places a curator marked as hot
+or new; the card never shows the mark. The marks come from `highlights.csv` in
+`app-matcha/dataset`, with a `restaurant` column (Google place id, restaurant id
+or slug) and a `kind` column (`hot` or `new`). The file is the whole set: a place
+left out of it loses its mark. A file with an unknown place or kind changes
+nothing, and the report says which rows failed:
+
+```bash
+java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
+  --matcha.catalog.highlights-file=../../dataset/highlights.csv
+```
+
+On production, run it like the place import, with
+`-v /tmp/highlights.csv:/data/highlights.csv:ro` and
+`--matcha.catalog.highlights-file=/data/highlights.csv`.
+
 ## Photos, menus and dishes
 
 The scrape's photo links expire, so fresh ones come from a second CSV with the
