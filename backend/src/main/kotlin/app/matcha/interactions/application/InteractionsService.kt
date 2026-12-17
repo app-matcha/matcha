@@ -9,6 +9,7 @@ import app.matcha.interactions.Matches
 import app.matcha.interactions.RecommendationRejected
 import app.matcha.interactions.RestaurantSaved
 import app.matcha.interactions.RestaurantUnsaved
+import app.matcha.interactions.SavedPlaces
 import app.matcha.interactions.SwipeRecorded
 import app.matcha.interactions.SwipeUndone
 import app.matcha.interactions.domain.InteractionsRepository
@@ -53,7 +54,8 @@ class InteractionsService(
     private val events: ApplicationEventPublisher,
     private val clock: Clock,
     private val matches: Matches,
-) : DeckExclusions {
+) : DeckExclusions,
+    SavedPlaces {
     fun record(
         userId: UUID,
         inputs: List<SwipeInput>,
@@ -100,6 +102,11 @@ class InteractionsService(
         if (!restaurants.exists(restaurantId)) throw NotFoundException("No such restaurant")
         saveIfNew(userId, restaurantId)
     }
+
+    override fun saveAll(
+        userId: UUID,
+        restaurantIds: Collection<UUID>,
+    ) = restaurantIds.distinct().filter { restaurants.exists(it) }.forEach { saveIfNew(userId, it) }
 
     fun unsave(
         userId: UUID,

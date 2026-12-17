@@ -117,6 +117,33 @@ cd /opt/matcha && docker compose run --rm --no-deps \
   --matcha.catalog.place-details-file=/data/maps.csv --matcha.outbox.retry-every=PT24H
 ```
 
+## Importing lists
+
+Curated lists (the Explore cards and list pages) are YAML files in the
+`lists/` folder of `app-matcha/dataset`. The import reads a folder of them, or
+one file, and saves each list with its places in order:
+
+```bash
+cd /opt/matcha && docker compose run --rm --no-deps \
+  -v /tmp/lists:/data/lists:ro api \
+  --matcha.lists.import=/data/lists --matcha.outbox.retry-every=PT24H
+```
+
+A place is matched by its `place_id` (the Google place id the catalog keeps as
+its external id), then by `restaurant` as the catalog slug. A list goes live
+only when its file says `status: live` and nothing blocks it: every place is in
+the catalog and live, every place has its text (and a tag on a tagged list),
+every place has the photos its layout needs (one for `lead` and `inset`, two
+for `pair`), and a list with a `badge` has an `ends_at`. Otherwise it is saved
+as a draft and the import logs what to fix. Running it again updates each list
+in place.
+
+Photos are numbered per place: `1` is the hero photo and `2` and up are the
+gallery in order. A place takes `photos: [1]` or `photos: [2, 3]`, and the list
+takes `cover: <restaurant>/<number>`. Optional list fields: `starts_at` and
+`ends_at` (a date, meaning that whole day in Lisbon, or an ISO instant),
+`badge`, `featured` and `position` (the order on Explore).
+
 ## Booking links
 
 The place details import also takes each place's booking link from the scrape:
