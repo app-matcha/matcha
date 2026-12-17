@@ -11,7 +11,7 @@ import Testing
 struct ExploreViewModelTests {
     private func makeViewModel() throws -> ExploreViewModel {
         let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        return ExploreViewModel(service: ListsService(usesBackend: false), defaults: defaults)
+        return ExploreViewModel(service: ListsService(), defaults: defaults)
     }
 
     @Test func listsEachPlaceOnce() throws {

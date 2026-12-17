@@ -79,7 +79,10 @@ final class RestaurantService {
     }
 
     func detail(id: Restaurant.ID) async throws -> Restaurant? {
-        guard usesBackend else { return restaurant(id: id) }
+        // NOTE: places on the sample lists aren't in the backend catalog under these ids.
+        guard usesBackend, !SampleData.listRestaurants.contains(where: { $0.id == id }) else {
+            return restaurant(id: id)
+        }
         let response: RestaurantResponse = try await api.request("GET", "v1/restaurants/\(id)")
         return remember(response.restaurant)
     }
