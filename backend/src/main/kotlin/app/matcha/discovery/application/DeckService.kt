@@ -137,22 +137,39 @@ class DeckService(
         secondLook: Boolean,
     ): List<Ranked> {
         val traits = restaurants.traits(candidates.map { it.id })
-        return candidates
-            .map { candidate ->
-                val fit = if (taste.isKnown) taste.fit(traits[candidate.id]) else null
-                val tier =
-                    when {
-                        secondLook -> Tier.SECOND_LOOK
-                        beyondArea || (candidate.distanceM ?: 0) > NEARBY_M -> Tier.FURTHER
-                        else -> Tier.NEARBY
-                    }
-                val score = DeckScore.of(fit, candidate.distanceM ?: candidate.awayM, candidate.isOpenNow)
-                Ranked(candidate, fit, traits[candidate.id], tier, score)
-            }.groupBy { it.tier }
+        // NOTE: until we know a user's taste, the places a curator marked hot or new lead the deck. The card never says so.
+        val leading = if (taste.isKnown || secondLook) emptySet() else restaurants.highlighted(candidates.map { it.id })
+        val (first, rest) =
+            candidates
+                .map { candidate -> rank(candidate, taste, traits, beyondArea, secondLook) }
+                .partition { it.candidate.id in leading }
+        return byTier(first) + byTier(rest)
+    }
+
+    private fun rank(
+        candidate: CardCandidate,
+        taste: Taste,
+        traits: Map<UUID, RestaurantTraits>,
+        beyondArea: Boolean,
+        secondLook: Boolean,
+    ): Ranked {
+        val fit = if (taste.isKnown) taste.fit(traits[candidate.id]) else null
+        val tier =
+            when {
+                secondLook -> Tier.SECOND_LOOK
+                beyondArea || (candidate.distanceM ?: 0) > NEARBY_M -> Tier.FURTHER
+                else -> Tier.NEARBY
+            }
+        val score = DeckScore.of(fit, candidate.distanceM ?: candidate.awayM, candidate.isOpenNow)
+        return Ranked(candidate, fit, traits[candidate.id], tier, score)
+    }
+
+    private fun byTier(ranked: List<Ranked>): List<Ranked> =
+        ranked
+            .groupBy { it.tier }
             .toSortedMap()
             .values
             .flatMap { cards -> spread(cards.sortedByDescending { it.score }) }
-    }
 
     private fun spread(ranked: List<Ranked>): List<Ranked> {
         val left = ranked.toMutableList()
@@ -195,7 +212,7 @@ class DeckService(
         const val MAX_SAME_CUISINE = 2
         const val NEARBY_M = 2000
         const val METERS_PER_KM = 1000
-        const val NEAREST = "nearest-1"
+        const val NEAREST = "nearest-2"
         const val TASTE = "taste-2"
         val DIETS = mapOf("vegetarian" to "vegetarian", "vegan" to "vegan", "gluten_free" to "gluten-free")
     }

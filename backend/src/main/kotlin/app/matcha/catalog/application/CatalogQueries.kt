@@ -141,6 +141,8 @@ class CatalogQueries(
 
     override fun traits(ids: Collection<UUID>) = catalog.traits(ids)
 
+    override fun highlighted(ids: Collection<UUID>) = catalog.highlights(ids).keys
+
     private fun liveDetails(id: UUID) = catalog.details(id)?.takeIf { it.restaurant.status == RestaurantStatus.LIVE }
 
     fun restaurant(

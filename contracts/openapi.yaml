@@ -285,8 +285,10 @@ paths:
         saved or marked Not for me, and places they liked or skipped in the last 14 days unless that swipe was
         rewound or the place is a second look. Within a tier, cards are ordered by a score that starts from taste
         fit, or from a neutral value until the user's taste is known, and drops with distance and when the place is
-        closed now, with at most two of the same cuisine in a row. Cards carry taste_fit and match_reasons once the
-        user's taste is known from cravings or swipes. Every card satisfies all filters given. late_night means the
+        closed now, with at most two of the same cuisine in a row. Until the user's taste is known, hot and new places
+        a curator picked lead within each reach, before the other places of every tier, and the deck's
+        algorithm_version is nearest-2. The card does not say a place is hot or new. Cards carry taste_fit and
+        match_reasons once the user's taste is known from cravings or swipes. Every card satisfies all filters given. late_night means the
         place closes at 23:00 or later today, and dietary means the place has every tag asked for.
       parameters:
       - name: area_id

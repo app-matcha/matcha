@@ -163,7 +163,7 @@ class TasteIT(
         val sushi = place("Craving Sushi", at, "sushi")
 
         val unranked = deck(at)
-        assertThat(unranked["algorithm_version"].asString()).isEqualTo("nearest-1")
+        assertThat(unranked["algorithm_version"].asString()).isEqualTo("nearest-2")
         assertThat(unranked["cards"].items().none { it.has("taste_fit") }).isTrue()
 
         publish(PreferencesUpdated(userId, cravings = listOf("pizza"), dietary = emptyList()))
@@ -176,7 +176,7 @@ class TasteIT(
 
         publish(UserDeleted(userId))
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
-            assertThat(deck(at)["algorithm_version"].asString()).isEqualTo("nearest-1")
+            assertThat(deck(at)["algorithm_version"].asString()).isEqualTo("nearest-2")
         }
     }
 }
