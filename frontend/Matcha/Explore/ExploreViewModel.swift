@@ -24,7 +24,8 @@ import Foundation
 
     init(service: ListsService = .init(), defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        lists = service.lists()
+        let lists = service.lists()
+        self.lists = lists
         visits = service.visits()
         var seen = Set<Restaurant.ID>()
         let places = lists.flatMap(\.places).filter { seen.insert($0.restaurantID).inserted }
