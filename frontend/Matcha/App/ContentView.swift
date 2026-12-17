@@ -18,6 +18,12 @@ struct ContentView: View {
                 Label("Home", systemImage: selectedTab == .home ? "house.fill" : "house")
                     .environment(\.symbolVariants, .none)
             }
+            Tab(value: .explore) {
+                ExploreView()
+            } label: {
+                Label("Explore", systemImage: selectedTab == .explore ? "map.fill" : "map")
+                    .environment(\.symbolVariants, .none)
+            }
             Tab(value: .saved) {
                 SavedEatsView()
             } label: {

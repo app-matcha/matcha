@@ -65,6 +65,12 @@ interface CatalogRepository {
 
     fun traits(ids: Collection<UUID>): Map<UUID, RestaurantTraits>
 
+    /** The hot or new mark of each of [ids] that has one. */
+    fun highlights(ids: Collection<UUID>): Map<UUID, Highlight>
+
+    /** Makes [highlights] the whole set of marked places. */
+    fun replaceHighlights(highlights: Map<UUID, Highlight>)
+
     fun details(id: UUID): RestaurantDetails?
 
     fun slugTaken(slug: String): Boolean

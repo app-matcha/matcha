@@ -117,6 +117,33 @@ cd /opt/matcha && docker compose run --rm --no-deps \
   --matcha.catalog.place-details-file=/data/maps.csv --matcha.outbox.retry-every=PT24H
 ```
 
+## Importing lists
+
+Curated lists (the Explore cards and list pages) are YAML files in the
+`lists/` folder of `app-matcha/dataset`. The import reads a folder of them, or
+one file, and saves each list with its places in order:
+
+```bash
+cd /opt/matcha && docker compose run --rm --no-deps \
+  -v /tmp/lists:/data/lists:ro api \
+  --matcha.lists.import=/data/lists --matcha.outbox.retry-every=PT24H
+```
+
+A place is matched by its `place_id` (the Google place id the catalog keeps as
+its external id), then by `restaurant` as the catalog slug. A list goes live
+only when its file says `status: live` and nothing blocks it: every place is in
+the catalog and live, every place has its text (and a tag on a tagged list),
+every place has the photos its layout needs (one for `lead` and `inset`, two
+for `pair`), and a list with a `badge` has an `ends_at`. Otherwise it is saved
+as a draft and the import logs what to fix. Running it again updates each list
+in place.
+
+Photos are numbered per place: `1` is the hero photo and `2` and up are the
+gallery in order. A place takes `photos: [1]` or `photos: [2, 3]`, and the list
+takes `cover: <restaurant>/<number>`. Optional list fields: `starts_at` and
+`ends_at` (a date, meaning that whole day in Lisbon, or an ISO instant),
+`badge`, `featured` and `position` (the order on Explore).
+
 ## Booking links
 
 The place details import also takes each place's booking link from the scrape:
@@ -134,6 +161,38 @@ java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
 ```
 
 Only https links are accepted, and tracking parameters are dropped. The report lists unknown restaurants and refused links.
+
+## Curator fixes
+
+A draft that the scrape left incomplete (often a missing cuisine tag or price) can be
+fixed and published from a CSV with a `restaurant` column (Google place id, id or
+slug) and any of `name`, `cuisine` (a cuisine tag slug, added to the place's tags),
+`price_level` (1 to 4) and `publish` (`yes`). Blank cells change nothing. The
+report lists unknown places and rows that failed, such as a place still missing a
+field:
+
+```bash
+java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
+  --matcha.catalog.fixes-file=fixes.csv
+```
+
+## Hot and new places
+
+Until a user's taste is known, the deck leads with places a curator marked as hot
+or new; the card never shows the mark. The marks come from `highlights.csv` in
+`app-matcha/dataset`, with a `restaurant` column (Google place id, restaurant id
+or slug) and a `kind` column (`hot` or `new`). The file is the whole set: a place
+left out of it loses its mark. A file with an unknown place or kind changes
+nothing, and the report says which rows failed:
+
+```bash
+java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
+  --matcha.catalog.highlights-file=../../dataset/highlights.csv
+```
+
+On production, run it like the place import, with
+`-v /tmp/highlights.csv:/data/highlights.csv:ro` and
+`--matcha.catalog.highlights-file=/data/highlights.csv`.
 
 ## Photos, menus and dishes
 

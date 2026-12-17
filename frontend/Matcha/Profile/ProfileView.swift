@@ -9,6 +9,8 @@ struct ProfileView: View {
     @State private var path: [ProfileRoute] = []
     @State private var profile = ProfileService().profile()
     @State private var showsSavedToast = false
+    @State private var badges = BadgesViewModel()
+    @State private var shownBadge: ListProgress?
     @AppStorage(Constants.firstNameKey) private var firstName = ""
     @Environment(AccountStore.self) private var account
     @Environment(\.selectedTab) private var selectedTab
@@ -41,6 +43,14 @@ struct ProfileView: View {
                     }
 
                     TasteSection(shares: profile.tasteShares)
+
+                    if !badges.highlights.isEmpty {
+                        ProfileBadgesSection(viewModel: badges) {
+                            path.append(.badges)
+                        } onOpen: { progress in
+                            shownBadge = progress
+                        }
+                    }
                 }
                 .padding([.horizontal, .bottom], .screenMargin)
             }
@@ -77,8 +87,11 @@ struct ProfileView: View {
                     }
                 case .continueWithEmail:
                     ContinueWithEmailView { path = [] }
+                case .badges:
+                    BadgesView(viewModel: badges)
                 }
             }
+            .fullScreenCover(item: $shownBadge) { BadgeEarnedView(progress: $0) }
         }
     }
 

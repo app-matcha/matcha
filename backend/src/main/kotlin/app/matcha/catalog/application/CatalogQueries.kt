@@ -7,6 +7,7 @@ import app.matcha.catalog.Point
 import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.RestaurantCards
 import app.matcha.catalog.RestaurantFits
+import app.matcha.catalog.RestaurantLookup
 import app.matcha.catalog.domain.AreaSummary
 import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.DeckQuery
@@ -89,7 +90,8 @@ class CatalogQueries(
     private val catalog: CatalogRepository,
     private val clock: Clock,
     private val fits: ObjectProvider<RestaurantFits>,
-) : RestaurantCards {
+) : RestaurantCards,
+    RestaurantLookup {
     fun areas(
         lat: Double?,
         lng: Double?,
@@ -139,7 +141,16 @@ class CatalogQueries(
 
     override fun exists(id: UUID) = catalog.exists(id)
 
+    override fun bySource(
+        source: String,
+        externalId: String,
+    ): UUID? = catalog.findBySource(source, externalId)?.id
+
+    override fun bySlug(slug: String): UUID? = catalog.idBySlug(slug)
+
     override fun traits(ids: Collection<UUID>) = catalog.traits(ids)
+
+    override fun highlighted(ids: Collection<UUID>) = catalog.highlights(ids).keys
 
     private fun liveDetails(id: UUID) = catalog.details(id)?.takeIf { it.restaurant.status == RestaurantStatus.LIVE }
 
