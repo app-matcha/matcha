@@ -18,16 +18,16 @@ struct ContentView: View {
                 Label("Home", systemImage: selectedTab == .home ? "house.fill" : "house")
                     .environment(\.symbolVariants, .none)
             }
+            Tab(value: .explore) {
+                ExploreView()
+            } label: {
+                Label("Explore", systemImage: selectedTab == .explore ? "map.fill" : "map")
+                    .environment(\.symbolVariants, .none)
+            }
             Tab(value: .saved) {
                 SavedEatsView()
             } label: {
                 Label("Saved", systemImage: selectedTab == .saved ? "heart.fill" : "heart")
-                    .environment(\.symbolVariants, .none)
-            }
-            Tab(value: .rewards) {
-                RewardsView()
-            } label: {
-                Label("Rewards", systemImage: selectedTab == .rewards ? "trophy.fill" : "trophy")
                     .environment(\.symbolVariants, .none)
             }
             Tab(value: .profile) {

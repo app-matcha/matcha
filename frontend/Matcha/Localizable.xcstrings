@@ -132,7 +132,7 @@
       "comment" : "Account prompt: title when a guest writes a review"
     },
     "All" : {
-      "comment" : "Saved tab: category chip for every saved place"
+      "comment" : "Saved tab: category chip for every saved place\nExplore: map filter chip that shows every place"
     },
     "Area: %@" : {
       "comment" : "Home: area picker button; the value is the area"
@@ -168,7 +168,7 @@
       "comment" : "Booking drawer: calls the restaurant to book a table"
     },
     "Cancel" : {
-      "comment" : "Account prompt: backs out of an action that needs an account"
+      "comment" : "Account prompt: backs out of an action that needs an account\nExplore search: button that closes search"
     },
     "Can’t find it? Check spam or promotions. The code works for 10 minutes." : {
       "comment" : "Enter code: help text under the code boxes"
@@ -207,7 +207,7 @@
       "comment" : "Saved tab: button that empties the search field"
     },
     "Close" : {
-      "comment" : "Leaves earned: button that closes the reward\nPhoto viewer: closes the full-screen photos"
+      "comment" : "Leaves earned: button that closes the reward\nPhoto viewer: closes the full-screen photos\nBadge earned: button that closes the screen"
     },
     "Closed" : {
       "comment" : "Restaurant detail: weekly hours, a day it doesn't open"
@@ -270,7 +270,7 @@
       "comment" : "Booking drawer: opens directions to the restaurant"
     },
     "Done" : {
-      "comment" : "Area picker sheet: closes it\nBooked: secondary button that closes the confirmation\nWhy this match sheet: closes it"
+      "comment" : "Area picker sheet: closes it\nBooked: secondary button that closes the confirmation\nWhy this match sheet: closes it\nBadge earned: button that closes the screen"
     },
     "Done this week" : {
       "comment" : "Rewards: status of a finished task"
@@ -440,7 +440,7 @@
       "comment" : "Check in: secondary button that goes back without checking in"
     },
     "Not started" : {
-      "comment" : "Rewards: status of a task with no progress"
+      "comment" : "Rewards: status of a task with no progress\nBadges: under a badge with no places visited yet"
     },
     "Nothing saved yet" : {
       "comment" : "Saved tab empty state: title"
@@ -581,7 +581,7 @@
       "comment" : "Profile: stat label under the number of places saved"
     },
     "Saved" : {
-      "comment" : "Saved tab: screen title\nRestaurant detail: save button label once saved"
+      "comment" : "Saved tab: screen title\nRestaurant detail: save button label once saved\nExplore: map filter chip for the user's saved places"
     },
     "Saved changes" : {
       "comment" : "Settings: toast after saving the edited profile"
@@ -620,7 +620,7 @@
       "comment" : "Profile: button that opens Settings\nSettings: screen title"
     },
     "Share" : {
-      "comment" : "Restaurant detail: shares the place"
+      "comment" : "Restaurant detail: shares the place\nBadge earned: button that opens the share sheet with the badge card"
     },
     "Share your location and we’ll find the best bites within walking distance." : {
       "comment" : "Onboarding location step: message under the title"
@@ -810,6 +810,120 @@
     },
     "You’ve seen every spot!" : {
       "comment" : "Home empty state: title when the deck ran out"
+    },
+    "%@, a list on Matcha 🍵" : {
+      "comment" : "List page: message shared with a list; the value is its title"
+    },
+    "%lld of %lld" : {
+      "comment" : "Badges: badges earned out of all badges"
+    },
+    "%lld of %lld visited" : {
+      "comment" : "List badge progress: places visited out of the list's total"
+    },
+    "%lld of %lld visited · %lld days left" : {
+      "comment" : "Ranked list: places visited out of the total, then days until the list ends"
+    },
+    "%lld places" : {
+      "comment" : "Explore search: how many places a search found\nList card: how many places the list has"
+    },
+    "%lld to go" : {
+      "comment" : "Ranked list: end title; the value is how many places are left"
+    },
+    "All %lld places visited" : {
+      "comment" : "Share card: line under the place photos"
+    },
+    "All %lld saved" : {
+      "comment" : "Tagged list: button once every place is saved"
+    },
+    "All %lld visited" : {
+      "comment" : "Ranked list: end title once every place is visited"
+    },
+    "Badge earned: %@" : {
+      "comment" : "Badge earned: spoken description of the badge; the value is the list's title"
+    },
+    "Badges" : {
+      "comment" : "Badges: screen title\nProfile: title of the badges section"
+    },
+    "Clear" : {
+      "comment" : "Explore search: button that clears the typed search"
+    },
+    "Close search" : {
+      "comment" : "Explore: button that clears the search shown on the map"
+    },
+    "Earned" : {
+      "comment" : "Badges: title above the earned badges"
+    },
+    "Every %@ place" : {
+      "comment" : "Explore search: under a suggested cuisine; the value is the cuisine, e.g. seafood"
+    },
+    "Explore" : {
+      "comment" : "Tab bar: Explore tab, the map and the lists"
+    },
+    "Hot" : {
+      "comment" : "Explore: map filter chip for places that are hot right now"
+    },
+    "Hot right now" : {
+      "comment" : "Explore: title of the hot places shelf"
+    },
+    "I finished %@ on Matcha 🍵" : {
+      "comment" : "Badge share: message sent with the share card; the value is the list's title"
+    },
+    "In progress" : {
+      "comment" : "Badges: title above badges not earned yet"
+    },
+    "Keep reading" : {
+      "comment" : "List page: title above other lists to read next"
+    },
+    "List · %lld places" : {
+      "comment" : "Explore search: under a matching list; the value is its number of places"
+    },
+    "Lists" : {
+      "comment" : "Explore search: title above matching lists"
+    },
+    "New" : {
+      "comment" : "Badges: tag on a badge earned in the last few days\nExplore: map filter chip for places new in the city"
+    },
+    "New badge" : {
+      "comment" : "Badge earned: kicker above the list's name"
+    },
+    "New in Lisbon" : {
+      "comment" : "Explore: title of the new places shelf"
+    },
+    "Picked by Matcha · %lld places" : {
+      "comment" : "List page: kicker above the intro; the value is the number of places"
+    },
+    "Places" : {
+      "comment" : "Explore search: title above matching places"
+    },
+    "Recent" : {
+      "comment" : "Explore search: title above the user's recent searches"
+    },
+    "Recent search" : {
+      "comment" : "Explore search: label under a recent search"
+    },
+    "Save all %lld places" : {
+      "comment" : "Tagged list: button that saves every place on it"
+    },
+    "Search restaurants" : {
+      "comment" : "Explore: placeholder of the search field"
+    },
+    "See all" : {
+      "comment" : "Explore: shelf button that shows the shelf's places on the map\nProfile: button that opens every badge"
+    },
+    "Share list" : {
+      "comment" : "List page: button that shares the list"
+    },
+    "Show list" : {
+      "comment" : "Explore: sheet handle that raises the list over the map"
+    },
+    "Show map" : {
+      "comment" : "Explore: sheet handle that lowers the list to show the map"
+    },
+    "Still to visit: %@. Visit them before the month ends and the badge is yours." : {
+      "comment" : "Ranked list: end text; the value is the names of the places left to visit"
+    },
+    "Visited" : {
+      "comment" : "List page: chip on the photo of a place the user has been to"
     }
   },
   "version" : "1.0"

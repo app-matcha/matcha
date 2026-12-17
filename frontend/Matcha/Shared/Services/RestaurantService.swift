@@ -73,7 +73,9 @@ final class RestaurantService {
     }
 
     func restaurant(id: Restaurant.ID) -> Restaurant? {
-        SampleData.restaurants.first { $0.id == id } ?? Self.loaded[id]
+        SampleData.restaurants.first { $0.id == id }
+            ?? Self.loaded[id]
+            ?? SampleData.listRestaurants.first { $0.id == id }
     }
 
     func detail(id: Restaurant.ID) async throws -> Restaurant? {
