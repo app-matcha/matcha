@@ -23,19 +23,8 @@ struct SavedEatsView: View {
                         .frame(maxHeight: .infinity)
                 } else if viewModel.searchText.isEmpty {
                     ScrollView {
-                        VStack(alignment: .leading) {
-                            if viewModel.cuisines.count > 1 {
-                                SavedCategoryChips(
-                                    cuisines: viewModel.cuisines,
-                                    selectedCuisine: $viewModel.selectedCuisine
-                                )
-                            }
-                            SavedGrid(
-                                isLoading: viewModel.state == .loading,
-                                restaurants: viewModel.visibleRestaurants
-                            )
-                        }
-                        .padding([.horizontal, .bottom], .screenMargin)
+                        SavedGrid(isLoading: viewModel.state == .loading, restaurants: viewModel.restaurants)
+                            .padding([.horizontal, .bottom], .screenMargin)
                     }
                 } else {
                     SavedSearchResults(restaurants: viewModel.searchResults, searchText: viewModel.searchText)

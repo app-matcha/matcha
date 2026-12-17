@@ -69,9 +69,6 @@
     "Add your email to book tables and keep your saves on any phone." : {
       "comment" : "Profile: guest card message explaining what an account unlocks"
     },
-    "All" : {
-      "comment" : "Saved tab: category chip for every saved place\nExplore: map filter chip that shows every place"
-    },
     "Area: %@" : {
       "comment" : "Home: area picker button; the value is the area"
     },
@@ -430,7 +427,7 @@
       "comment" : "Profile: stat label under the number of places saved"
     },
     "Saved" : {
-      "comment" : "Saved tab: screen title\nRestaurant detail: save button label once saved\nExplore: map filter chip for the user's saved places"
+      "comment" : "Saved tab: screen title\nRestaurant detail: save button label once saved"
     },
     "Saved changes" : {
       "comment" : "Settings: toast after saving the edited profile"
@@ -690,9 +687,6 @@
     "Explore" : {
       "comment" : "Tab bar: Explore tab, the map and the lists"
     },
-    "Hot" : {
-      "comment" : "Explore: map filter chip for places that are hot right now"
-    },
     "Hot right now" : {
       "comment" : "Explore: title of the hot places shelf"
     },
@@ -712,7 +706,7 @@
       "comment" : "Explore search: title above matching lists"
     },
     "New" : {
-      "comment" : "Badges: tag on a badge earned in the last few days\nExplore: map filter chip for places new in the city"
+      "comment" : "Badges: tag on a badge earned in the last few days"
     },
     "New badge" : {
       "comment" : "Badge earned: kicker above the list's name"

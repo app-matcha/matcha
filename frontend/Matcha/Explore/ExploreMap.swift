@@ -15,10 +15,12 @@ struct ExploreMap: View {
     /// Only places with a coordinate.
     let pins: [ListPlace]
     @Binding var position: MapCameraPosition
+    /// Lets a user location button outside the map control it.
+    let scope: Namespace.ID
     let onOpen: (ListPlace) -> Void
 
     var body: some View {
-        Map(position: $position) {
+        Map(position: $position, scope: scope) {
             ForEach(pins) { place in
                 Annotation(place.name, coordinate: place.coordinate ?? Self.lisbon.center, anchor: .center) {
                     PlacePin(place: place) { onOpen(place) }
@@ -27,13 +29,11 @@ struct ExploreMap: View {
             }
             UserAnnotation()
         }
-        .mapControls {
-            MapUserLocationButton()
-        }
     }
 }
 
 #Preview("Light") {
     @Previewable @State var position = MapCameraPosition.region(ExploreMap.lisbon)
-    ExploreMap(pins: SampleData.lists[1].places, position: $position) { _ in }
+    @Previewable @Namespace var scope
+    ExploreMap(pins: SampleData.lists[1].places, position: $position, scope: scope) { _ in }
 }

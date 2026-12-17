@@ -9,7 +9,7 @@ import Testing
 
 @MainActor
 struct BadgesViewModelTests {
-    private let viewModel = BadgesViewModel(service: ListsService(usesBackend: false))
+    private let viewModel = BadgesViewModel(service: ListsService())
 
     @Test func splitsEarnedFromInProgress() {
         #expect(viewModel.earned.map(\.list.id) == ["top-5-asian-in-lisbon", "sushi-worth-booking"])
@@ -33,9 +33,5 @@ struct BadgesViewModelTests {
 
         #expect(viewModel.isNew(progress, now: earnedAt.addingTimeInterval(60)))
         #expect(viewModel.isNew(progress, now: earnedAt.addingTimeInterval(8 * 24 * 60 * 60)) == false)
-    }
-
-    @Test func noBadgesWithTheBackend() {
-        #expect(BadgesViewModel(service: ListsService(usesBackend: true)).highlights.isEmpty)
     }
 }

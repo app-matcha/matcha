@@ -17,7 +17,6 @@ import Foundation
     private(set) var new: [ListPlace]
     private(set) var recentSearches: [String]
     private(set) var searchResult: ExploreSearchResult?
-    var filter: ExploreFilter = .all
     var query = ""
 
     private let defaults: UserDefaults
@@ -51,20 +50,14 @@ import Foundation
         ListProgress(list: list, visits: visits)
     }
 
-    /// The pins on the map: the search result while there is one, otherwise the places the filter keeps.
-    func pins(savedIDs: [Restaurant.ID]) -> [ListPlace] {
-        let shown: [ListPlace]
-        if let searchResult {
-            shown = searchResult.places
-        } else {
-            switch filter {
-            case .all: shown = places
-            case .hot: shown = hot
-            case .new: shown = new
-            case .saved: shown = places.filter { savedIDs.contains($0.restaurantID) }
-            }
-        }
-        return shown.filter { $0.coordinate != nil }
+    /// The pins on the map: the search result or shelf being shown, otherwise every place.
+    func pins() -> [ListPlace] {
+        (searchResult?.places ?? places).filter { $0.coordinate != nil }
+    }
+
+    /// Shows a shelf's places on the map, like a search, after its See all.
+    func showShelf(title: String, places: [ListPlace]) {
+        searchResult = ExploreSearchResult(title: title, places: places)
     }
 
     // MARK: - Search

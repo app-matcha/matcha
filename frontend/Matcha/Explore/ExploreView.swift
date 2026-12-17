@@ -7,27 +7,21 @@ import MapKit
 import SwiftUI
 
 struct ExploreView: View {
-    @Environment(SavedStore.self) private var savedStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewModel = ExploreViewModel()
     @State private var path = NavigationPath()
     @State private var isExpanded = false
     @State private var isSearching = false
     @State private var position = MapCameraPosition.region(ExploreMap.lisbon)
+    @Namespace private var mapScope
 
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
-                ExploreMap(pins: pins, position: $position) { place in
+                ExploreMap(pins: pins, position: $position, scope: mapScope) { place in
                     path.append(RestaurantRoute(restaurantID: place.restaurantID))
                 }
                 .ignoresSafeArea()
-                .overlay(alignment: .top) {
-                    if viewModel.searchResult == nil {
-                        ExploreFilterBar(filter: $viewModel.filter)
-                            .padding(.top, 8)
-                    }
-                }
 
                 ExploreSheet(isExpanded: $isExpanded) {
                     if let result = viewModel.searchResult {
@@ -43,6 +37,10 @@ struct ExploreView: View {
                     } else {
                         ExploreLists(viewModel: viewModel, onShowOnMap: showOnMap)
                     }
+                } accessory: {
+                    MapUserLocationButton(scope: mapScope)
+                        .buttonBorderShape(.circle)
+                        .tint(.v2Text)
                 }
 
                 if isSearching {
@@ -67,6 +65,7 @@ struct ExploreView: View {
                         .ignoresSafeArea(edges: .top)
                 }
             }
+            .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .onChange(of: pins.map(\.id)) {
                 withAnimation(animation) { position = .automatic }
@@ -84,16 +83,16 @@ struct ExploreView: View {
     }
 
     private var pins: [ListPlace] {
-        viewModel.pins(savedIDs: savedStore.savedIDs)
+        viewModel.pins()
     }
 
     private var animation: Animation? {
         reduceMotion ? nil : .snappy
     }
 
-    private func showOnMap(_ filter: ExploreFilter) {
+    private func showOnMap(title: String, places: [ListPlace]) {
         withAnimation(animation) {
-            viewModel.filter = filter
+            viewModel.showShelf(title: title, places: places)
             isExpanded = false
         }
     }

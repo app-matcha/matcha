@@ -11,7 +11,7 @@ import Testing
 struct ExploreViewModelTests {
     private func makeViewModel() throws -> ExploreViewModel {
         let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        return ExploreViewModel(service: ListsService(usesBackend: false), defaults: defaults)
+        return ExploreViewModel(service: ListsService(), defaults: defaults)
     }
 
     @Test func listsEachPlaceOnce() throws {
@@ -29,17 +29,16 @@ struct ExploreViewModelTests {
         #expect(viewModel.otherLists.contains { $0.id == viewModel.featuredList?.id } == false)
     }
 
-    @Test func filterPicksThePins() throws {
+    @Test func mapShowsEveryPlaceOrTheShelfBeingShown() throws {
         let viewModel = try makeViewModel()
+        #expect(viewModel.pins().allSatisfy { $0.coordinate != nil })
+        #expect(viewModel.pins().count > viewModel.hot.count)
 
-        viewModel.filter = .saved
-        #expect(viewModel.pins(savedIDs: ["corrupio"]).map(\.restaurantID) == ["corrupio"])
+        viewModel.showShelf(title: "Hot right now", places: viewModel.hot)
+        #expect(viewModel.pins().allSatisfy { SampleData.hotRestaurantIDs.contains($0.restaurantID) })
 
-        viewModel.filter = .hot
-        #expect(viewModel.pins(savedIDs: []).allSatisfy { SampleData.hotRestaurantIDs.contains($0.restaurantID) })
-
-        viewModel.filter = .all
-        #expect(viewModel.pins(savedIDs: []).allSatisfy { $0.coordinate != nil })
+        viewModel.clearSearch()
+        #expect(viewModel.searchResult == nil)
     }
 
     @Test func typingSuggestsACuisineAndMatches() throws {
@@ -58,7 +57,7 @@ struct ExploreViewModelTests {
         viewModel.query = "Japanese"
         viewModel.submit()
 
-        let pins = viewModel.pins(savedIDs: []).map(\.restaurantID)
+        let pins = viewModel.pins().map(\.restaurantID)
         #expect(pins.contains("ryoshi"))
         #expect(pins.contains("corrupio") == false)
         #expect(viewModel.recentSearches == ["Japanese"])
