@@ -162,6 +162,20 @@ java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
 
 Only https links are accepted, and tracking parameters are dropped. The report lists unknown restaurants and refused links.
 
+## Curator fixes
+
+A draft that the scrape left incomplete (often a missing cuisine tag or price) can be
+fixed and published from a CSV with a `restaurant` column (Google place id, id or
+slug) and any of `name`, `cuisine` (a cuisine tag slug, added to the place's tags),
+`price_level` (1 to 4) and `publish` (`yes`). Blank cells change nothing. The
+report lists unknown places and rows that failed, such as a place still missing a
+field:
+
+```bash
+java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
+  --matcha.catalog.fixes-file=fixes.csv
+```
+
 ## Hot and new places
 
 Until a user's taste is known, the deck leads with places a curator marked as hot
