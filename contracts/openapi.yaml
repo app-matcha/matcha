@@ -1502,25 +1502,60 @@ components:
         location:
           $ref: '#/components/schemas/Point'
     ListDetail:
-      allOf:
-      - $ref: '#/components/schemas/ListSummary'
-      - type: object
-        required:
-        - items
-        - keep_reading
-        properties:
-          closing:
-            type: string
+      type: object
+      description: A list page. Carries every ListSummary field, plus closing, items and keep_reading.
+      required:
+      - slug
+      - title
+      - kind
+      - featured
+      - place_count
+      - places
+      - items
+      - keep_reading
+      properties:
+        slug:
+          type: string
+        title:
+          type: string
+        lede:
+          type: string
+        kind:
+          type: string
+          enum:
+          - ranked
+          - tagged
+        cover_photo_url:
+          type: string
+        featured:
+          type: boolean
+        place_count:
+          type: integer
+          minimum: 0
+        places:
+          type: array
           items:
-            type: array
-            items:
-              $ref: '#/components/schemas/ListItem'
-          keep_reading:
-            type: array
-            description: Up to two other live lists in the same city
-            maxItems: 2
-            items:
-              $ref: '#/components/schemas/ListSummary'
+            $ref: '#/components/schemas/ListPlacePin'
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        badge:
+          type: string
+        closing:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListItem'
+        keep_reading:
+          type: array
+          description: Up to two other live lists in the same city
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/ListSummary'
     ListItem:
       type: object
       required:
