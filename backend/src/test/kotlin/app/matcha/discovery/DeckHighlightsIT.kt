@@ -63,7 +63,9 @@ class DeckHighlightsIT(
         return json.readTree(body)
     }
 
-    private fun JsonNode.ids() = this["cards"].items().map { UUID.fromString(it["id"].asString()) }.toList()
+    private fun JsonNode.items() = (0 until size()).map { get(it) }
+
+    private fun JsonNode.ids() = this["cards"].items().map { UUID.fromString(it["id"].asString()) }
 
     @Test
     fun `a new user sees hot and new places first, even further out, and the card does not say so`() {
@@ -83,7 +85,7 @@ class DeckHighlightsIT(
         assertThat(ids.take(2)).containsExactly(new, hotFurther)
         assertThat(ids.indexOf(near)).isGreaterThan(1)
         deck["cards"].items().forEach { card ->
-            assertThat(card.propertyNames().toList()).doesNotContain("highlight", "kind")
+            assertThat(card.has("highlight") || card.has("kind")).isFalse()
         }
     }
 
