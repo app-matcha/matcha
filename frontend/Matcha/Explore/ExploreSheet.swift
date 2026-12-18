@@ -29,12 +29,21 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         case halfway, expanded
     }
 
-    private enum Drag {
-        /// Began sideways, so it belongs to a shelf under the finger and leaves the sheet where it is.
-        case sideways
-        /// Moves the sheet. `origin` is where its top edge was drawn as the drag began, which mid-animation is
-        /// neither stop; `top` is where the drag has it now, before it gives way at the ends.
-        case moving(origin: Double, top: Double)
+    private struct Drag {
+        enum Role {
+            /// Began sideways, so it belongs to a shelf under the finger and leaves the sheet where it is.
+            case sideways
+            /// Moves the sheet. `origin` is where its top edge was drawn as the drag began, which mid-animation is
+            /// neither stop; `top` is where the drag has it now, before it gives way at the ends.
+            case moving(origin: Double, top: Double)
+            /// The sheet was sent to a stop while the finger was still down, by a tap on the search field say, so
+            /// the rest of the drag no longer moves it.
+            case released
+        }
+
+        /// Where the finger went down, which tells one drag from the next even if the first never reports its end.
+        let start: CGPoint
+        var role: Role
     }
 
     @State private var stop = Stop.halfway
@@ -60,29 +69,27 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             content: content,
             accessory: accessory,
             onSetExpanded: { settle(on: $0 ? .expanded : .halfway) },
-            onDragChanged: { translation, presentedTop in
-                switch drag {
-                case nil where abs(translation.width) > abs(translation.height):
-                    drag = .sideways
-                case nil:
+            onDragChanged: { value, presentedTop in
+                let translation = value.translation
+                if drag?.start != value.startLocation {
                     // Starts from where the sheet is drawn, so catching it mid-animation stops it under the finger
                     // instead of jumping to the stop it was heading for.
-                    drag = .moving(origin: presentedTop, top: presentedTop + translation.height)
-                case .moving(let origin, _)?:
-                    drag = .moving(origin: origin, top: origin + translation.height)
-                case .sideways?:
-                    break
+                    let moving = Drag.Role.moving(origin: presentedTop, top: presentedTop + translation.height)
+                    let isSideways = abs(translation.width) > abs(translation.height)
+                    drag = Drag(start: value.startLocation, role: isSideways ? .sideways : moving)
+                } else if case .moving(let origin, _)? = drag?.role {
+                    drag?.role = .moving(origin: origin, top: origin + translation.height)
                 }
             },
-            onDragEnded: { predictedTranslation in
+            onDragEnded: { value in
                 // Settles on the stop nearest to where the sheet would land, so a flick carries it further.
-                if case .moving(let origin, _)? = drag {
-                    settle(on: nearestStop(to: origin + predictedTranslation.height))
+                if case .moving(let origin, _)? = drag?.role {
+                    settle(on: nearestStop(to: origin + value.predictedEndTranslation.height))
                 }
                 drag = nil
             },
             onDragCancelled: {
-                if case .moving(_, let top)? = drag { settle(on: nearestStop(to: top)) }
+                if case .moving(_, let top)? = drag?.role { settle(on: nearestStop(to: top)) }
                 drag = nil
             }
         )
@@ -100,7 +107,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
 
     /// Follows the finger between the two stops, and gives way only a little past them.
     private var top: Double {
-        let target = if case .moving(_, let top)? = drag { top } else { position(of: stop) }
+        let target = if case .moving(_, let top)? = drag?.role { top } else { position(of: stop) }
         let highest = position(of: .expanded)
         let lowest = position(of: .halfway)
         if target < highest { return highest + (target - highest) / 4 }
@@ -122,7 +129,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     private func settle(on newStop: Stop) {
         withAnimation(reduceMotion ? nil : .snappy) {
             stop = newStop
-            drag = nil
+            drag?.role = .released
         }
         isExpanded = newStop == .expanded
     }

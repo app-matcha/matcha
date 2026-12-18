@@ -23,10 +23,9 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
     let content: Content
     let accessory: Accessory
     let onSetExpanded: (Bool) -> Void
-    /// A drag moved: how far, and where the sheet's top edge was drawn at that moment.
-    let onDragChanged: (_ translation: CGSize, _ presentedTop: Double) -> Void
-    /// A drag ended: how far it would travel if it kept its speed.
-    let onDragEnded: (_ predictedTranslation: CGSize) -> Void
+    /// A drag moved, with where the sheet's top edge was drawn at that moment.
+    let onDragChanged: (_ drag: DragGesture.Value, _ presentedTop: Double) -> Void
+    let onDragEnded: (_ drag: DragGesture.Value) -> Void
     let onDragCancelled: () -> Void
 
     @State private var headerHeight = 0.0
@@ -154,7 +153,7 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
             .updating($isDragging) { _, state, _ in
                 state = true
             }
-            .onChanged { onDragChanged($0.translation, top) }
-            .onEnded { onDragEnded($0.predictedEndTranslation) }
+            .onChanged { onDragChanged($0, top) }
+            .onEnded(onDragEnded)
     }
 }
