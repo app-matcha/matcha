@@ -6,25 +6,12 @@
 import Foundation
 
 nonisolated struct MatchReasonResponse: Decodable, Sendable {
-    struct Values: Decodable, Sendable {
-        let count: Int?
-        let tag: String?
-        let level: Int?
-        let meters: Int?
-        let time: String?
-    }
-
-    let kind: String
+    let kind: Kind
     let values: Values?
-
-    func reason(id: Int) -> MatchReason? {
-        guard let (kind, text) = content else { return nil }
-        return MatchReason(id: id, kind: kind, text: text)
-    }
 
     private var content: (MatchReason.Kind, LocalizedStringResource)? {
         switch kind {
-        case "liked":
+        case .liked:
             guard let count = values?.count, let tag = values?.tag else { return nil }
             let food = tag.replacing("-", with: " ")
             return (
@@ -34,7 +21,7 @@ nonisolated struct MatchReasonResponse: Decodable, Sendable {
                     comment: "Why this match: reason, a count of liked places and a cuisine"
                 )
             )
-        case "price":
+        case .price:
             return (
                 .price,
                 LocalizedStringResource(
@@ -42,7 +29,7 @@ nonisolated struct MatchReasonResponse: Decodable, Sendable {
                     comment: "Why this match: reason about price"
                 )
             )
-        case "distance":
+        case .distance:
             guard let meters = values?.meters else { return nil }
             return (
                 .distance,
@@ -51,7 +38,7 @@ nonisolated struct MatchReasonResponse: Decodable, Sendable {
                     comment: "Why this match: reason, distance in metres"
                 )
             )
-        case "open_until":
+        case .openUntil:
             guard let time = values?.time else { return nil }
             return (
                 .openUntil,
@@ -60,7 +47,7 @@ nonisolated struct MatchReasonResponse: Decodable, Sendable {
                     comment: "Match screen: closing time reason"
                 )
             )
-        case "dietary":
+        case .dietary:
             return (
                 .dietary,
                 LocalizedStringResource(
@@ -68,8 +55,32 @@ nonisolated struct MatchReasonResponse: Decodable, Sendable {
                     comment: "Why this match: reason about dietary needs"
                 )
             )
-        default:
+        case .friends:
             return nil
         }
+    }
+
+    /// The reason as the app words it, or nil for a kind the app has no sentence for yet (friends) or one whose
+    /// values are missing.
+    func reason(id: Int) -> MatchReason? {
+        guard let (kind, text) = content else { return nil }
+        return MatchReason(id: id, kind: kind, text: text)
+    }
+
+    nonisolated enum Kind: String, Decodable, Sendable {
+        case liked
+        case price
+        case distance
+        case dietary
+        case openUntil = "open_until"
+        case friends
+    }
+
+    struct Values: Decodable, Sendable {
+        let count: Int?
+        let tag: String?
+        let level: Int?
+        let meters: Int?
+        let time: String?
     }
 }

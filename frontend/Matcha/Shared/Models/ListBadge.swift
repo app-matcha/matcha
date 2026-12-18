@@ -17,50 +17,50 @@ nonisolated struct ListBadge: Sendable {
 extension ListBadge {
     static let asian = ListBadge(
         art: .coinAsian,
-        face: Color(red: 1, green: 0.294, blue: 0.294),
-        lip: Color(red: 0.839, green: 0.192, blue: 0.192)
+        face: Color(.badgeAsianFace),
+        lip: Color(.badgeAsianLip)
     )
 
     static let sushi = ListBadge(
         art: .coinSushi,
-        face: Color(red: 0.11, green: 0.69, blue: 0.965),
-        lip: Color(red: 0.071, green: 0.529, blue: 0.769)
+        face: Color(.badgeSushiFace),
+        lip: Color(.badgeSushiLip)
     )
 
     static let italian = ListBadge(
         art: .coinItalian,
-        face: Color(red: 0.345, green: 0.8, blue: 0.008),
-        lip: Color(red: 0.275, green: 0.639, blue: 0.008)
+        face: Color(.badgeItalianFace),
+        lip: Color(.badgeItalianLip)
     )
 
     static let oldSchool = ListBadge(
         art: .coinOldSchool,
-        face: Color(red: 0.169, green: 0.439, blue: 0.788),
-        lip: Color(red: 0.122, green: 0.337, blue: 0.627)
+        face: Color(.badgeOldSchoolFace),
+        lip: Color(.badgeOldSchoolLip)
     )
 
     static let petiscos = ListBadge(
         art: .coinPetiscos,
-        face: Color(red: 1, green: 0.588, blue: 0),
-        lip: Color(red: 0.851, green: 0.498, blue: 0)
+        face: Color(.badgePetiscosFace),
+        lip: Color(.badgePetiscosLip)
     )
 
     static let tasting = ListBadge(
         art: .coinTasting,
-        face: Color(red: 0.478, green: 0.294, blue: 0.769),
-        lip: Color(red: 0.361, green: 0.212, blue: 0.6)
+        face: Color(.badgeTastingFace),
+        lip: Color(.badgeTastingLip)
     )
 
     static let cais = ListBadge(
         art: .coinCais,
-        face: Color(red: 0.91, green: 0.251, blue: 0.431),
-        lip: Color(red: 0.745, green: 0.204, blue: 0.353)
+        face: Color(.badgeCaisFace),
+        lip: Color(.badgeCaisLip)
     )
 
     static let principe = ListBadge(
         art: .coinPrincipe,
-        face: Color(red: 1, green: 0.784, blue: 0),
-        lip: Color(red: 0.878, green: 0.659, blue: 0)
+        face: Color(.badgePrincipeFace),
+        lip: Color(.badgePrincipeLip)
     )
 
     /// The badge for a slug from the server, matched on the word it is named after.

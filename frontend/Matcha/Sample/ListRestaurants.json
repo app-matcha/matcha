@@ -104,7 +104,9 @@
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9RZABXPjrf9ona4QmAkmV0fobJ3FgkUlHOMVS95PHIUj1-HujfSAAOEPamxKdPtw9GQ2xE7WZdGlezR75mKdT5mhfEHCtdzP0PKZN2kcu0aSfGxK_Dbufp7zvGrfwUABjdCEKDy=w1200-h1200-k-no-rj-l85"
    }
   ],
-  "menu_url": "https://corrupio.pt/menu.html"
+  "menu_url": "https://corrupio.pt/menu.html",
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "brilhante",
@@ -121,7 +123,11 @@
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-5.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-6.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-7.jpeg"
-  ]
+  ],
+  "hours": [],
+  "dishes": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "lupita",
@@ -177,7 +183,10 @@
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-5.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-6.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-7.jpeg"
-  ]
+  ],
+  "dishes": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "sala-de-corte",
@@ -232,7 +241,10 @@
     "name": "Chocolate fondant",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9RM__uNlFAS3nDJ1Iej3i0S2oOwFq2H22-KDaDgCpADSFxlP0JvmytPxkp6tDfTWI5uvCibVeu9uJE7ObgLohqqKNU_6UILKSSaHo56ddA_GDzP7fXTg5iGH7HFE2Ahm5aYp93ZQQ=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "ryoshi",
@@ -278,7 +290,10 @@
     "name": "Grilled corn",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb7I4Ntyzw1-kOdmxMtpt0UzU8g0FGlGccRYdDLRMxLPzwsuZFrDE_f6oINoU9XISQ4b3t43wb2jei6mkPOOzgb3JwwEmtDE035ZmrcXnj0WCJiwlqUyUyJu8ypKI9iHV_HHS7JbUAd0V-sp=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "davvero-lisboa",
@@ -345,7 +360,10 @@
     "name": "Spaghetti vongole",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9R6REMUNHd8nsZYrE-F6KJOh7_njYXnkizlx8F2-T0ASoyJ1PsEBj1JqhK5thUKMnPtf6qFv51yZs8PDvOkiUYk91YSJMO2cvagHWaVtOdMu9VpvaQ16nLrRd7Fkv6072m_mrKuSTdlCt7L=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "sala-rosa",
@@ -362,7 +380,11 @@
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-5.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-6.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-7.jpeg"
-  ]
+  ],
+  "hours": [],
+  "dishes": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "courage-bistro",
@@ -429,7 +451,10 @@
     "name": "Ravioli in butter",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9SLLyyPQpILXKu8uC_4u8-FdIPyDCXgOR996VmRofDnJ2sbpSNCbMrgF7bafJL_0vPYk_vevurgW73MowujYUbzQziLFnUr4JcY5r8s2kcjBdZKBPiFMghKJmyj9GaRQ0BX2oA1ksZ4r4I=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "materia-pizza-e-amore",
@@ -496,7 +521,10 @@
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-5.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-6.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-7.jpeg"
-  ]
+  ],
+  "dishes": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "galeto",
@@ -563,7 +591,10 @@
     "name": "Cod with onions",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9SgqK_Xngz6PdmP3YAU16yMn0JCvIekr5dGx06HKbalSYc-CqbAs4TUs9ySvEHFE1Ackb-lm4oS7Qk2saiJsa4rxpR5HMYWie9TL_thY11gntaXyR8YW9QzEhHyM-mjChLRKBzXI-gAVSj9=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "solar-dos-presuntos",
@@ -699,7 +730,9 @@
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb6qqFqKCloHTHh3KQKu6AZkyp3f0dIW-7bLA6nb3DGAmPqA9waVyohL9CflJKIZGnosB2Py8GMmcjeUHYPPGGzCy-2TekV-gOL2j93ifeYcuIeyXnQpbV5w5b7a1jKIjbFCitfzHZsrDZV3=w1200-h1200-k-no-rj-l85"
    }
   ],
-  "menu_url": "http://www.solardospresuntos.com/menu"
+  "menu_url": "http://www.solardospresuntos.com/menu",
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "gambrinus",
@@ -794,7 +827,8 @@
   "menu_photo_urls": [
    "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9QKPfm5w56WOHZMuITWRMNadx8bDmg_0U5MWLxeo0DLVa_3H9i_o1an6DfU7wQIkQbZyG9hr86oz3wJQVRWoENRo0TYt5Vtg334N4brzzf_YUm_bD8d8xhfXKYCq26Wo39zkgVF=w1200-h1200-k-no-rj-l85",
    "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9QkqOZhpjWz-BF6rFQELbKClqiUFi0voREEp-n4v_WUsk3j1DyQrAQnuqqU3ddiK2h_QUbmcMXo1U_eYHg230DFFjpuPSVBeOmxA95x_0bIJ5_lPGL_NOy1uYumb1YqZLxcJziIGYwUNjZS=w1200-h1200-k-no-rj-l85"
-  ]
+  ],
+  "match_reasons": []
  },
  {
   "id": "adega-da-tia-matilde",
@@ -890,7 +924,9 @@
     "name": "Lobster",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9QvlOcp-U46OcRncGWbxRNT65d_x0Gvec28K3XfHfxjGr8VxSQ8RlwntPGLR3Wu0zqIJXofTRdRQWkdBogbT0PspE7Z4OIE48IKMwqb9pA7wNAI0w-gkNkLDcF3Ax4wuTIAvn54=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "cervejaria-trindade",
@@ -989,7 +1025,9 @@
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb5Fq2xEYRCcAK1Yjbx89Ngn589JePvVnCOHCIujMcRwNwRqb_9OrBOse58zCPLpSlnlX_qWytwJzzM9fkeWHvod1nXUCLQRW1h7shg6dbegJxyXH1e5_pabfOJru66eelGWUM8LFX1e7Mo=w1200-h1200-k-no-rj-l85"
    }
   ],
-  "menu_url": "https://www.cervejariatrindade.pt/ementa/#restaurante0d2d-9a86"
+  "menu_url": "https://www.cervejariatrindade.pt/ementa/#restaurante0d2d-9a86",
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "snob",
@@ -1091,7 +1129,9 @@
     "name": "House steak",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9TA2YjSuhJ7nfvsjGVOQTpcLl6Ufjy3Wv3MeCJ-sL7TMVquHhIeYVuBpfvIlCqKwJG7IiXmAptHvAJO4P2eNbQU9KvcwlaCEyr30BY0YKDGsjTvRkKDb4TESyCF9OZIt0DMvt6payV1uZPW=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "cafe-de-sao-bento",
@@ -1108,7 +1148,11 @@
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-5.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-6.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-7.jpeg"
-  ]
+  ],
+  "hours": [],
+  "dishes": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "o-velho-eurico",
@@ -1228,7 +1272,9 @@
     "name": "Garlic potatoes",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb4xcy0_r8QC0rUpy9DoZoCsF9gYq2tfTzSu-4FC3SRUgy99Cp6Kbe7FnXPToHAtQFTz8AWjMXNaMfNBYdE4KeAZ-DU7KypJf0v7VUBJq8YH9GPD--AdBi7DD8A7XZT64zCOAffSNA=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "faz-frio",
@@ -1337,7 +1383,8 @@
   ],
   "menu_photo_urls": [
    "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9RwJQZDe6KA87aaUKEZ_ghf9PwaCiWf7KYCzEcP_Xl1NHCE3-EmleO6snX7CM8zJaNaJ4lpPJRiqdsvS3ZOMJi_N_zZMSsuXToX98jp6Z_Fxuz6SOFyAlsX8JcgcfVXihR4QXRnrpYuwUzO=w1200-h1200-k-no-rj-l85"
-  ]
+  ],
+  "match_reasons": []
  },
  {
   "id": "izakaya",
@@ -1388,7 +1435,10 @@
     "name": "Skewers",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb4xCivYBGlrLDbjtLwzM16hJ3UcJ-AAOuKQZyGGDkfffCOkLBfuPx_QuPRc9nB8-zY6bZgx2gvkmrT_mgZye2VvzpqKJ-9bP2vNtQEpjMIxmRCoMO19ZlvXX_ky0Ulo6rqhb6gOLVRluwc=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "coyo-taco-principe-real",
@@ -1434,7 +1484,10 @@
     "name": "Birria tacos",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb6M7E5hzZroXxW9CQK9muNmYIK8_vr_pyYzTL4w64qL_5I8PsoBxtGe-NafT7NjL4XXwb8VaeKUCXljeDlcaSD-PJzchNLNUpYrTS6fPy91g4LU4EjmiVBO_Lyow8zvt4QouCzEqw=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "mercearia-do-seculo",
@@ -1530,7 +1583,9 @@
     "name": "Mango dessert",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9SGONNbHSIBa8F6Tl9vHZejgy4XssajmiQNJQRE4aPHeZmLTyoGzrLlne_M6o9ylLpQld9Q9b097OzFqAuZ02N4HQOx_yFFQC9vZM4W8--mwGID5DnY1xIy3IwBuNErXSPOAEvGpqi6I_jp=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "entropia",
@@ -1598,7 +1653,9 @@
     "name": "Sea bass",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9QFBYo3Y1UwcRoikgOsbcDme4nOagHYLJM6UB37AZnesqAggjmZbmQEoR9xaKWNb5ibwoZw-2iO_bEBmYzDae5VRCN3_uZW-132bJCAkuH9wdCklhWN6DiOHF2Bnyqk4Ngkt6EpRlImj2S3=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "karater-georgian-bistro",
@@ -1704,7 +1761,9 @@
     "name": "Mushroom khinkali",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9R8qqBUnfBq3JHmOijBMpDeBnqm8oXQj4jDTZ93koSfMcMHcB8P3-7QAS4yoeeg0KMn82-oWAQlJ77ghYPNhVCn9t5nTJFrDtP1PqrFJIZUdaDc6J2rLJvlF4fbfrxpRpKS9cJUUHxpm5s=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "mitsu",
@@ -1771,7 +1830,10 @@
     "name": "Maki",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9Twbh6Af_CTR8STacdWZxgZEQ9wPTQgwRrcjqGVUHY7tCMsKcjvx8bFCV_cOAOV13yVOad2WrHNG6aoUm8_dY1zVpWwBVCBinrdU8LnLB6E3l9gd0eACcTtSD1gVuizX0MNC-0HY5faNEZi=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "attiko-lisbon",
@@ -1842,7 +1904,9 @@
   "menu_photo_urls": [
    "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb6JjwnUA9MyEflSiJyDCW1vHZFqCEFbvRji6rdURXnXBpEtOK3MMwn8rwRnPdH4-bzS46yQ5t9j7f8dT7eU0Tg7aU22YovzmVwXAzbC9aPQ1smay8fjXz3xDc_KJIm9QFcsxcQH0jntDTNf=w1200-h1200-k-no-rj-l85",
    "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb5NoZ2C8cy7YrZcEkviSinVj-MV0A-lW7W5mAYdMy0bidK4kMEiEWVg4pwtgXQuZXm1t1kuF5nh7to7zkdqpyBW0evcZebk05WhrSQkWpCxFnTVobP066tbaBI6J3jpoE32UwL-utK0FtOo=w1200-h1200-k-no-rj-l85"
-  ]
+  ],
+  "hours": [],
+  "match_reasons": []
  },
  {
   "id": "satori",
@@ -1909,7 +1973,10 @@
     "name": "Flamed salmon roll",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9QfzwdV6VyBM1rJ8I2Hqsrc0v9Nv5IMW-SkPJV0NDPtXQ85dKDdrvL1S9vzDx68YGhKmlQ4xOLO_WoRt2BOfg369tHirPXC8ho9hUO_1b0R6x7OBHgerZ3fQrbUHSxlZtW_A9avJWPlmWKZ=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "jncquoi-asia",
@@ -1965,7 +2032,10 @@
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-5.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-6.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-7.jpeg"
-  ]
+  ],
+  "dishes": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "go-juu",
@@ -2032,7 +2102,10 @@
     "name": "Wagyu",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9Sv6xGTWwMgLTa_nTUi2s6fKVVRMmy6zi-_DQzzXAFZwOmPVUrHUE3Lqa2-Pb4J2W-WhuNQk7bHyNttwONfST8P8xJma_kaUhl5GBzZvovgflOTvXJ-lKhBbQkGvVCIgomTI8od=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "feitoria",
@@ -2126,7 +2199,9 @@
     "name": "Chocolate meringue",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9S0Es9rhs37J9PRA1Z7WcRaj3o4vqKnTz0FwlyejmAmrP0jd9J2t-5O7Pq7CHOnZ2NQDA9Jje5x-tYLjoDADIZMPbIkgKRR5D9UX0DIY6JE62yX5XQDpnMhIQVZY9TYzzRrCF8Le_OtLFBC=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "cura",
@@ -2225,7 +2300,9 @@
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb6d-UVn7zBUi8ckU9ljlsKklNvVsYdT0oS6Y70ETz6lIiAcwn5eVc-z3Eaint-MN-EKBqsxDDLykIPBXOohy9gMpDUFBtJuA5TZX8VY1BCUctIFnoIrEQZRwJyOkq9CUa1TI9gtLIOz_pca=w1200-h1200-k-no-rj-l85"
    }
   ],
-  "menu_url": "https://www.fourseasons.com/lisbon/dining/restaurants/cura/?utm_source=google&utm_medium=organicsearch&utm_campaign=tor-lis-fab-mid-seo-na&utm_content=na-na&utm_term=na#menus"
+  "menu_url": "https://www.fourseasons.com/lisbon/dining/restaurants/cura/?utm_source=google&utm_medium=organicsearch&utm_campaign=tor-lis-fab-mid-seo-na&utm_content=na-na&utm_term=na#menus",
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "marlene",
@@ -2256,7 +2333,10 @@
     "name": "Caviar course",
     "photo_url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9RTVT0bMHouNygsuOOwhOubJah_mC_BgccbgSbsRZE653UDpRaoRvWvVJd_u6Ya0Ujj7nzzwFxKVx3s_TkMIfqqPCdISNTqc9j-813yUHftiaG0m926TpSOlub-0JbDZQjURtIoUaqYeOsx=w1200-h1200-k-no-rj-l85"
    }
-  ]
+  ],
+  "hours": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "zhanglala",
@@ -2328,7 +2408,9 @@
    "https://lh3.googleusercontent.com/gps-cs-s/ALf8eb7LpEQR1MuiuyJX-hwTYXRJbFad5vVkPrO_kStC68_QIJIEzrpjHyjIiCcbkCbfgM87IZsi83geWcUvFvFN22orhHMPsQHTMd_dM8orCaXbDAeQv-qO7T0KOngDXDmFWOVfw1Gl=w1200-h1200-k-no-rj-l85",
    "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9QsqepgZXdWdVQxwp1F6DfmEmcNrUq1RZthoDIL89w-4-PSzbrbbse99r3XBDFeXf4aPPxo_Fze4hRHrNhh0RzDF3wjirMRD3cQG7J6-ZZtjlN1oY7d5YXOG5tu_56ywxIA1jrBZ9vHXWU=w1200-h1200-k-no-rj-l85",
    "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9TenhjUA9F34XGIcmhUrwG7TAGEE_p-HQQeTvCSWFRJQ6zQsii5WMTzDsj64VyvIAhRWfsgNBUQh2ZKv8AU7eRnjAywxMzeFpHp0cRudZm1DR5MifCqft15UgYx50A0590u-NkYh6OZZX01=w1200-h1200-k-no-rj-l85"
-  ]
+  ],
+  "hours": [],
+  "match_reasons": []
  },
  {
   "id": "mercado-oriental",
@@ -2340,7 +2422,11 @@
   "price_level": 1,
   "photo_urls": [
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJAYrxkPozGQ0R7AhzParkqQc.jpeg"
-  ]
+  ],
+  "hours": [],
+  "dishes": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  },
  {
   "id": "sabores-do-sichuan",
@@ -2411,7 +2497,9 @@
   "menu_photo_urls": [
    "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9RnPIPv56lLmPBL2UqO_ljrjiN_s4bkityGAXO_mcT1dQ7CkzyNMYXKKVJUNoFqVQ8YBfyBhWko-bW673B1KL2n41ICIoIW_higr9vyqw0mukabFz3a7-bqtk6tKCmU2Of2bJvLD1-bfBhN=w1200-h1200-k-no-rj-l85",
    "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9SnCvrXOJFLmSrfAR_SAAUWZy9j0ARmG0SCPbrzxhNdcUNd6Vy-4qiIyOE8juAR_D-HX8v1ojFVvZOIhKymEqLQiJoRYpSSAfQeLaDYJqP0n0s8Af5FgY0NRkAh7OYsD8UcQeZgeMggx3_5=w1200-h1200-k-no-rj-l85"
-  ]
+  ],
+  "hours": [],
+  "match_reasons": []
  },
  {
   "id": "benja-cantina",
@@ -2431,6 +2519,10 @@
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-5.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-6.jpeg",
    "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-7.jpeg"
-  ]
+  ],
+  "hours": [],
+  "dishes": [],
+  "menu_photo_urls": [],
+  "match_reasons": []
  }
 ]

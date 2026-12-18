@@ -6,22 +6,12 @@
 import Foundation
 
 nonisolated struct ListDetailResponse: Decodable, Sendable {
-    struct Item: Decodable, Sendable {
-        let position: Int
-        let tag: String?
-        let blurb: String
-        let order: String?
-        let layout: String
-        let photoUrls: [String]
-        let restaurant: RestaurantResponse
-    }
-
     let slug: String
     let title: String
     let lede: String?
-    let kind: String
-    let coverPhotoUrl: String?
-    let endsAt: String?
+    let kind: PlaceList.Kind
+    let coverPhotoUrl: URL?
+    let endsAt: Date?
     let badge: String?
     let closing: String?
     let items: [Item]
@@ -30,21 +20,30 @@ nonisolated struct ListDetailResponse: Decodable, Sendable {
         PlaceList(
             id: slug,
             title: title,
-            kind: kind == "ranked" ? .ranked : .tagged,
+            kind: kind,
             lede: lede ?? "",
             closing: closing ?? "",
-            cover: coverPhotoUrl.flatMap(URL.init(string:)),
+            cover: coverPhotoUrl,
             badge: ListBadge.named(badge),
-            endsAt: endsAt.flatMap { try? Date($0, strategy: .iso8601) },
+            endsAt: endsAt,
             places: items.sorted { $0.position < $1.position }.map(\.place)
         )
+    }
+
+    struct Item: Decodable, Sendable {
+        let position: Int
+        let tag: String?
+        let blurb: String
+        let order: String?
+        let layout: ListPlace.Layout
+        let photoUrls: [URL]
+        let restaurant: RestaurantCardResponse
     }
 }
 
 nonisolated private extension ListDetailResponse.Item {
     var place: ListPlace {
         let card = restaurant.listPlace
-        let photos = photoUrls.compactMap(URL.init(string:))
         return ListPlace(
             restaurantID: card.restaurantID,
             name: card.name,
@@ -53,10 +52,10 @@ nonisolated private extension ListDetailResponse.Item {
             latitude: card.latitude,
             longitude: card.longitude,
             tag: tag,
-            layout: ListPlace.Layout(rawValue: layout) ?? .inset,
+            layout: layout,
             blurb: blurb,
             order: order,
-            photos: photos.isEmpty ? card.photos : photos
+            photos: photoUrls.isEmpty ? card.photos : photoUrls
         )
     }
 }
