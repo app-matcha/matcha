@@ -27,7 +27,12 @@
         /// The scenario the launch arguments ask for, `.normal` for a name it doesn't know, or nil when they ask for
         /// none and the app talks to the backend.
         static func launchScenario(from defaults: UserDefaults) -> Self? {
-            guard let name = defaults.string(forKey: defaultsKey) else { return nil }
+            launchScenario(named: defaults.string(forKey: defaultsKey))
+        }
+
+        /// The scenario called `name`, `.normal` for a name it doesn't know, or nil for no name.
+        static func launchScenario(named name: String?) -> Self? {
+            guard let name else { return nil }
             return Self(rawValue: name) ?? .normal
         }
     }

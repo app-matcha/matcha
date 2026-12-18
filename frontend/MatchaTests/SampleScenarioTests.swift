@@ -3,30 +3,23 @@
 //  MatchaTests
 //
 
-import Foundation
 import Testing
 
 @testable import Matcha
 
+// NOTE: these read names, not UserDefaults: the scheme's `-sampleScenario` launch argument sits in the argument
+// domain of every UserDefaults, the test host's too, and would win over any value a test sets.
 @MainActor
 struct SampleScenarioTests {
-    private let suiteName = "SampleScenarioTests.\(UUID().uuidString)"
-
-    private func defaults(scenario: String?) throws -> UserDefaults {
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defaults.set(scenario, forKey: SampleScenario.defaultsKey)
-        return defaults
+    @Test func noArgumentMeansTheLiveServices() {
+        #expect(SampleScenario.launchScenario(named: nil) == nil)
     }
 
-    @Test func noArgumentMeansTheLiveServices() throws {
-        #expect(SampleScenario.launchScenario(from: try defaults(scenario: nil)) == nil)
+    @Test func readsLaunchArgumentValue() {
+        #expect(SampleScenario.launchScenario(named: "homeError") == .homeError)
     }
 
-    @Test func readsLaunchArgumentValue() throws {
-        #expect(SampleScenario.launchScenario(from: try defaults(scenario: "homeError")) == .homeError)
-    }
-
-    @Test func unknownValueFallsBackToNormal() throws {
-        #expect(SampleScenario.launchScenario(from: try defaults(scenario: "notAScenario")) == .normal)
+    @Test func unknownValueFallsBackToNormal() {
+        #expect(SampleScenario.launchScenario(named: "notAScenario") == .normal)
     }
 }
