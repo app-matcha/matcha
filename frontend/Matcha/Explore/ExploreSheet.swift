@@ -29,14 +29,20 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         case halfway, expanded
     }
 
+    private enum Drag {
+        /// Began sideways, so it belongs to a shelf under the finger and leaves the sheet where it is.
+        case sideways
+        /// Moves the sheet. `origin` is where its top edge was drawn as the drag began, which mid-animation is
+        /// neither stop; `top` is where the drag has it now, before it gives way at the ends.
+        case moving(origin: Double, top: Double)
+    }
+
     @State private var stop = Stop.halfway
     @State private var height = 0.0
     /// The tab bar and home indicator under the sheet, which its background runs behind.
     @State private var bottomInset = 0.0
-    /// Where a drag has the sheet's top edge, before it gives way at the ends; nil when no drag is on.
-    @State private var dragTop: Double?
-    /// Where the sheet's top edge was drawn as the drag began, which mid-animation is neither stop.
-    @State private var dragOrigin: Double?
+    /// The drag that is on, if any.
+    @State private var drag: Drag?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// How far down the screen the resting sheet starts: high enough that the second shelf shows under the first,
@@ -55,18 +61,29 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             accessory: accessory,
             onSetExpanded: { settle(on: $0 ? .expanded : .halfway) },
             onDragChanged: { translation, presentedTop in
-                // Starts from where the sheet is drawn, so catching it mid-animation stops it under the finger
-                // instead of jumping to the stop it was heading for.
-                let origin = dragOrigin ?? presentedTop
-                dragOrigin = origin
-                dragTop = origin + translation
+                switch drag {
+                case nil where abs(translation.width) > abs(translation.height):
+                    drag = .sideways
+                case nil:
+                    // Starts from where the sheet is drawn, so catching it mid-animation stops it under the finger
+                    // instead of jumping to the stop it was heading for.
+                    drag = .moving(origin: presentedTop, top: presentedTop + translation.height)
+                case .moving(let origin, _)?:
+                    drag = .moving(origin: origin, top: origin + translation.height)
+                case .sideways?:
+                    break
+                }
             },
             onDragEnded: { predictedTranslation in
                 // Settles on the stop nearest to where the sheet would land, so a flick carries it further.
-                settle(on: nearestStop(to: (dragOrigin ?? position(of: stop)) + predictedTranslation))
+                if case .moving(let origin, _)? = drag {
+                    settle(on: nearestStop(to: origin + predictedTranslation.height))
+                }
+                drag = nil
             },
             onDragCancelled: {
-                if let dragTop { settle(on: nearestStop(to: dragTop)) }
+                if case .moving(_, let top)? = drag { settle(on: nearestStop(to: top)) }
+                drag = nil
             }
         )
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
@@ -83,7 +100,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
 
     /// Follows the finger between the two stops, and gives way only a little past them.
     private var top: Double {
-        let target = dragTop ?? position(of: stop)
+        let target = if case .moving(_, let top)? = drag { top } else { position(of: stop) }
         let highest = position(of: .expanded)
         let lowest = position(of: .halfway)
         if target < highest { return highest + (target - highest) / 4 }
@@ -105,9 +122,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     private func settle(on newStop: Stop) {
         withAnimation(reduceMotion ? nil : .snappy) {
             stop = newStop
-            dragTop = nil
+            drag = nil
         }
-        dragOrigin = nil
         isExpanded = newStop == .expanded
     }
 }

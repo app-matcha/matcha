@@ -24,9 +24,9 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
     let accessory: Accessory
     let onSetExpanded: (Bool) -> Void
     /// A drag moved: how far, and where the sheet's top edge was drawn at that moment.
-    let onDragChanged: (_ translation: Double, _ presentedTop: Double) -> Void
+    let onDragChanged: (_ translation: CGSize, _ presentedTop: Double) -> Void
     /// A drag ended: how far it would travel if it kept its speed.
-    let onDragEnded: (_ predictedTranslation: Double) -> Void
+    let onDragEnded: (_ predictedTranslation: CGSize) -> Void
     let onDragCancelled: () -> Void
 
     @State private var headerHeight = 0.0
@@ -63,7 +63,8 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
             .padding(.bottom, 4)
             .contentShape(.rect)
             .onGeometryChange(for: Double.self) { $0.size.height } action: { headerHeight = $0 }
-            .gesture(drag)
+            // Expanded, only the header moves the sheet; below that the whole sheet does, header included.
+            .gesture(drag, isEnabled: isExpanded)
 
             ScrollView {
                 content
@@ -108,7 +109,9 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
                 .allowsHitTesting(!isExpanded)
                 .accessibilityHidden(isExpanded)
         }
-        .gesture(drag, isEnabled: !isExpanded)
+        // NOTE: simultaneous, so a pull that starts on a shelf still moves the sheet; as an ordinary gesture it
+        // loses to the shelf's sideways scrolling and the sheet stays put.
+        .simultaneousGesture(drag, isEnabled: !isExpanded)
         .accessibilityActions {
             if isExpanded {
                 Button {
@@ -151,7 +154,7 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
             .updating($isDragging) { _, state, _ in
                 state = true
             }
-            .onChanged { onDragChanged($0.translation.height, top) }
-            .onEnded { onDragEnded($0.predictedEndTranslation.height) }
+            .onChanged { onDragChanged($0.translation, top) }
+            .onEnded { onDragEnded($0.predictedEndTranslation) }
     }
 }
