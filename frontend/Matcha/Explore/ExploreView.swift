@@ -32,6 +32,8 @@ struct ExploreView: View {
                 .safeAreaPadding(pinMargin)
                 .ignoresSafeArea()
                 .accessibilityHidden(isExpanded)
+                // Hidden under the expanded sheet, the map takes no touches, so no flick on the list can pan it.
+                .allowsHitTesting(!isExpanded)
 
                 ExploreSheet(
                     isExpanded: $isExpanded,
