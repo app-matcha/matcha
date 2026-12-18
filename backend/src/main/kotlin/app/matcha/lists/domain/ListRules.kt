@@ -11,6 +11,9 @@ object ListRules {
         val issues = mutableListOf<String>()
         if (list.items.isEmpty()) issues += "the list has no places"
         if (list.badgeSlug != null && list.endsAt == null) issues += "a list with a badge needs ends_at"
+        if (list.badgeSlug != null && list.badgeSlug !in Badges.SLUGS) {
+            issues += "the badge ${list.badgeSlug} is not one of ${Badges.SLUGS.joinToString(", ")}"
+        }
         if (list.cover != null && list.items.none { it.restaurantRef == list.cover.restaurantRef }) {
             issues += "the cover ${list.cover.restaurantRef}/${list.cover.number} is not a place on the list"
         }
