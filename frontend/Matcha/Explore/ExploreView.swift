@@ -14,6 +14,7 @@ struct ExploreView: View {
     @State private var isSearching = false
     @State private var sheetHeight = 0.0
     @State private var keyboardHeight = 0.0
+    @State private var topInset = 0.0
     /// Half a map pin, with room for its ring and shadow.
     @ScaledMetric(relativeTo: .body) private var pinMargin = 28.0
     @State private var position = MapCameraPosition.region(ExploreMap.lisbon)
@@ -38,7 +39,8 @@ struct ExploreView: View {
                 ExploreSheet(
                     isExpanded: $isExpanded,
                     visibleHeight: $sheetHeight,
-                    keyboardHeight: isSearching ? keyboardHeight : 0
+                    keyboardHeight: isSearching ? keyboardHeight : 0,
+                    topInset: topInset
                 ) {
                     SystemSearchBar(
                         text: $viewModel.query,
@@ -77,10 +79,13 @@ struct ExploreView: View {
                         .tint(.v2Text)
                 }
                 .accessibilityAction(.escape) { if isSearching { cancelSearch() } }
+                // Laid out from the top of the screen, so the expanded sheet covers the status bar itself.
+                .ignoresSafeArea(edges: .top)
                 // NOTE: the sheet keeps its stops when the keyboard opens, so it doesn't jump up and drop back down;
                 // the content gets room for the keyboard instead.
                 .ignoresSafeArea(.keyboard)
             }
+            .onGeometryChange(for: Double.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
             .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .onChange(of: isSearching) { _, searching in
