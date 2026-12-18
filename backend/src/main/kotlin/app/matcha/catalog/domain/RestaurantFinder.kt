@@ -1,7 +1,6 @@
 package app.matcha.catalog.domain
 
 import app.matcha.catalog.RestaurantTraits
-import java.time.Instant
 import java.util.UUID
 
 /** Reads restaurants in any status, without locking them. */

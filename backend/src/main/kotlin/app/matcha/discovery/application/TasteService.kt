@@ -45,11 +45,17 @@ class TasteService(
     }
 
     @ApplicationModuleListener
-    fun onPreferencesUpdated(event: PreferencesUpdated) = cravings.set(event.userId, event.cravings)
+    fun onPreferencesUpdated(event: PreferencesUpdated) {
+        cravings.set(event.userId, event.cravings)
+    }
 
     @ApplicationModuleListener
-    fun onUserDeleted(event: UserDeleted) = cravings.deleteUser(event.userId)
+    fun onUserDeleted(event: UserDeleted) {
+        cravings.deleteUser(event.userId)
+    }
 
     @ApplicationModuleListener
-    fun onUserMerged(event: UserMerged) = cravings.mergeUser(from = event.fromUserId, into = event.userId)
+    fun onUserMerged(event: UserMerged) {
+        cravings.mergeUser(from = event.fromUserId, into = event.userId)
+    }
 }

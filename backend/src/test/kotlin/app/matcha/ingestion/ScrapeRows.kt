@@ -42,9 +42,9 @@ object ScrapeRows {
 
     private val week = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-    fun newId() = "ChIJtest" + UUID.randomUUID().toString().replace("-", "")
+    fun newId() = "ChIJtest" + UUID.randomUUID().toString().replace(oldValue = "-", newValue = "")
 
-    fun everyDay(hours: String) = week.joinToString(",", "[", "]") { """{"day":"$it","hours":"$hours"}""" }
+    fun everyDay(hours: String) = week.joinToString(separator = ",", prefix = "[", postfix = "]") { """{"day":"$it","hours":"$hours"}""" }
 
     fun listFormat(
         id: String,
@@ -100,5 +100,13 @@ object ScrapeRows {
             rows.forEach { row -> appendLine(columns.joinToString(",") { quote(row[it].orEmpty()) }) }
         }
 
-    private fun quote(value: String) = if (value.any { it in ",\"\n" }) "\"" + value.replace("\"", "\"\"") + "\"" else value
+    private fun quote(value: String) =
+        if (value.any {
+                it in ",\"\n"
+            }
+        ) {
+            "\"" + value.replace(oldValue = "\"", newValue = "\"\"") + "\""
+        } else {
+            value
+        }
 }

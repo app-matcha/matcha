@@ -2,16 +2,17 @@ package app.matcha.platform.security
 
 import java.util.UUID
 
+/** The signed-in caller, resolved from the bearer token by [CurrentUserResolver]. */
 data class CurrentUser(
+    /** The Supabase user id. */
     val id: UUID,
+    /** Whether the caller signed in anonymously. */
     val isGuest: Boolean,
+    /** The sign-in providers linked to the account, such as `apple` or `email`. */
     val providers: Set<String> = emptySet(),
-) {
-    fun requireAccount() {
-        if (isGuest) throw AccountRequiredException()
-    }
+)
+
+/** Throws [AccountRequiredException] when the caller is a guest. */
+fun CurrentUser.requireAccount() {
+    if (isGuest) throw AccountRequiredException()
 }
-
-class AccountRequiredException : RuntimeException("This action needs an account")
-
-class AccountClosedException : RuntimeException("This account was deleted or merged into another account")

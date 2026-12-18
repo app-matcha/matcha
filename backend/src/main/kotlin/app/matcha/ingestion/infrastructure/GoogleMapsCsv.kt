@@ -47,8 +47,8 @@ class GoogleMapsCsv(
                         listOfNotNull(Cleaning.text(f["categoryName"])) + categories.values().map { it.asString() },
                         f["category"],
                     ),
-                permanentlyClosed = Cleaning.flag(f["permanentlyClosed"]),
-                temporarilyClosed = Cleaning.flag(f["temporarilyClosed"]),
+                isPermanentlyClosed = Cleaning.flag(f["permanentlyClosed"]),
+                isTemporarilyClosed = Cleaning.flag(f["temporarilyClosed"]),
                 scrapedAt = seenAt,
             ),
         )
@@ -68,11 +68,11 @@ class GoogleMapsCsv(
         lat: Double,
         lng: Double,
     ): Boolean {
-        val placeholder = lat == 0.0 && lng == 0.0
-        return lat in -MAX_LATITUDE..MAX_LATITUDE && lng in -MAX_LONGITUDE..MAX_LONGITUDE && !placeholder
+        val isPlaceholder = lat == 0.0 && lng == 0.0
+        return lat in -MAX_LATITUDE..MAX_LATITUDE && lng in -MAX_LONGITUDE..MAX_LONGITUDE && !isPlaceholder
     }
 
-    /** The JSON in [value], a missing node when there is no value, or null when the value is not JSON. */
+    // The JSON in the value, a missing node when there is no value, or null when the value is not JSON.
     private fun json(value: String?): JsonNode? =
         if (value.isNullOrBlank()) {
             json.missingNode()

@@ -31,9 +31,12 @@ class SwipeMatching(
         val matches =
             recorded.newLikes.mapNotNull { like ->
                 val fit = taste.fit(traits[like.restaurantId])
-                if (fit < properties.matchThreshold) return@mapNotNull null
-                events.publishEvent(MatchMade(userId, like.restaurantId, fit, like.deckId))
-                SwipeBatchView.MatchView(like.restaurantId, fit)
+                if (fit < properties.matchThreshold) {
+                    null
+                } else {
+                    events.publishEvent(MatchMade(userId = userId, restaurantId = like.restaurantId, tasteFit = fit, deckId = like.deckId))
+                    SwipeBatchView.MatchView(like.restaurantId, fit)
+                }
             }
         return SwipeBatchView(recorded.accepted, matches)
     }

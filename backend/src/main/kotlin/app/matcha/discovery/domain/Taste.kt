@@ -17,7 +17,7 @@ class Taste private constructor(
     fun fit(traits: RestaurantTraits?): Int {
         val tags = traits?.tags.orEmpty().sumOf { weights[it] ?: 0.0 }
         val score = tags + if (price != null && traits?.priceLevel == price) PRICE_WEIGHT else 0.0
-        return (HALF + HALF * tanh(score / SCALE)).roundToInt().coerceIn(0, MAX_FIT)
+        return (HALF + HALF * tanh(score / SCALE)).roundToInt().coerceIn(minimumValue = 0, maximumValue = MAX_FIT)
     }
 
     fun reasons(

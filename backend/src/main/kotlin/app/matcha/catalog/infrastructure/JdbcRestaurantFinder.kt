@@ -11,10 +11,7 @@ import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.Tag
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
-import java.sql.ResultSet
-import java.sql.Timestamp
 import java.sql.Types
-import java.time.Instant
 import java.util.UUID
 
 /** Reads restaurants and what they list, without locks. */
@@ -37,7 +34,7 @@ class JdbcRestaurantFinder(
                     where r.id = ?
                     """.trimIndent(),
                 ).param(id)
-                .query { rs, _ -> Triple(rs.toRestaurant(), rs.getString("area_name"), rs.getString("timezone")) }
+                .query { rs, _ -> Triple(first = rs.toRestaurant(), second = rs.getString("area_name"), third = rs.getString("timezone")) }
                 .optional()
                 .orElse(null) ?: return null
         val photos =
@@ -114,10 +111,10 @@ class JdbcRestaurantFinder(
                 ).param("ids", arrayLiteral(ids))
                 .query { rs, _ ->
                     TraitRow(
-                        rs.getObject("id", UUID::class.java),
-                        rs.intOrNull("price_level"),
-                        rs.getString("kind"),
-                        rs.getString("slug"),
+                        id = rs.getObject("id", UUID::class.java),
+                        priceLevel = rs.intOrNull("price_level"),
+                        kind = rs.getString("kind"),
+                        slug = rs.getString("slug"),
                     )
                 }.list()
         return rows.groupBy { it.id }.mapValues { (_, group) ->
@@ -186,6 +183,14 @@ class JdbcRestaurantFinder(
                 "select weekday, opens_minute, closes_minute from catalog_opening_hours " +
                     "where restaurant_id = ? order by weekday, opens_minute",
             ).param(id)
-            .query { rs, _ -> OpeningInterval(rs.getInt("weekday"), rs.getInt("opens_minute"), rs.getInt("closes_minute")) }
-            .list()
+            .query {
+                rs,
+                _,
+                ->
+                OpeningInterval(
+                    weekday = rs.getInt("weekday"),
+                    opensMinute = rs.getInt("opens_minute"),
+                    closesMinute = rs.getInt("closes_minute"),
+                )
+            }.list()
 }

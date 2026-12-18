@@ -36,7 +36,9 @@ class SupabaseAuthAdminTest {
     private val url = "http://127.0.0.1:${server.address.port}"
 
     @AfterEach
-    fun stop() = server.stop(0)
+    fun stop() {
+        server.stop(0)
+    }
 
     @Test
     fun `deletes the auth user with the service key`() {

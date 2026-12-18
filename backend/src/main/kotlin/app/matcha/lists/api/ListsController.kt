@@ -35,7 +35,9 @@ class ListsController(
     fun save(
         user: CurrentUser,
         @PathVariable slug: String,
-    ) = queries.save(user.id, slug)
+    ) {
+        queries.save(user.id, slug)
+    }
 
     private companion object {
         val CITY = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")

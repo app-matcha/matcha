@@ -34,7 +34,7 @@ internal fun RestaurantDetails.adminView(highlight: Highlight?): AdminRestaurant
         address = r.address,
         phone = r.phone,
         website = r.website,
-        location = r.location?.let { Point(it.lat, it.lng) },
+        location = r.location?.let { Point(lat = it.lat, lng = it.lng) },
         areaId = r.areaId,
         areaName = areaName,
         priceLevel = r.priceLevel,
@@ -47,7 +47,7 @@ internal fun RestaurantDetails.adminView(highlight: Highlight?): AdminRestaurant
         menuPhotos = menuPhotoUrls,
         dishes = dishes.map { AdminDish(it.name, it.priceCents, it.photoUrl) },
         tags = tags.map { it.slug },
-        hours = hours.intervals.map { AdminHours(it.weekday, it.opensMinute, it.closesMinute) },
+        hours = hours.intervals.map { AdminHours(weekday = it.weekday, opensMinute = it.opensMinute, closesMinute = it.closesMinute) },
         highlight = highlight?.value,
         missing = PublishRules.missing(this),
         source = r.source,
@@ -58,4 +58,4 @@ internal fun RestaurantDetails.adminView(highlight: Highlight?): AdminRestaurant
 }
 
 /** The text with its ends trimmed, or null when nothing is left. */
-internal fun String?.blankToNull(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
+internal fun String?.blankToNull(): String? = this?.run { trim().takeIf { it.isNotEmpty() } }

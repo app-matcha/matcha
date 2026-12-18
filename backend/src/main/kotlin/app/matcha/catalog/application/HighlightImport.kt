@@ -7,19 +7,6 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-data class HighlightRow(
-    val restaurant: String,
-    val kind: String?,
-)
-
-data class HighlightReport(
-    val rows: Int,
-    val hot: Int,
-    val new: Int,
-    val unknownRestaurants: List<String>,
-    val invalidKinds: List<String>,
-)
-
 /**
  * Sets which places are hot or new from a curator's file. The file is the whole set: a place left out of it loses
  * its mark. A file with any unknown restaurant or kind changes nothing, so a typo never clears the deck's lead.
@@ -46,11 +33,11 @@ class HighlightImport(
         }
         if (unknown.isEmpty() && invalid.isEmpty()) highlights.replaceHighlights(marks)
         return HighlightReport(
-            rows.size,
-            marks.values.count { it == Highlight.HOT },
-            marks.values.count { it == Highlight.NEW },
-            unknown,
-            invalid,
+            rows = rows.size,
+            hot = marks.values.count { it == Highlight.HOT },
+            new = marks.values.count { it == Highlight.NEW },
+            unknownRestaurants = unknown,
+            invalidKinds = invalid,
         )
     }
 }

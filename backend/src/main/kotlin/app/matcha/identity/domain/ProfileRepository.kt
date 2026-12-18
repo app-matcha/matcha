@@ -26,23 +26,5 @@ interface ProfileRepository {
         exceptUserId: UUID,
     ): Boolean
 
-    fun preferences(userId: UUID): Preferences
-
-    fun savePreferences(
-        userId: UUID,
-        preferences: Preferences,
-    )
-
     fun delete(userId: UUID): Boolean
 }
-
-enum class ClosedReason(
-    val value: String,
-) {
-    DELETED("deleted"),
-    MERGED("merged"),
-}
-
-class UsernameTakenException(
-    cause: Throwable,
-) : RuntimeException("Username is taken", cause)

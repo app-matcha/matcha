@@ -97,3 +97,15 @@ tasks.bootJar {
 tasks.jar {
     enabled = false
 }
+
+// The plain detekt task has no type resolution, so rules that need types (UnsafeCallOnNullableType,
+// UnsafeCast, IgnoredReturnValue and others) only run in detektMain and detektTest.
+tasks.check {
+    dependsOn(tasks.named("detektMain"), tasks.named("detektTest"))
+}
+
+// detekt gives detektTest the plain main jar as the friend path that may see main's internals, but this build
+// only makes the boot jar, so detektTest gets the main class folders instead.
+tasks.named<dev.detekt.gradle.Detekt>("detektTest") {
+    friendPaths.setFrom(sourceSets.main.map { it.output.classesDirs })
+}

@@ -16,12 +16,3 @@ object PublishRules {
     /** The required fields that [details] lacks, in a fixed order. */
     fun missing(details: RestaurantDetails): List<String> = REQUIRED.filterNot { (_, isPresent) -> isPresent(details) }.map { it.first }
 }
-
-class NotPublishableException(
-    val missing: List<String>,
-) : RuntimeException("Missing ${missing.joinToString(", ")}")
-
-class InvalidTransitionException(
-    from: RestaurantStatus,
-    to: RestaurantStatus,
-) : RuntimeException("Cannot move a ${from.value} restaurant to ${to.value}")

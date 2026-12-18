@@ -20,14 +20,6 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 
-data class CloseInput(
-    val reason: String? = null,
-)
-
-data class UploadedPhoto(
-    val url: String,
-)
-
 /** The admin page's endpoints for places. Only admins reach /v1/admin (see AdminAccess). */
 @RestController
 class AdminCatalogController(
@@ -40,7 +32,7 @@ class AdminCatalogController(
         @RequestParam(required = false) status: String?,
         @RequestParam(defaultValue = "50") limit: Int,
         @RequestParam(defaultValue = "0") offset: Int,
-    ): AdminRestaurantPage = admin.browse(q, status, limit, offset)
+    ): AdminRestaurantPage = admin.browse(text = q, status = status, limit = limit, offset = offset)
 
     @PostMapping("/v1/admin/restaurants")
     @ResponseStatus(HttpStatus.CREATED)

@@ -28,17 +28,13 @@ class PlaceDetailsCsv(
         val unreadable = mutableListOf<String>()
         CsvRows.read(reader).forEachIndexed { i, row ->
             val id = placeId(row)
-            when {
-                id == null -> {
-                    unreadable += "row ${i + 1}: no Google place id"
-                }
-
-                else -> {
-                    try {
-                        rows += detailsRow(source, id, row, photos[id].orEmpty())
-                    } catch (e: CsvFormatException) {
-                        unreadable += "$id: ${e.message}"
-                    }
+            if (id == null) {
+                unreadable += "row ${i + 1}: no Google place id"
+            } else {
+                try {
+                    rows += detailsRow(source = source, id = id, row = row, scraped = photos[id].orEmpty())
+                } catch (e: CsvFormatException) {
+                    unreadable += "$id: ${e.message.orEmpty()}"
                 }
             }
         }
@@ -52,7 +48,7 @@ class PlaceDetailsCsv(
             .mapIndexed { i, row ->
                 val url =
                     row[URL].text()?.takeIf { it.startsWith(HTTPS) } ?: throw CsvFormatException("photo row ${i + 1}: url must be https")
-                row.getValue(PLACE_ID).trim() to PlacePhoto(row.getValue(KIND).trim(), row["name"].text(), url)
+                row.getValue(PLACE_ID).trim() to PlacePhoto(kind = row.getValue(KIND).trim(), name = row["name"].text(), url = url)
             }.groupBy({ it.first }, { it.second })
 
     private fun placeId(row: Map<String, String>): String? =
@@ -76,18 +72,21 @@ class PlaceDetailsCsv(
             photoUrls = gallery.ifEmpty { array(row, "imageUrls").map { it.asString() }.filter { it.startsWith(HTTPS) } },
             hours =
                 array(row, "openingHours")
-                    .mapNotNull { day -> day["day"]?.asString()?.let { it to (day["hours"]?.asString() ?: "") } }
+                    .mapNotNull { day -> day["day"]?.asString()?.let { it to day["hours"]?.asString().orEmpty() } }
                     .toMap(),
             priceRange = row["price"].text()?.takeIf(PRICE_RANGE::matches),
             menuUrl = row["menu"].text()?.takeIf { it.startsWith(HTTPS) || it.startsWith("http://") },
             bookingUrl = booking?.first,
             bookingProvider = booking?.second,
             menuPhotoUrls = scraped.filter { it.kind == "menu" }.map { it.url },
-            dishes = scraped.filter { it.kind == "dish" }.mapNotNull { photo -> photo.name?.let { DishPhoto(it, photo.url) } },
+            dishes =
+                scraped.filter { it.kind == "dish" }.mapNotNull { photo ->
+                    photo.name?.let { DishPhoto(name = it, photoUrl = photo.url) }
+                },
         )
     }
 
-    /** The table reservation link, else the Google reservation page of the first reservation provider, with its name. */
+    // The table reservation link, else the Google reservation page of the first reservation provider, with its name.
     private fun booking(row: Map<String, String>): Pair<String, String?>? {
         val link =
             array(row, "tableReservationLinks")
@@ -103,7 +102,7 @@ class PlaceDetailsCsv(
 
     private fun host(url: String): String? = runCatching { URI(url).host }.getOrNull()
 
-    /** The items of the JSON array in [column], none when it is empty; a column that is not a JSON array fails the row. */
+    // The items of the JSON array in the column, none when it is empty; a column that is not a JSON array fails the row.
     private fun array(
         row: Map<String, String>,
         column: String,
@@ -113,13 +112,13 @@ class PlaceDetailsCsv(
             try {
                 json.readTree(text)
             } catch (e: JacksonException) {
-                throw CsvFormatException("$column is not JSON: ${e.originalMessage}")
+                throw CsvFormatException("$column is not JSON: ${e.originalMessage}", e)
             }
         if (!node.isArray) throw CsvFormatException("$column is not a JSON array")
         return node.values().toList()
     }
 
-    private fun String?.text() = this?.trim()?.takeIf { it.isNotEmpty() && it != "[]" }
+    private fun String?.text() = this?.run { trim().takeIf { it.isNotEmpty() && it != "[]" } }
 
     private companion object {
         const val HTTPS = "https://"

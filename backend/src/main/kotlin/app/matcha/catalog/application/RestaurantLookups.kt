@@ -12,7 +12,7 @@ import java.util.UUID
 class RestaurantLookups(
     private val finder: RestaurantFinder,
 ) : RestaurantLookup {
-    override fun byPlaceId(placeId: String): UUID? = finder.findBySource(PlaceSources.GOOGLE, placeId.trim())?.id
+    override fun byPlaceId(placeId: String): UUID? = finder.findBySource(source = PlaceSources.GOOGLE, externalId = placeId.trim())?.id
 
     override fun byReference(reference: String): UUID? {
         val key = reference.trim()

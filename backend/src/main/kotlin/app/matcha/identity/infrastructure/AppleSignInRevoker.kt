@@ -92,7 +92,7 @@ class AppleSignInRevoker(
 
     private fun privateKey(): PrivateKey {
         // An env var may carry the PEM's line breaks as literal \n.
-        val pem = apple.privateKey.replace("\\n", "\n").replace(Regex("-----(BEGIN|END) [A-Z ]+-----"), "")
+        val pem = apple.privateKey.replace(oldValue = "\\n", newValue = "\n").replace(Regex("-----(BEGIN|END) [A-Z ]+-----"), "")
         return KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(Base64.getMimeDecoder().decode(pem)))
     }
 

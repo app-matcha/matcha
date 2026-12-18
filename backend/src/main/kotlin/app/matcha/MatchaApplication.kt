@@ -22,13 +22,10 @@ class MatchaApplication {
 
 /** Serves the API, or runs the one-off commands its arguments ask for and exits. */
 fun main(args: Array<String>) {
+    // NOTE: the context serves requests after main returns, so it must not be closed here.
+    @Suppress("MissingUseCall")
     val context = runApplication<MatchaApplication>(args = args)
-    if (context
-            .getBeanProvider(OneOffCommand::class.java)
-            .stream()
-            .findAny()
-            .isPresent
-    ) {
+    if (context.getBeanNamesForType(OneOffCommand::class.java).isNotEmpty()) {
         exitProcess(SpringApplication.exit(context))
     }
 }

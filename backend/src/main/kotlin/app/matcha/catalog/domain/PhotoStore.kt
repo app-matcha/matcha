@@ -11,7 +11,10 @@ interface PhotoStore {
         sourceUrl: String,
     ): String?
 
-    /** Stores [bytes] under [key] and returns the public URL. Fails with [PhotoStorageUnavailableException] when photo storage is not set up. */
+    /**
+     * Stores [bytes] under [key] and returns the public URL. Fails with [PhotoStorageUnavailableException] when photo
+     * storage is not set up.
+     */
     fun upload(
         key: String,
         bytes: ByteArray,

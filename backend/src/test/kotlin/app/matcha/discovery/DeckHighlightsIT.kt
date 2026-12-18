@@ -38,7 +38,7 @@ class DeckHighlightsIT(
     @Autowired val jdbc: JdbcTemplate,
     @Autowired val json: JsonMapper,
 ) {
-    private val allDay = (1..7).map { OpeningInterval(it, 0, OpeningInterval.MINUTES_PER_DAY) }
+    private val allDay = (1..7).map { OpeningInterval(weekday = it, opensMinute = 0, closesMinute = OpeningInterval.MINUTES_PER_DAY) }
 
     // NOTE: the marks are one set for the whole catalog, so each test clears them for the tests after it.
     @AfterEach
@@ -76,7 +76,10 @@ class DeckHighlightsIT(
         val new = restaurants.published("Highlight New", at.first + 0.0045 to at.second, hours = allDay)
         val slug = jdbc.single<String>("select slug from catalog_restaurant where id = ?", new)
 
-        val report = highlights.run(listOf(HighlightRow(hotFurther.toString(), "hot"), HighlightRow(slug, "NEW")))
+        val report =
+            highlights.run(
+                listOf(HighlightRow(restaurant = hotFurther.toString(), kind = "hot"), HighlightRow(restaurant = slug, kind = "NEW")),
+            )
         assertThat(report.hot).isEqualTo(1)
         assertThat(report.new).isEqualTo(1)
 
@@ -93,9 +96,9 @@ class DeckHighlightsIT(
     @Test
     fun `once the user's taste is known, hot and new places get no lead`() {
         val at = 38.7300 to -9.1250
-        val near = restaurants.published("Taste Near", at, tags = listOf("sushi"), hours = allDay)
-        val hot = restaurants.published("Taste Hot", at.first + 0.0045 to at.second, tags = listOf("sushi"), hours = allDay)
-        highlights.run(listOf(HighlightRow(hot.toString(), "hot")))
+        val near = restaurants.published(name = "Taste Near", at = at, tags = listOf("sushi"), hours = allDay)
+        val hot = restaurants.published(name = "Taste Hot", at = at.first + 0.0045 to at.second, tags = listOf("sushi"), hours = allDay)
+        highlights.run(listOf(HighlightRow(restaurant = hot.toString(), kind = "hot")))
         val userId = UUID.randomUUID()
         mvc
             .post("/v1/swipes") {
@@ -105,7 +108,7 @@ class DeckHighlightsIT(
                     """{"swipes":[{"id":"${UUID.randomUUID()}","restaurant_id":"$near","action":"like",""" +
                     """"client_ts":"2026-12-17T12:00:00Z"}]}"""
             }.andExpect { status { isOk() } }
-        val other = restaurants.published("Taste Near Two", at, tags = listOf("sushi"), hours = allDay)
+        val other = restaurants.published(name = "Taste Near Two", at = at, tags = listOf("sushi"), hours = allDay)
 
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             assertThat(tastes.taste(userId).isKnown).isTrue()
@@ -129,16 +132,16 @@ class DeckHighlightsIT(
         val bad =
             highlights.run(
                 listOf(
-                    HighlightRow(second.toString(), "new"),
-                    HighlightRow("no-such-place", "hot"),
-                    HighlightRow(first.toString(), "trendy"),
+                    HighlightRow(restaurant = second.toString(), kind = "new"),
+                    HighlightRow(restaurant = "no-such-place", kind = "hot"),
+                    HighlightRow(restaurant = first.toString(), kind = "trendy"),
                 ),
             )
         assertThat(bad.unknownRestaurants).containsExactly("no-such-place")
         assertThat(bad.invalidKinds).containsExactly(first.toString())
         assertThat(marked()).containsExactly(first to "hot")
 
-        highlights.run(listOf(HighlightRow(second.toString(), "new")))
+        highlights.run(listOf(HighlightRow(restaurant = second.toString(), kind = "new")))
         assertThat(marked()).containsExactly(second to "new")
     }
 

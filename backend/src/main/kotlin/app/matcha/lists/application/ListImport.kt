@@ -12,48 +12,7 @@ import app.matcha.lists.domain.ListStatus
 import app.matcha.lists.domain.PhotoRef
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
-import java.time.Instant
-import java.time.LocalDate
 import java.util.UUID
-
-/** One list as its file in the dataset repo writes it. */
-data class ListFile(
-    val slug: String?,
-    val city: String?,
-    val kind: String?,
-    val status: String?,
-    val checked: LocalDate?,
-    val title: String?,
-    val lede: String?,
-    val closing: String?,
-    val cover: String?,
-    val startsAt: Instant?,
-    val endsAt: Instant?,
-    val badge: String?,
-    val featured: Boolean,
-    val position: Int,
-    val places: List<ListFilePlace>,
-    /** Fields the file has but that could not be read, such as a date that is not a date; the list is not imported. */
-    val unreadable: List<String> = emptyList(),
-)
-
-data class ListFilePlace(
-    val restaurant: String?,
-    val placeId: String?,
-    val name: String?,
-    val tag: String?,
-    val layout: String?,
-    val blurb: String?,
-    val order: String?,
-    val photos: List<Int>,
-)
-
-data class ListImportResult(
-    val slug: String,
-    /** The status the list was saved with, or null when the file could not be read. */
-    val status: String?,
-    val issues: List<String>,
-)
 
 @Service
 class ListImport(
@@ -65,22 +24,22 @@ class ListImport(
     fun run(files: List<ListFile>): List<ListImportResult> = files.map { file -> tx.execute { import(file) } }
 
     private fun import(file: ListFile): ListImportResult {
-        val slug = file.slug?.trim().orEmpty()
+        val slug = file.slug.trimmedOrNull().orEmpty()
         val errors = errors(file, slug)
         if (errors.isNotEmpty()) return ListImportResult(slug.ifEmpty { "(no slug)" }, null, errors)
         val items =
             file.places.mapIndexed { i, place ->
                 val ref = requireNotNull(place.restaurant).trim()
-                val placeId = place.placeId?.trim()?.takeIf { it.isNotEmpty() }
+                val placeId = place.placeId.trimmedOrNull()
                 ListItem(
                     position = i + 1,
                     restaurantId = placeId?.let(lookup::byPlaceId) ?: lookup.byReference(ref),
                     restaurantRef = ref,
                     placeId = placeId,
-                    name = place.name?.trim()?.takeIf { it.isNotEmpty() } ?: ref,
-                    tag = place.tag?.trim()?.takeIf { it.isNotEmpty() },
-                    blurb = place.blurb?.trim().orEmpty(),
-                    orderLine = place.order?.trim()?.takeIf { it.isNotEmpty() },
+                    name = place.name.trimmedOrNull() ?: ref,
+                    tag = place.tag.trimmedOrNull(),
+                    blurb = place.blurb.trimmedOrNull().orEmpty(),
+                    orderLine = place.order.trimmedOrNull(),
                     layout = requireNotNull(ItemLayout.fromValue(place.layout)),
                     photos = place.photos,
                 )
@@ -94,13 +53,13 @@ class ListImport(
                 kind = requireNotNull(ListKind.fromValue(file.kind)),
                 status = ListStatus.DRAFT,
                 title = requireNotNull(file.title).trim(),
-                lede = file.lede?.trim()?.takeIf { it.isNotEmpty() },
-                closing = file.closing?.trim()?.takeIf { it.isNotEmpty() },
+                lede = file.lede.trimmedOrNull(),
+                closing = file.closing.trimmedOrNull(),
                 cover = file.cover?.let(PhotoRef::parse),
                 startsAt = file.startsAt,
                 endsAt = file.endsAt,
-                badgeSlug = file.badge?.trim()?.takeIf { it.isNotEmpty() },
-                featured = file.featured,
+                badgeSlug = file.badge.trimmedOrNull(),
+                isFeatured = file.isFeatured,
                 position = file.position,
                 checkedOn = file.checked,
                 issues = emptyList(),
@@ -145,6 +104,8 @@ class ListImport(
             if (ItemLayout.fromValue(place.layout) == null) add("$label: layout must be lead, inset or pair")
             if (place.photos.any { it < 1 }) add("$label: photo numbers start at 1")
         }
+
+    private fun String?.trimmedOrNull(): String? = this?.run { trim().takeIf { it.isNotEmpty() } }
 
     private companion object {
         val SLUG = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")

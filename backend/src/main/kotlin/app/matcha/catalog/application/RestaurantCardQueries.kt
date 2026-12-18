@@ -30,16 +30,16 @@ class RestaurantCardQueries(
             decks.deck(
                 DeckQuery(
                     areaId = query.areaId,
-                    near = query.near?.let { GeoPoint(it.lat, it.lng) },
+                    near = query.near?.let { GeoPoint(lat = it.lat, lng = it.lng) },
                     radiusM = query.radiusM,
                     limit = query.limit,
                     excluded = query.excluded,
                     prices = query.prices,
                     dietary = query.dietary,
-                    beyondArea = query.beyondArea,
+                    isBeyondArea = query.isBeyondArea,
                     only = query.only,
-                    openAt = now.takeIf { query.openNow },
-                    lateOn = now.takeIf { query.lateNight },
+                    openAt = now.takeIf { query.isOpenNow },
+                    lateOn = now.takeIf { query.isLateNight },
                 ),
             )
         val hours = decks.hours(entries.map { it.id })
@@ -47,7 +47,7 @@ class RestaurantCardQueries(
             val local = hours[entry.id]
             val isOpenNow =
                 local?.hours?.takeIf { it.isKnown }?.isOpen(now.atZone(ZoneId.of(local.timezone ?: DEFAULT_ZONE)))
-            CardCandidate(entry.id, entry.distanceM, entry.awayM, isOpenNow)
+            CardCandidate(id = entry.id, distanceM = entry.distanceM, awayM = entry.awayM, isOpenNow = isOpenNow)
         }
     }
 

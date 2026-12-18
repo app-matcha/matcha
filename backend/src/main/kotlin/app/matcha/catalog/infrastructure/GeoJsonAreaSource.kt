@@ -4,16 +4,10 @@ import app.matcha.catalog.domain.AreaBoundary
 import app.matcha.catalog.domain.AreaSource
 import app.matcha.catalog.domain.City
 import app.matcha.catalog.domain.CityAreas
-import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.core.io.ResourceLoader
 import org.springframework.stereotype.Component
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
-
-@ConfigurationProperties("matcha.catalog.areas")
-data class AreaFiles(
-    val files: List<String> = listOf("classpath:catalog/areas-lisbon.geojson"),
-)
 
 @Component
 class GeoJsonAreaSource(

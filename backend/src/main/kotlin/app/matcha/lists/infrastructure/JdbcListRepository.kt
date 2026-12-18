@@ -53,10 +53,10 @@ class JdbcListRepository(
             .param("startsAt", list.startsAt?.let(Timestamp::from))
             .param("endsAt", list.endsAt?.let(Timestamp::from))
             .param("badge", list.badgeSlug)
-            .param("featured", list.featured)
+            .param("featured", list.isFeatured)
             .param(POSITION, list.position)
             .param("checkedOn", list.checkedOn?.let(Date::valueOf))
-            .param("issues", list.issues.joinToString("\n") { it.replace('\n', ' ') })
+            .param("issues", list.issues.joinToString("\n") { it.replace(oldChar = '\n', newChar = ' ') })
             .update()
         saveItems(list)
     }
@@ -161,10 +161,10 @@ class JdbcListRepository(
             startsAt = rs.getTimestamp("starts_at")?.toInstant(),
             endsAt = rs.getTimestamp("ends_at")?.toInstant(),
             badgeSlug = rs.getString("badge_slug"),
-            featured = rs.getBoolean("featured"),
+            isFeatured = rs.getBoolean("featured"),
             position = rs.getInt(POSITION),
             checkedOn = rs.getDate("checked_on")?.toLocalDate(),
-            issues = (rs.getArray("issues").array as Array<*>).map { it.toString() },
+            issues = (rs.getArray("issues").array as Array<*>).filterIsInstance<String>(),
             items = emptyList(),
         )
 

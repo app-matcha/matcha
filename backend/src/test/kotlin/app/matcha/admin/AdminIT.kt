@@ -1,7 +1,6 @@
 package app.matcha.admin
 
 import app.matcha.catalog.application.CuratedPhotos
-import app.matcha.catalog.application.Curation
 import app.matcha.contracts.OpenApiContractIT
 import app.matcha.ingestion.ScrapeRows
 import app.matcha.support.IntegrationTest
@@ -11,6 +10,7 @@ import app.matcha.support.TestTokens
 import app.matcha.support.single
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -26,13 +26,13 @@ import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ObjectNode
 import java.util.UUID
 
 @IntegrationTest
 class AdminIT(
     @Autowired val mvc: MockMvc,
     @Autowired val restaurants: TestRestaurants,
-    @Autowired val curation: Curation,
     @Autowired val photos: CuratedPhotos,
     @Autowired val jdbc: JdbcTemplate,
     @Autowired val mapper: JsonMapper,
@@ -144,7 +144,7 @@ class AdminIT(
                 .get("/v1/admin/restaurants/$id") { header("Authorization", admin) }
                 .andExpect { status { isOk() } }
                 .matchesContract()
-                .json() as tools.jackson.databind.node.ObjectNode
+                .json() as ObjectNode
         val changes = { jdbc.queryForObject("select count(*) from catalog_restaurant_change where restaurant_id = ?", Int::class.java, id) }
         val before = changes()
         mvc
@@ -218,7 +218,7 @@ class AdminIT(
                 file(MockMultipartFile("file", "dish.jpg", "image/jpeg", byteArrayOf(1, 2, 3)))
             }.andExpect {
                 status { isCreated() }
-                jsonPath("$.url") { value(org.hamcrest.Matchers.startsWith("https://photos.test/curated/$id/")) }
+                jsonPath("$.url") { value(startsWith("https://photos.test/curated/$id/")) }
             }
         assertThat(photoStore.uploaded.filter { it.startsWith("curated/$id/") }).hasSize(1)
 
@@ -264,7 +264,7 @@ class AdminIT(
             .put("/v1/admin/lists/$slug") {
                 header("Authorization", admin)
                 contentType = MediaType.APPLICATION_JSON
-                content = body("[2, 1]", "\"2027-01-31\"")
+                content = body(photos = "[2, 1]", endsAt = "\"2027-01-31\"")
             }.andExpect {
                 status { isOk() }
                 jsonPath("$.status") { value("live") }

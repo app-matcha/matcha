@@ -1,7 +1,5 @@
 package app.matcha.catalog.domain
 
-import app.matcha.catalog.RestaurantTraits
-import java.time.Instant
 import java.util.UUID
 
 /** Replaces what a restaurant lists: its hours, tags, photos, menu photos and dishes. */

@@ -59,9 +59,9 @@ class ExploreIT(
         val plain = restaurants.published("Explore Plain", at)
         highlights.run(
             listOf(
-                HighlightRow(hotFar.toString(), "hot"),
-                HighlightRow(hotNear.toString(), "hot"),
-                HighlightRow(new.toString(), "new"),
+                HighlightRow(restaurant = hotFar.toString(), kind = "hot"),
+                HighlightRow(restaurant = hotNear.toString(), kind = "hot"),
+                HighlightRow(restaurant = new.toString(), kind = "new"),
             ),
         )
 

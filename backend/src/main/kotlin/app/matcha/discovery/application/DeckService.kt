@@ -3,7 +3,7 @@ package app.matcha.discovery.application
 import app.matcha.catalog.CardCandidate
 import app.matcha.catalog.CardQuery
 import app.matcha.catalog.MatchReason
-import app.matcha.catalog.RestaurantCard
+import app.matcha.catalog.Point
 import app.matcha.catalog.RestaurantCards
 import app.matcha.catalog.RestaurantTraits
 import app.matcha.catalog.pointOf
@@ -13,38 +13,10 @@ import app.matcha.discovery.domain.Taste
 import app.matcha.interactions.DeckExclusions
 import app.matcha.platform.errors.InvalidRequestException
 import app.matcha.platform.errors.requireValidRequest
-import com.fasterxml.jackson.annotation.JsonUnwrapped
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
-
-data class DeckCard(
-    @get:JsonUnwrapped val card: RestaurantCard,
-    val tasteFit: Int?,
-    val tier: String,
-)
-
-data class DeckFilters(
-    val prices: Set<Int> = emptySet(),
-    val openNow: Boolean = false,
-    val lateNight: Boolean = false,
-    val dietary: Set<String> = emptySet(),
-) {
-    fun asMap(): Map<String, Any> =
-        buildMap {
-            if (prices.isNotEmpty()) put("prices", prices.sorted())
-            if (openNow) put("open_now", true)
-            if (lateNight) put("late_night", true)
-            if (dietary.isNotEmpty()) put("dietary", dietary.sorted())
-        }
-}
-
-data class DeckView(
-    val deckId: UUID,
-    val algorithmVersion: String,
-    val cards: List<DeckCard>,
-)
 
 @Service
 @Transactional
@@ -56,50 +28,71 @@ class DeckService(
 ) {
     fun deck(
         userId: UUID,
-        areaId: String?,
-        lat: Double?,
-        lng: Double?,
-        distanceKm: Double?,
-        filters: DeckFilters,
-        limit: Int,
+        request: DeckRequest,
     ): DeckView {
-        val near = pointOf(lat, lng)
-        val hasArea = areaId != null
+        val areaId = request.areaId
+        val filters = request.filters
+        val near = pointOf(lat = request.lat, lng = request.lng)
+        val diets = checkedDiets(request = request, near = near)
+        val taste = tastes.taste(userId)
+        val asked =
+            CardQuery(
+                areaId = areaId,
+                near = near,
+                radiusM = request.distanceKm?.times(METERS_PER_KM),
+                limit = POOL,
+                excluded = exclusions.hiddenFromDeck(userId),
+                prices = filters.prices,
+                dietary = diets,
+                isOpenNow = filters.isOpenNow,
+                isLateNight = filters.isLateNight,
+            )
+        val top = topRanked(userId = userId, areaId = areaId, asked = asked, taste = taste, limit = request.limit)
+        val loaded = restaurants.cards(top.map { it.candidate }).associateBy { it.id }
+        val dietary =
+            filters.dietary.takeIf { it.isNotEmpty() }?.let { names ->
+                MatchReason(
+                    kind = "dietary",
+                    values = mapOf("diets" to names.sorted()),
+                )
+            }
+        val cards =
+            top.filter { it.candidate.id in loaded }.map { ranked ->
+                val card = loaded.getValue(ranked.candidate.id)
+                val reasons = if (ranked.fit == null) emptyList() else taste.reasons(card, ranked.traits) + listOfNotNull(dietary)
+                DeckCard(card = card.copy(matchReasons = reasons), tasteFit = ranked.fit, tier = ranked.tier.value)
+            }
+        val deck = DeckView(deckId = UUID.randomUUID(), algorithmVersion = if (taste.isKnown) TASTE else NEAREST, cards = cards)
+        events
+            .publishEvent(
+                DeckServed(
+                    userId = userId,
+                    deckId = deck.deckId,
+                    areaId = areaId,
+                    algorithmVersion = deck.algorithmVersion,
+                    restaurantIds = cards.map { it.card.id },
+                    filters = filters.toEventFilters(),
+                ),
+            )
+        return deck
+    }
+
+    private fun checkedDiets(
+        request: DeckRequest,
+        near: Point?,
+    ): Set<String> {
+        val distanceKm = request.distanceKm
+        val hasArea = request.areaId != null
         val hasLocation = near != null
         requireValidRequest(hasArea != hasLocation) { "Give area_id, or lat and lng" }
         requireValidRequest(distanceKm == null || (near != null && distanceKm > 0)) {
             "distance_km needs lat and lng and must be positive"
         }
-        requireValidRequest(limit in 1..MAX_CARDS) { "limit must be between 1 and $MAX_CARDS" }
-        requireValidRequest(filters.prices.all { it in 1..MAX_PRICE }) { "prices must be between 1 and $MAX_PRICE" }
-        val diets =
-            filters.dietary.map { DIETS[it] ?: throw InvalidRequestException("dietary must be vegetarian, vegan or gluten_free") }
-        val taste = tastes.taste(userId)
-        val asked =
-            CardQuery(
-                areaId,
-                near,
-                distanceKm?.times(METERS_PER_KM),
-                POOL,
-                exclusions.hiddenFromDeck(userId),
-                filters.prices,
-                diets.toSet(),
-                filters.openNow,
-                filters.lateNight,
-            )
-        val top = topRanked(userId, areaId, asked, taste, limit)
-        val loaded = restaurants.cards(top.map { it.candidate }).associateBy { it.id }
-        val dietary = filters.dietary.takeIf { it.isNotEmpty() }?.let { MatchReason("dietary", mapOf("diets" to it.sorted())) }
-        val cards =
-            top.mapNotNull { ranked ->
-                loaded[ranked.candidate.id]?.let { card ->
-                    val reasons = ranked.fit?.let { taste.reasons(card, ranked.traits) + listOfNotNull(dietary) }.orEmpty()
-                    DeckCard(card.copy(matchReasons = reasons), ranked.fit, ranked.tier.value)
-                }
-            }
-        val deck = DeckView(UUID.randomUUID(), if (taste.isKnown) TASTE else NEAREST, cards)
-        events.publishEvent(DeckServed(userId, deck.deckId, areaId, deck.algorithmVersion, cards.map { it.card.id }, filters.asMap()))
-        return deck
+        requireValidRequest(request.limit in 1..MAX_CARDS) { "limit must be between 1 and $MAX_CARDS" }
+        requireValidRequest(request.filters.prices.all { it in 1..MAX_PRICE }) { "prices must be between 1 and $MAX_PRICE" }
+        return request.filters.dietary
+            .map { DIETS[it] ?: throw InvalidRequestException("dietary must be vegetarian, vegan or gluten_free") }
+            .toSet()
     }
 
     private fun topRanked(
@@ -109,15 +102,15 @@ class DeckService(
         taste: Taste,
         limit: Int,
     ): List<Ranked> {
-        val reaches = if (areaId == null) listOf(asked) else listOf(asked, asked.copy(beyondArea = true))
-        val fresh = rankedUntilFound(reaches, limit, taste, secondLook = false)
+        val reaches = if (areaId == null) listOf(asked) else listOf(asked, asked.copy(isBeyondArea = true))
+        val fresh = rankedUntilFound(reaches = reaches, wanted = limit, taste = taste, secondLook = false)
         val again = if (fresh.size < limit) exclusions.secondLooks(userId) else emptySet()
         val seen =
             if (again.isEmpty()) {
                 emptyList()
             } else {
                 val secondLooks = reaches.map { it.copy(excluded = emptySet(), only = again) }
-                rankedUntilFound(secondLooks, limit - fresh.size, taste, secondLook = true)
+                rankedUntilFound(reaches = secondLooks, wanted = limit - fresh.size, taste = taste, secondLook = true)
             }
         return (fresh + seen).take(limit)
     }
@@ -131,7 +124,13 @@ class DeckService(
         val found = mutableListOf<Ranked>()
         for (reach in reaches) {
             if (found.size >= wanted) break
-            found += ranked(restaurants.candidates(reach), taste, reach.beyondArea, secondLook)
+            found +=
+                ranked(
+                    candidates = restaurants.candidates(reach),
+                    taste = taste,
+                    isBeyondArea = reach.isBeyondArea,
+                    secondLook = secondLook,
+                )
         }
         return found
     }
@@ -139,7 +138,7 @@ class DeckService(
     private fun ranked(
         candidates: List<CardCandidate>,
         taste: Taste,
-        beyondArea: Boolean,
+        isBeyondArea: Boolean,
         secondLook: Boolean,
     ): List<Ranked> {
         val traits = restaurants.traits(candidates.map { it.id })
@@ -147,8 +146,9 @@ class DeckService(
         val leading = if (taste.isKnown || secondLook) emptySet() else restaurants.highlighted(candidates.map { it.id })
         val (first, rest) =
             candidates
-                .map { candidate -> rank(candidate, taste, traits, beyondArea, secondLook) }
-                .partition { it.candidate.id in leading }
+                .map { candidate ->
+                    rank(candidate = candidate, taste = taste, traits = traits, isBeyondArea = isBeyondArea, secondLook = secondLook)
+                }.partition { it.candidate.id in leading }
         return byTier(first) + byTier(rest)
     }
 
@@ -156,7 +156,7 @@ class DeckService(
         candidate: CardCandidate,
         taste: Taste,
         traits: Map<UUID, RestaurantTraits>,
-        beyondArea: Boolean,
+        isBeyondArea: Boolean,
         secondLook: Boolean,
     ): Ranked {
         val fit = if (taste.isKnown) taste.fit(traits[candidate.id]) else null
@@ -164,11 +164,11 @@ class DeckService(
         val tier =
             when {
                 secondLook -> Tier.SECOND_LOOK
-                beyondArea || distanceM > NEARBY_M -> Tier.FURTHER
+                isBeyondArea || distanceM > NEARBY_M -> Tier.FURTHER
                 else -> Tier.NEARBY
             }
-        val score = DeckScore.score(fit, candidate.distanceM ?: candidate.awayM, candidate.isOpenNow)
-        return Ranked(candidate, fit, traits[candidate.id], tier, score)
+        val score = DeckScore.score(tasteFit = fit, distanceM = candidate.distanceM ?: candidate.awayM, isOpenNow = candidate.isOpenNow)
+        return Ranked(candidate = candidate, fit = fit, traits = traits[candidate.id], tier = tier, score = score)
     }
 
     private fun byTier(ranked: List<Ranked>): List<Ranked> =
@@ -202,7 +202,7 @@ class DeckService(
         val tier: Tier,
         val score: Double,
     ) {
-        val cuisine get() = traits?.cuisines?.firstOrNull()
+        val cuisine get() = traits?.run { cuisines.firstOrNull() }
     }
 
     private enum class Tier(

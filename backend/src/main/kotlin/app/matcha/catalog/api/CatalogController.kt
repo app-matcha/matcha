@@ -3,6 +3,7 @@ package app.matcha.catalog.api
 import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.application.AreaView
 import app.matcha.catalog.application.CatalogQueries
+import app.matcha.catalog.application.ExploreQueries
 import app.matcha.catalog.application.ExploreView
 import app.matcha.catalog.application.RestaurantDetailQuery
 import app.matcha.catalog.application.RestaurantDetailView
@@ -17,6 +18,7 @@ import java.util.UUID
 @RestController
 class CatalogController(
     private val queries: CatalogQueries,
+    private val explore: ExploreQueries,
     private val details: RestaurantDetailQuery,
 ) {
     @GetMapping("/v1/areas")
@@ -32,7 +34,7 @@ class CatalogController(
     fun explore(
         @RequestParam(required = false) lat: Double?,
         @RequestParam(required = false) lng: Double?,
-    ): ExploreView = queries.explore(lat, lng)
+    ): ExploreView = explore.explore(lat, lng)
 
     @GetMapping("/v1/search")
     fun search(
@@ -40,7 +42,7 @@ class CatalogController(
         @RequestParam(required = false) lat: Double?,
         @RequestParam(required = false) lng: Double?,
         @RequestParam(defaultValue = "20") limit: Int,
-    ): List<RestaurantCard> = queries.search(q, lat, lng, limit)
+    ): List<RestaurantCard> = explore.search(q = q, lat = lat, lng = lng, limit = limit)
 
     @GetMapping("/v1/restaurants/{id}")
     fun restaurant(

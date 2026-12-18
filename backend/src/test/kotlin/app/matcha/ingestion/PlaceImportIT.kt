@@ -20,7 +20,8 @@ class PlaceImportIT(
     @Autowired val records: KafkaRecords,
     @Autowired val jdbc: JdbcTemplate,
 ) {
-    private fun run(rows: List<Map<String, String>>) = import.run("google", "test", format.read(StringReader(ScrapeRows.csv(rows))))
+    private fun run(rows: List<Map<String, String>>) =
+        import.run(source = "google", input = "test", records = StringReader(ScrapeRows.csv(rows)).use(format::read))
 
     @Test
     fun `the same place from both scraper formats becomes one restaurant`() {
@@ -51,7 +52,11 @@ class PlaceImportIT(
 
     @Test
     fun `importing the same file twice changes nothing the second time`() {
-        val rows = listOf(ScrapeRows.placeFormat(ScrapeRows.newId(), "Uma"), ScrapeRows.placeFormat(ScrapeRows.newId(), "Duas"))
+        val rows =
+            listOf(
+                ScrapeRows.placeFormat(id = ScrapeRows.newId(), title = "Uma"),
+                ScrapeRows.placeFormat(id = ScrapeRows.newId(), title = "Duas"),
+            )
         val first = run(rows)
         val second = run(rows)
         assertThat(first.newPlaces).isEqualTo(2)
@@ -110,7 +115,7 @@ class PlaceImportIT(
         run(listOf(ScrapeRows.placeFormat(id, "Em Obras", extra = mapOf("temporarilyClosed" to "True"))))
         val later = run(listOf(ScrapeRows.listFormat(id, "Em Obras", scrapedAt = "2026-09-15T00:00:00.000Z")))
         assertThat(later.restaurantsPaused).isZero
-        run(listOf(ScrapeRows.placeFormat(id, "Sem data", scrapedAt = "", extra = mapOf("temporarilyClosed" to "False"))))
+        run(listOf(ScrapeRows.placeFormat(id = id, title = "Sem data", scrapedAt = "", extra = mapOf("temporarilyClosed" to "False"))))
 
         val row = jdbc.queryForMap("select name, status from catalog_restaurant where external_id = ?", id)
         assertThat(row).containsEntry("name", "Em Obras").containsEntry("status", "paused")
@@ -123,8 +128,8 @@ class PlaceImportIT(
             run(
                 listOf(
                     mapOf("title" to "Sem id", "location" to """{"lat":38.7,"lng":-9.1}"""),
-                    ScrapeRows.placeFormat(ScrapeRows.newId(), "Sem sítio", extra = mapOf("location" to "")),
-                    ScrapeRows.placeFormat(abroad, "Le Bistrot", at = 48.8566 to 2.3522, extra = mapOf("countryCode" to "FR")),
+                    ScrapeRows.placeFormat(id = ScrapeRows.newId(), title = "Sem sítio", extra = mapOf("location" to "")),
+                    ScrapeRows.placeFormat(id = abroad, title = "Le Bistrot", at = 48.8566 to 2.3522, extra = mapOf("countryCode" to "FR")),
                 ),
             )
         assertThat(report.rejected).containsEntry("no_place_id", 1).containsEntry("no_location", 1)

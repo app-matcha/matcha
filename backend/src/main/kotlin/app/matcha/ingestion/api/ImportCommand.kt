@@ -20,6 +20,6 @@ class ImportCommand(
     override fun run(args: ApplicationArguments) {
         val file = checkNotNull(properties.importFile)
         val report = import.runFile(properties.source, file)
-        log.info("Import {} from {}: {}", report.runId, file.fileName, report.asMap())
+        log.info("Import {} from {}: {}", report.runId, file.fileName, report.toMap())
     }
 }

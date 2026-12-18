@@ -27,13 +27,13 @@ object BookingLinks {
     /** The link without tracking parameters, or null when [url] is not a plain https link. */
     fun normalise(url: String): String? {
         val uri = runCatching { URI(url.trim()) }.getOrNull()
-        val valid =
+        val isValid =
             uri != null &&
                 uri.scheme == "https" &&
                 uri.userInfo == null &&
                 uri.port == -1 &&
                 !uri.host.isNullOrBlank()
-        if (!valid) return null
+        if (!isValid) return null
         val host = uri.host.lowercase()
         val query =
             uri.rawQuery

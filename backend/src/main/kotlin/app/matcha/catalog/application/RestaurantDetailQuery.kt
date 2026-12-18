@@ -23,7 +23,7 @@ class RestaurantDetailQuery(
     ): RestaurantDetailView {
         val details = finder.details(id)?.ifLive() ?: throw NotFoundException("No such restaurant")
         val restaurant = details.restaurant
-        val card = details.card(null, clock.instant())
+        val card = details.card(distanceM = null, now = clock.instant())
         val fit = fits.fit(userId, card)
         return RestaurantDetailView(
             id = card.id,
@@ -45,13 +45,22 @@ class RestaurantDetailQuery(
             menuPhotoUrls = details.menuPhotoUrls,
             dishes = details.dishes.map { DishView(it.name, it.priceCents, it.photoUrl) },
             hours =
-                details.hours.intervals.map {
-                    HoursView(it.weekday, OpeningInterval.format(it.opensMinute), OpeningInterval.format(it.closesMinute))
+                details.hours.intervals.map { interval ->
+                    HoursView(
+                        weekday = interval.weekday,
+                        opens = OpeningInterval.format(interval.opensMinute),
+                        closes = OpeningInterval.format(interval.closesMinute),
+                    )
                 },
-            booking = restaurant.bookingUrl?.let { url -> restaurant.bookingProvider?.let { BookingView(it, url) } },
+            booking = booking(url = restaurant.bookingUrl, provider = restaurant.bookingProvider),
             tasteFit = fit?.tasteFit,
-            summaryReason = fit?.matchReasons?.firstOrNull(),
+            summaryReason = fit?.run { matchReasons.firstOrNull() },
             matchReasons = fit?.matchReasons.orEmpty(),
         )
     }
+
+    private fun booking(
+        url: String?,
+        provider: String?,
+    ): BookingView? = if (url == null || provider == null) null else BookingView(provider = provider, url = url)
 }

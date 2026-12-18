@@ -5,21 +5,6 @@ import app.matcha.catalog.domain.BookingLinks
 import org.springframework.stereotype.Service
 import java.util.UUID
 
-data class BookingLinkRow(
-    val restaurant: String,
-    val url: String?,
-)
-
-data class BookingLinkReport(
-    val rows: Int,
-    val set: Int,
-    val removed: Int,
-    val unchanged: Int,
-    val skippedBlank: Int,
-    val unknownRestaurants: List<String>,
-    val invalid: List<String>,
-)
-
 @Service
 class BookingLinkImport(
     private val lookup: RestaurantLookup,
@@ -33,13 +18,13 @@ class BookingLinkImport(
         fun keys(result: RowResult) = results.filter { it.second == result }.map { it.first }
 
         return BookingLinkReport(
-            rows.size,
-            count(RowResult.SET),
-            count(RowResult.REMOVED),
-            count(RowResult.UNCHANGED),
-            count(RowResult.BLANK),
-            keys(RowResult.UNKNOWN),
-            keys(RowResult.INVALID),
+            rows = rows.size,
+            set = count(RowResult.SET),
+            removed = count(RowResult.REMOVED),
+            unchanged = count(RowResult.UNCHANGED),
+            skippedBlank = count(RowResult.BLANK),
+            unknownRestaurants = keys(RowResult.UNKNOWN),
+            invalid = keys(RowResult.INVALID),
         )
     }
 
@@ -63,11 +48,11 @@ class BookingLinkImport(
         id: UUID,
         url: String,
     ): RowResult {
-        val remove = url.equals(REMOVE, ignoreCase = true)
+        val isRemoval = url.equals(REMOVE, ignoreCase = true)
         return when {
-            !remove && BookingLinks.normalise(url) == null -> RowResult.INVALID
-            !curation.setBookingLink(id, url.takeUnless { remove }) -> RowResult.UNCHANGED
-            remove -> RowResult.REMOVED
+            !isRemoval && BookingLinks.normalise(url) == null -> RowResult.INVALID
+            !curation.setBookingLink(id, url.takeUnless { isRemoval }) -> RowResult.UNCHANGED
+            isRemoval -> RowResult.REMOVED
             else -> RowResult.SET
         }
     }

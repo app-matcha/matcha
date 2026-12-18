@@ -19,13 +19,26 @@ internal const val SELECT_RESTAURANT =
         "status_reason, published_at from catalog_restaurant"
 
 /** A Postgres array literal of [values], to bind as one parameter and cast in SQL. */
-internal fun arrayLiteral(values: Collection<Any>): String = values.joinToString(",", "{", "}")
+internal fun arrayLiteral(values: Collection<Any>): String = values.joinToString(separator = ",", prefix = "{", postfix = "}")
 
 /** A LIKE pattern that matches [text] anywhere, with LIKE's wildcards in [text] escaped. */
-internal fun containsLikePattern(text: String) = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+internal fun containsLikePattern(text: String) =
+    "%" +
+        text
+            .replace(
+                oldValue = "\\",
+                newValue = "\\\\",
+            ).replace(oldValue = "%", newValue = "\\%")
+            .replace(oldValue = "_", newValue = "\\_") +
+        "%"
 
 internal fun ResultSet.toTag() =
-    Tag(getObject("id", UUID::class.java), TagKind.fromValue(getString("kind")), getString("slug"), getString("label"))
+    Tag(
+        id = getObject("id", UUID::class.java),
+        kind = TagKind.fromValue(getString("kind")),
+        slug = getString("slug"),
+        label = getString("label"),
+    )
 
 internal fun ResultSet.toRestaurant(): Restaurant {
     val lat = getObject("lat", Double::class.javaObjectType)

@@ -104,7 +104,7 @@ class ListsIT(
                     slug,
                     city,
                     entry(first, order = "Order the oysters."),
-                    entry(second, tag = "Late", layout = "pair", photos = "[2, 3]"),
+                    entry(place = second, tag = "Late", layout = "pair", photos = "[2, 3]"),
                     extra = "cover: ${first.slug}/2",
                 ),
             ).single()

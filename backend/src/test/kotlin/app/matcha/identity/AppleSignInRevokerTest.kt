@@ -63,7 +63,9 @@ class AppleSignInRevokerTest {
         )
 
     @AfterEach
-    fun stop() = server.stop(0)
+    fun stop() {
+        server.stop(0)
+    }
 
     @Test
     fun `exchanges the code and revokes the refresh token`() {
@@ -100,7 +102,7 @@ class AppleSignInRevokerTest {
 
     @Test
     fun `reads a key whose line breaks are escaped`() {
-        revoker(pem.replace("\n", "\\n")).revoke("code-1")
+        revoker(pem.replace(oldValue = "\n", newValue = "\\n")).revoke("code-1")
 
         assertThat(requests.map { it.first }).containsExactly("/auth/token", "/auth/revoke")
     }

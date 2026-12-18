@@ -18,7 +18,14 @@ class CuratorPlaces(
             .mapNotNull { id ->
                 finder.details(id)?.let { details ->
                     val r = details.restaurant
-                    id to CuratorPlace(r.id, r.slug, r.name, r.status.value, listOfNotNull(r.heroPhotoUrl) + details.photoUrls)
+                    id to
+                        CuratorPlace(
+                            id = r.id,
+                            slug = r.slug,
+                            name = r.name,
+                            status = r.status.value,
+                            photoUrls = listOfNotNull(r.heroPhotoUrl) + details.photoUrls,
+                        )
                 }
             }.toMap()
 }

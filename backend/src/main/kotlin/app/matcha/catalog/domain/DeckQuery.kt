@@ -13,7 +13,7 @@ data class DeckQuery(
     val prices: Set<Int> = emptySet(),
     val dietary: Set<String> = emptySet(),
     /** With [areaId]: the places outside that area instead, nearest to it first. */
-    val beyondArea: Boolean = false,
+    val isBeyondArea: Boolean = false,
     val only: Set<UUID>? = null,
     /** Keep only places open at this moment, in their own city's time. */
     val openAt: Instant? = null,

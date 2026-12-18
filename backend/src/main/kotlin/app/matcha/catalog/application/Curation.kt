@@ -4,13 +4,11 @@ import app.matcha.catalog.RestaurantClosed
 import app.matcha.catalog.RestaurantPublished
 import app.matcha.catalog.RestaurantUpdated
 import app.matcha.catalog.domain.BookingLinks
-import app.matcha.catalog.domain.Dish
 import app.matcha.catalog.domain.GeoPoint
 import app.matcha.catalog.domain.InvalidTransitionException
 import app.matcha.catalog.domain.NotPublishableException
 import app.matcha.catalog.domain.OpeningInterval
 import app.matcha.catalog.domain.PublishRules
-import app.matcha.catalog.domain.Restaurant
 import app.matcha.catalog.domain.RestaurantContentRepository
 import app.matcha.catalog.domain.RestaurantFinder
 import app.matcha.catalog.domain.RestaurantInfo
@@ -18,12 +16,10 @@ import app.matcha.catalog.domain.RestaurantRepository
 import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.TagRepository
 import app.matcha.platform.errors.InvalidRequestException
-import app.matcha.platform.errors.NotFoundException
 import app.matcha.platform.errors.requireValidRequest
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.net.URI
 import java.util.UUID
 
 @Service
@@ -39,7 +35,7 @@ class Curation(
     fun publish(id: UUID) {
         val restaurant = changes.locked(id)
         if (restaurant.status !in setOf(RestaurantStatus.DRAFT, RestaurantStatus.PAUSED)) {
-            throw InvalidTransitionException(restaurant.status, RestaurantStatus.LIVE)
+            throw InvalidTransitionException(from = restaurant.status, to = RestaurantStatus.LIVE)
         }
         val details = requireNotNull(finder.details(id))
         val missing = PublishRules.missing(details)
@@ -54,7 +50,11 @@ class Curation(
 
     fun pause(id: UUID) {
         val restaurant = changes.locked(id)
-        if (restaurant.status != RestaurantStatus.LIVE) throw InvalidTransitionException(restaurant.status, RestaurantStatus.PAUSED)
+        if (restaurant.status !=
+            RestaurantStatus.LIVE
+        ) {
+            throw InvalidTransitionException(from = restaurant.status, to = RestaurantStatus.PAUSED)
+        }
         restaurants.setStatus(id, RestaurantStatus.PAUSED)
         events.publishEvent(RestaurantUpdated(id, listOf("status")))
     }
@@ -113,9 +113,9 @@ class Curation(
         val restaurant = changes.locked(id)
         val clean =
             RestaurantInfo(
-                address = info.address?.trim()?.ifEmpty { null },
-                phone = info.phone?.trim()?.ifEmpty { null },
-                website = info.website?.trim()?.ifEmpty { null },
+                address = info.address.blankToNull(),
+                phone = info.phone.blankToNull(),
+                website = info.website.blankToNull(),
                 priceLevel = info.priceLevel,
             )
         requireValidRequest(clean.priceLevel == null || clean.priceLevel in 1..MAX_PRICE_LEVEL) {
@@ -149,8 +149,7 @@ class Curation(
         val current =
             finder
                 .details(id)
-                ?.hours
-                ?.intervals
+                ?.run { this.hours.intervals }
                 .orEmpty()
         if (hours.sortedWith(order) == current.sortedWith(order)) return
         content.replaceHours(id, hours)
@@ -167,7 +166,8 @@ class Curation(
             url?.takeIf { it.isNotBlank() }?.let {
                 BookingLinks.normalise(it) ?: throw InvalidRequestException("Booking links must be https links")
             }
-        val name = link?.let { provider?.let(BookingLinks::providerName) ?: BookingLinks.provider(it) }
+        val named = provider?.let(BookingLinks::providerName)
+        val name = link?.let { named ?: BookingLinks.provider(it) }
         if (link == restaurant.bookingUrl && name == restaurant.bookingProvider) return false
         restaurants.save(restaurant.copy(bookingUrl = link, bookingProvider = name))
         changes.announce(restaurant, listOf("booking"))

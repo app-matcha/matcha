@@ -2,7 +2,6 @@ package app.matcha.platform.security
 
 import app.matcha.platform.web.Problems
 import jakarta.servlet.http.HttpServletResponse
-import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -24,32 +23,29 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.security.web.SecurityFilterChain
 import tools.jackson.databind.json.JsonMapper
 
-@ConfigurationProperties("matcha.supabase")
-data class SupabaseProperties(
-    val url: String,
-    val serviceRoleKey: String = "",
-    /** The publishable key; public by design, the admin page signs in with it. */
-    val anonKey: String = "",
-) {
-    val issuer: String get() = "${url.trimEnd('/')}/auth/v1"
-    val jwksUri: String get() = "$issuer/.well-known/jwks.json"
-}
-
+/** Every endpoint needs a Supabase token unless it is public, and /v1/admin needs an admin. */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
+    /** Stateless bearer-token security, with problem documents for 401 and 403. */
     @Bean
     fun securityFilterChain(
         http: HttpSecurity,
         mapper: JsonMapper,
         admins: AdminAccess,
     ): SecurityFilterChain {
-        val unauthorized = Problems.writer(mapper, HttpStatus.UNAUTHORIZED, "unauthorized", "Missing or invalid token")
-        val forbidden = Problems.writer(mapper, HttpStatus.FORBIDDEN, "forbidden", "Not allowed")
+        val unauthorized =
+            Problems.writer(
+                mapper = mapper,
+                status = HttpStatus.UNAUTHORIZED,
+                code = "unauthorized",
+                detail = "Missing or invalid token",
+            )
+        val forbidden = Problems.writer(mapper = mapper, status = HttpStatus.FORBIDDEN, code = "forbidden", detail = "Not allowed")
         http
-            .csrf { it.disable() }
-            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
-            .authorizeHttpRequests {
-                it
+            .csrf { csrf -> csrf.disable() }
+            .sessionManagement { sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .authorizeHttpRequests { requests ->
+                requests
                     .requestMatchers("/health", "/error", "/admin", "/admin/**", "/v1/admin/config")
                     .permitAll()
                     .requestMatchers("/v1/admin/**")
@@ -58,30 +54,31 @@ class SecurityConfig {
                     .permitAll()
                     .anyRequest()
                     .authenticated()
-            }.oauth2ResourceServer {
-                it.jwt { jwt -> jwt.jwtAuthenticationConverter { admins.authenticate(it) } }
-                it.authenticationEntryPoint { _, response, e ->
+            }.oauth2ResourceServer { server ->
+                server.jwt { jwt -> jwt.jwtAuthenticationConverter { token -> admins.authenticate(token) } }
+                server.authenticationEntryPoint { _, response, e ->
                     challenge(response, e)
                     unauthorized(response)
                 }
-                it.accessDeniedHandler { _, response, _ -> forbidden(response) }
-            }.exceptionHandling {
-                it.authenticationEntryPoint { _, response, e ->
+                server.accessDeniedHandler { _, response, _ -> forbidden(response) }
+            }.exceptionHandling { handling ->
+                handling.authenticationEntryPoint { _, response, e ->
                     challenge(response, e)
                     unauthorized(response)
                 }
-                it.accessDeniedHandler { _, response, _ -> forbidden(response) }
+                handling.accessDeniedHandler { _, response, _ -> forbidden(response) }
             }
         return http.build()
     }
 
+    /** Verifies tokens against the keys Supabase publishes. */
     @Bean
     fun jwtDecoder(supabase: SupabaseProperties): JwtDecoder =
         NimbusJwtDecoder
             .withJwkSetUri(supabase.jwksUri)
-            .jwsAlgorithms {
-                it.add(SignatureAlgorithm.ES256)
-                it.add(SignatureAlgorithm.RS256)
+            .jwsAlgorithms { algorithms ->
+                algorithms.add(SignatureAlgorithm.ES256)
+                algorithms.add(SignatureAlgorithm.RS256)
             }.build()
             .apply { setJwtValidator(supabaseTokenValidator(supabase)) }
 
@@ -98,7 +95,9 @@ class SecurityConfig {
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, header)
     }
 
+    /** Builds the token checks. */
     companion object {
+        /** Accepts a token only from this Supabase project, unexpired and for signed-in users. */
         fun supabaseTokenValidator(supabase: SupabaseProperties): OAuth2TokenValidator<Jwt> =
             DelegatingOAuth2TokenValidator(
                 JwtValidators.createDefaultWithIssuer(supabase.issuer),

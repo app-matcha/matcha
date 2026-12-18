@@ -38,10 +38,10 @@ object ListYaml {
             startsAt = startsAt,
             endsAt = endsAt,
             badge = root.text("badge"),
-            featured = root["featured"]?.asBoolean() ?: false,
+            isFeatured = root["featured"]?.asBoolean() ?: false,
             position = root["position"]?.asInt() ?: 0,
             places =
-                root["places"]?.items()?.map { place ->
+                root["places"]?.run { items() }.orEmpty().map { place ->
                     ListFilePlace(
                         restaurant = place.text("restaurant"),
                         placeId = place.text("place_id"),
@@ -50,9 +50,9 @@ object ListYaml {
                         layout = place.text("layout"),
                         blurb = place.text("blurb"),
                         order = place.text("order"),
-                        photos = place["photos"]?.items()?.map { it.asInt() }.orEmpty(),
+                        photos = place["photos"]?.run { items().map { it.asInt() } }.orEmpty(),
                     )
-                } ?: emptyList(),
+                },
             unreadable = unreadable,
         )
     }
@@ -62,9 +62,7 @@ object ListYaml {
     private fun JsonNode.text(field: String): String? =
         get(field)
             ?.takeIf { !it.isNull }
-            ?.asString()
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
+            ?.run { asString().trim().takeIf { it.isNotEmpty() } }
 
     private fun date(text: String): LocalDate? = runCatching { LocalDate.parse(text) }.getOrNull()
 

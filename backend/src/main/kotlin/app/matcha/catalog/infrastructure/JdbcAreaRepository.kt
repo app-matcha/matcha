@@ -1,6 +1,5 @@
 package app.matcha.catalog.infrastructure
 
-import app.matcha.catalog.RestaurantTraits
 import app.matcha.catalog.domain.AreaBoundary
 import app.matcha.catalog.domain.AreaRepository
 import app.matcha.catalog.domain.AreaSummary
@@ -8,11 +7,7 @@ import app.matcha.catalog.domain.City
 import app.matcha.catalog.domain.GeoPoint
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
-import java.sql.ResultSet
-import java.sql.Timestamp
 import java.sql.Types
-import java.time.Instant
-import java.util.UUID
 
 /** Keeps catalog_city and catalog_area. */
 @Repository
@@ -23,7 +18,8 @@ class JdbcAreaRepository(
         jdbc
             .sql(
                 "insert into catalog_city (id, name, country_code, timezone) values (?, ?, ?, ?) " +
-                    "on conflict (id) do update set name = excluded.name, country_code = excluded.country_code, timezone = excluded.timezone",
+                    "on conflict (id) do update " +
+                    "set name = excluded.name, country_code = excluded.country_code, timezone = excluded.timezone",
             ).params(city.id, city.name, city.countryCode, city.timezone)
             .update()
     }

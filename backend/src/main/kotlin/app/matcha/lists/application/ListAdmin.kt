@@ -9,68 +9,8 @@ import app.matcha.platform.errors.NotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
-
-data class AdminListRow(
-    val slug: String,
-    val city: String,
-    val kind: String,
-    val status: String,
-    val title: String,
-    val featured: Boolean,
-    val position: Int,
-    val placeCount: Int,
-    val startsAt: LocalDate?,
-    val endsAt: LocalDate?,
-    val badge: String?,
-    val issues: List<String>,
-    val coverPhotoUrl: String?,
-)
-
-data class AdminListPlace(
-    val restaurant: String,
-    val placeId: String?,
-    val name: String,
-    val tag: String?,
-    val layout: String,
-    val blurb: String,
-    val order: String?,
-    val photos: List<Int>,
-    /** The catalog place it points at, or null when it is not in the catalog. */
-    val restaurantId: UUID?,
-    val restaurantStatus: String?,
-    /** The place's photos by number: the first is photo 1. */
-    val photoUrls: List<String>,
-)
-
-/** A list the way its YAML file writes it, plus what the catalog knows about each place. */
-data class AdminListView(
-    val slug: String,
-    val city: String,
-    val kind: String,
-    val status: String,
-    val checked: LocalDate?,
-    val title: String,
-    val lede: String?,
-    val closing: String?,
-    val cover: String?,
-    /** Days in Lisbon, both included, as list files write them. */
-    val startsAt: LocalDate?,
-    val endsAt: LocalDate?,
-    val badge: String?,
-    val featured: Boolean,
-    val position: Int,
-    val issues: List<String>,
-    val places: List<AdminListPlace>,
-)
-
-data class AdminListSaved(
-    val status: String,
-    val issues: List<String>,
-    val list: AdminListView,
-)
 
 @Service
 class ListAdmin(
@@ -82,21 +22,21 @@ class ListAdmin(
     fun all(): List<AdminListRow> {
         val all = lists.all()
         val catalog = places.curatorPlaces(all.flatMap { list -> list.items.mapNotNull { it.restaurantId } })
-        return all.map {
+        return all.map { list ->
             AdminListRow(
-                slug = it.slug,
-                city = it.cityId,
-                kind = it.kind.value,
-                status = it.status.value,
-                title = it.title,
-                featured = it.featured,
-                position = it.position,
-                placeCount = it.items.size,
-                startsAt = it.startsAt?.let(::startDay),
-                endsAt = it.endsAt?.let(::endDay),
-                badge = it.badgeSlug,
-                issues = it.issues,
-                coverPhotoUrl = it.coverOrFirstPickedPhotoUrl(catalog),
+                slug = list.slug,
+                city = list.cityId,
+                kind = list.kind.value,
+                status = list.status.value,
+                title = list.title,
+                isFeatured = list.isFeatured,
+                position = list.position,
+                placeCount = list.items.size,
+                startsAt = list.startsAt?.let(::startDay),
+                endsAt = list.endsAt?.let(::endDay),
+                badge = list.badgeSlug,
+                issues = list.issues,
+                coverPhotoUrl = list.coverOrFirstPickedPhotoUrl(catalog),
             )
         }
     }
@@ -107,8 +47,7 @@ class ListAdmin(
                 .firstOrNull { it.restaurantRef == ref }
                 ?.restaurantId
                 ?.let { catalog[it] }
-                ?.photoUrls
-                ?.getOrNull(number - 1)
+                ?.run { photoUrls.getOrNull(number - 1) }
         }
         return cover?.let { photo(it.restaurantRef, it.number) }
             ?: items.firstOrNull()?.let { photo(it.restaurantRef, it.photos.firstOrNull() ?: 1) }
@@ -126,7 +65,7 @@ class ListAdmin(
             throw InvalidRequestException("The slug in the body must match the one in the path")
         }
         val result = import.run(listOf(file.copy(slug = slug))).single()
-        if (result.status == null) throw InvalidRequestException(result.issues.joinToString("; "), "invalid_list")
+        if (result.status == null) throw InvalidRequestException(message = result.issues.joinToString("; "), code = "invalid_list")
         return AdminListSaved(result.status, result.issues, list(slug))
     }
 
@@ -150,7 +89,7 @@ class ListAdmin(
             startsAt = list.startsAt?.let(::startDay),
             endsAt = list.endsAt?.let(::endDay),
             badge = list.badgeSlug,
-            featured = list.featured,
+            isFeatured = list.isFeatured,
             position = list.position,
             issues = list.issues,
             places =

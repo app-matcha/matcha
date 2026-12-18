@@ -1,15 +1,10 @@
 package app.matcha.catalog.infrastructure
 
-import app.matcha.catalog.RestaurantTraits
 import app.matcha.catalog.domain.Dish
 import app.matcha.catalog.domain.OpeningInterval
 import app.matcha.catalog.domain.RestaurantContentRepository
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
-import java.sql.ResultSet
-import java.sql.Timestamp
-import java.sql.Types
-import java.time.Instant
 import java.util.UUID
 
 /** Replaces a restaurant's hours, tags, photos, menu photos and dishes. */
@@ -22,10 +17,10 @@ class JdbcRestaurantContentRepository(
         hours: List<OpeningInterval>,
     ) {
         jdbc.sql("delete from catalog_opening_hours where restaurant_id = ?").param(id).update()
-        hours.distinctBy { it.weekday to it.opensMinute }.forEach {
+        hours.distinctBy { it.weekday to it.opensMinute }.forEach { interval ->
             jdbc
                 .sql("insert into catalog_opening_hours (restaurant_id, weekday, opens_minute, closes_minute) values (?, ?, ?, ?)")
-                .params(id, it.weekday, it.opensMinute, it.closesMinute)
+                .params(id, interval.weekday, interval.opensMinute, interval.closesMinute)
                 .update()
         }
     }
@@ -34,10 +29,10 @@ class JdbcRestaurantContentRepository(
         id: UUID,
         tagIds: Collection<UUID>,
     ) {
-        tagIds.forEach {
+        tagIds.forEach { tagId ->
             jdbc
                 .sql("insert into catalog_restaurant_tag (restaurant_id, tag_id) values (?, ?) on conflict do nothing")
-                .params(id, it)
+                .params(id, tagId)
                 .update()
         }
     }

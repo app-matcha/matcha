@@ -1,6 +1,5 @@
 package app.matcha.catalog.domain
 
-import app.matcha.catalog.RestaurantTraits
 import java.time.Instant
 import java.util.UUID
 

@@ -30,9 +30,11 @@ class ProfileActivityQueries(
                 .groupingBy { it }
                 .eachCount()
                 .entries
+                .asSequence()
                 .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
                 .take(MAX_SHARES)
                 .map { (category, count) -> category to (count * 100.0 / categories.size).roundToInt() }
+                .toList()
         return ActivityCounts(liked = liked.size, saved = saved.size, tasteShares = shares)
     }
 

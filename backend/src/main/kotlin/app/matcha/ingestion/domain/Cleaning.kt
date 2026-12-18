@@ -8,10 +8,12 @@ object Cleaning {
 
     fun text(value: String?): String? =
         value
-            ?.replace(INVISIBLE_MARKS, "")
-            ?.replace(WHITESPACE, " ")
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() && it != "None" && it != "null" }
+            ?.run {
+                replace(
+                    INVISIBLE_MARKS,
+                    "",
+                ).replace(WHITESPACE, " ").trim().takeIf { it.isNotEmpty() && it != "None" && it != "null" }
+            }
 
     fun coordinate(value: Double): Double = Math.round(value * COORDINATE_SCALE) / COORDINATE_SCALE
 

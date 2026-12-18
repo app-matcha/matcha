@@ -14,5 +14,7 @@ class AuthAccountCleanup(
     private val accounts: AuthAccounts,
 ) {
     @ApplicationModuleListener
-    fun onUserDeleted(event: UserDeleted) = accounts.delete(event.userId)
+    fun onUserDeleted(event: UserDeleted) {
+        accounts.delete(event.userId)
+    }
 }

@@ -1,10 +1,7 @@
 package app.matcha.catalog
 
-import app.matcha.catalog.application.BookingLinkImport
-import app.matcha.catalog.application.BookingLinkRow
 import app.matcha.catalog.application.CuratedPhotos
 import app.matcha.catalog.application.Curation
-import app.matcha.catalog.application.FreshnessCheck
 import app.matcha.catalog.domain.Dish
 import app.matcha.catalog.domain.NotPublishableException
 import app.matcha.catalog.domain.OpeningInterval
@@ -12,13 +9,12 @@ import app.matcha.catalog.domain.RestaurantInfo
 import app.matcha.contracts.OpenApiContractIT
 import app.matcha.ingestion.ScrapeRows
 import app.matcha.ingestion.application.ImportReport
-import app.matcha.ingestion.application.PlaceImport
-import app.matcha.ingestion.domain.PlaceFormat
 import app.matcha.platform.errors.InvalidRequestException
 import app.matcha.platform.events.Topic
 import app.matcha.support.Contracts
 import app.matcha.support.IntegrationTest
 import app.matcha.support.KafkaRecords
+import app.matcha.support.TestScrapes
 import app.matcha.support.TestTokens
 import app.matcha.support.single
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
@@ -30,18 +26,14 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
-import java.io.StringReader
 import java.util.UUID
 
 @IntegrationTest
 class CatalogIT(
     @Autowired val mvc: MockMvc,
-    @Autowired val import: PlaceImport,
-    @Autowired val format: PlaceFormat,
+    @Autowired val scrapes: TestScrapes,
     @Autowired val curation: Curation,
     @Autowired val photos: CuratedPhotos,
-    @Autowired val bookingLinks: BookingLinkImport,
-    @Autowired val freshness: FreshnessCheck,
     @Autowired val records: KafkaRecords,
     @Autowired val jdbc: JdbcTemplate,
 ) {
@@ -49,8 +41,7 @@ class CatalogIT(
 
     private fun ResultActionsDsl.matchesContract() = andExpect { match(openApi().isValid(OpenApiContractIT.validator)) }
 
-    private fun run(vararg rows: Map<String, String>): ImportReport =
-        import.run("google", "test", format.read(StringReader(ScrapeRows.csv(rows.toList()))))
+    private fun run(vararg rows: Map<String, String>): ImportReport = scrapes.import(rows.toList())
 
     private fun restaurantId(externalId: String): UUID =
         jdbc.single<UUID>("select id from catalog_restaurant where external_id = ?", externalId)
@@ -62,13 +53,16 @@ class CatalogIT(
         at: Pair<Double, Double> = ScrapeRows.ROSSIO,
     ): Pair<String, UUID> {
         val externalId = ScrapeRows.newId()
-        run(ScrapeRows.placeFormat(externalId, name, at))
+        run(ScrapeRows.placeFormat(id = externalId, title = name, at = at))
         return externalId to restaurantId(externalId)
     }
 
     private fun complete(id: UUID) {
-        curation.setInfo(id, RestaurantInfo("Praça Dom Pedro IV 1, 1100-200 Lisboa", "+351213420607", null, 2))
-        curation.setHours(id, (1..7).map { OpeningInterval(it, 720, 900) })
+        curation.setInfo(
+            id,
+            RestaurantInfo(address = "Praça Dom Pedro IV 1, 1100-200 Lisboa", phone = "+351213420607", website = null, priceLevel = 2),
+        )
+        curation.setHours(id, (1..7).map { OpeningInterval(weekday = it, opensMinute = 720, closesMinute = 900) })
         photos.setHeroPhoto(id, "https://photos.matcha.test/$id.jpg")
     }
 
@@ -88,7 +82,7 @@ class CatalogIT(
         id: UUID,
         type: String,
     ): String {
-        val event = records.awaitEvent(Topic.CATALOG.address, id.toString(), type)
+        val event = records.awaitEvent(topic = Topic.CATALOG.address, key = id.toString(), type = type)
         assertThat(Contracts.validateEvent(event)).isEmpty()
         return event
     }
@@ -126,7 +120,7 @@ class CatalogIT(
         val tagIds = jdbc.queryForList("select tag_id from catalog_restaurant_tag where restaurant_id = ?", UUID::class.java, id)
         assertThat(event(id, "restaurant.published"))
             .contains(""""area_id":"santa-maria-maior"""")
-            .contains(*tagIds.map { it.toString() }.toTypedArray())
+            .contains(*tagIds.mapNotNull { tagId -> tagId?.toString() }.toTypedArray())
             .doesNotContain("\"restaurant_id\"")
 
         mvc
@@ -153,16 +147,13 @@ class CatalogIT(
     @Test
     fun `publishing is refused with the missing fields listed`() {
         val externalId = ScrapeRows.newId()
-        run(ScrapeRows.listFormat(externalId, "Sem Tudo", extra = mapOf("category" to "bars")))
+        run(ScrapeRows.listFormat(id = externalId, name = "Sem Tudo", extra = mapOf("category" to "bars")))
         val id = restaurantId(externalId)
 
         assertThatThrownBy { curation.publish(id) }
             .isInstanceOf(NotPublishableException::class.java)
-            .satisfies({
-                assertThat(
-                    (it as NotPublishableException).missing,
-                ).containsExactly("hero_photo", "address", "cuisine_tags", "price_level", "opening_hours")
-            })
+            .extracting { thrown -> (thrown as NotPublishableException).missing }
+            .isEqualTo(listOf("hero_photo", "address", "cuisine_tags", "price_level", "opening_hours"))
         assertThat(status(id)).isEqualTo("draft")
     }
 
@@ -194,8 +185,8 @@ class CatalogIT(
         val report =
             run(
                 ScrapeRows.placeFormat(
-                    externalId,
-                    "Forno Rossio",
+                    id = externalId,
+                    title = "Forno Rossio",
                     scrapedAt = "2026-09-08T11:00:00.000Z",
                     extra =
                         mapOf(
@@ -217,8 +208,8 @@ class CatalogIT(
         val report =
             run(
                 ScrapeRows.placeFormat(
-                    externalId,
-                    "Forno do Rossio",
+                    id = externalId,
+                    title = "Forno do Rossio",
                     at = 38.714 to -9.1395,
                     scrapedAt = "2026-09-09T11:00:00.000Z",
                 ),
@@ -257,15 +248,15 @@ class CatalogIT(
     fun `curators set address, contact, price and hours`() {
         val (_, id) = importDraft()
         listOf(
-            RestaurantInfo(null, null, null, 5),
-            RestaurantInfo(null, null, "ftp://forno.pt", null),
-            RestaurantInfo(null, null, "https://user@forno.pt", null),
+            RestaurantInfo(address = null, phone = null, website = null, priceLevel = 5),
+            RestaurantInfo(address = null, phone = null, website = "ftp://forno.pt", priceLevel = null),
+            RestaurantInfo(address = null, phone = null, website = "https://user@forno.pt", priceLevel = null),
         ).forEach { info ->
             assertThatThrownBy { curation.setInfo(id, info) }.isInstanceOf(InvalidRequestException::class.java)
         }
-        assertThatThrownBy { curation.setHours(id, listOf(OpeningInterval(1, 720, 720))) }
+        assertThatThrownBy { curation.setHours(id, listOf(OpeningInterval(weekday = 1, opensMinute = 720, closesMinute = 720))) }
             .isInstanceOf(InvalidRequestException::class.java)
-        curation.setInfo(id, RestaurantInfo("  Rua Augusta 1  ", "", "https://forno.pt", 3))
+        curation.setInfo(id, RestaurantInfo(address = "  Rua Augusta 1  ", phone = "", website = "https://forno.pt", priceLevel = 3))
         val row = jdbc.queryForMap("select address, phone, website, price_level from catalog_restaurant where id = ?", id)
         assertThat(row)
             .containsEntry("address", "Rua Augusta 1")
@@ -283,8 +274,8 @@ class CatalogIT(
         val closed =
             run(
                 ScrapeRows.placeFormat(
-                    externalId,
-                    "Forno Rossio",
+                    id = externalId,
+                    title = "Forno Rossio",
                     scrapedAt = "2026-09-10T11:00:00.000Z",
                     extra =
                         mapOf(
@@ -298,8 +289,8 @@ class CatalogIT(
 
         run(
             ScrapeRows.placeFormat(
-                externalId,
-                "Forno Rossio",
+                id = externalId,
+                title = "Forno Rossio",
                 scrapedAt = "2026-09-20T11:00:00.000Z",
                 extra =
                     mapOf(
@@ -315,7 +306,7 @@ class CatalogIT(
     @Test
     fun `a draft temporarily closed at the source is paused quietly and announced as published when a curator publishes it`() {
         val externalId = ScrapeRows.newId()
-        val report = run(ScrapeRows.placeFormat(externalId, "Em Obras", extra = mapOf("temporarilyClosed" to "True")))
+        val report = run(ScrapeRows.placeFormat(id = externalId, title = "Em Obras", extra = mapOf("temporarilyClosed" to "True")))
         val id = restaurantId(externalId)
         assertThat(report.restaurantsCreated).isOne
         assertThat(report.restaurantsPaused).isOne
@@ -331,20 +322,26 @@ class CatalogIT(
         val draft = ScrapeRows.newId()
         val live = ScrapeRows.newId()
         run(
-            ScrapeRows.placeFormat(draft, "Em Obras", extra = mapOf("temporarilyClosed" to "True")),
-            ScrapeRows.placeFormat(live, "Pausado"),
+            ScrapeRows.placeFormat(id = draft, title = "Em Obras", extra = mapOf("temporarilyClosed" to "True")),
+            ScrapeRows.placeFormat(id = live, title = "Pausado"),
         )
         val liveId = restaurantId(live)
         publishReady(liveId)
         curation.pause(liveId)
         run(
             ScrapeRows.placeFormat(
-                draft,
-                "Em Obras",
+                id = draft,
+                title = "Em Obras",
                 scrapedAt = "2026-09-20T11:00:00.000Z",
                 extra = mapOf("temporarilyClosed" to "False"),
             ),
-            ScrapeRows.placeFormat(live, "Pausado", scrapedAt = "2026-09-20T11:00:00.000Z", extra = mapOf("temporarilyClosed" to "False")),
+            ScrapeRows.placeFormat(
+                id = live,
+                title = "Pausado",
+                scrapedAt = "2026-09-20T11:00:00.000Z",
+                extra =
+                    mapOf("temporarilyClosed" to "False"),
+            ),
         )
         assertThat(status(restaurantId(draft))).isEqualTo("draft")
         assertThat(status(liveId)).isEqualTo("paused")
@@ -358,8 +355,8 @@ class CatalogIT(
         publishReady(bothId)
         run(
             ScrapeRows.placeFormat(
-                incomplete,
-                "Incompleto",
+                id = incomplete,
+                title = "Incompleto",
                 scrapedAt = "2026-09-10T11:00:00.000Z",
                 extra =
                     mapOf(
@@ -367,17 +364,17 @@ class CatalogIT(
                     ),
             ),
             ScrapeRows.placeFormat(
-                both,
-                "Fechado de Vez",
+                id = both,
+                title = "Fechado de Vez",
                 scrapedAt = "2026-09-10T11:00:00.000Z",
                 extra = mapOf("temporarilyClosed" to "True", "permanentlyClosed" to "True"),
             ),
         )
-        curation.setInfo(incompleteId, RestaurantInfo(null, null, null, 2))
+        curation.setInfo(incompleteId, RestaurantInfo(address = null, phone = null, website = null, priceLevel = 2))
         run(
             ScrapeRows.placeFormat(
-                incomplete,
-                "Incompleto",
+                id = incomplete,
+                title = "Incompleto",
                 scrapedAt = "2026-09-20T11:00:00.000Z",
                 extra =
                     mapOf(
@@ -394,7 +391,7 @@ class CatalogIT(
     @Test
     fun `setting the same hours again records nothing`() {
         val (_, id) = importDraft()
-        val hours = (1..7).map { OpeningInterval(it, 720, 900) }
+        val hours = (1..7).map { OpeningInterval(weekday = it, opensMinute = 720, closesMinute = 900) }
         curation.setHours(id, hours)
         val before = changes(id).size
         curation.setHours(id, hours.reversed())
@@ -402,82 +399,13 @@ class CatalogIT(
     }
 
     @Test
-    fun `a TheFork link is served as the booking option and announced`() {
-        val (_, id) = importDraft("Com Reserva")
-        publishReady(id)
-        val slug = jdbc.single<String>("select slug from catalog_restaurant where id = ?", id)
-
-        val report =
-            bookingLinks.run(
-                listOf(
-                    BookingLinkRow(slug, "https://www.thefork.pt/restaurante/com-reserva-r1?cc=x"),
-                    BookingLinkRow("no-such-place", "https://www.thefork.pt/restaurante/x-r2"),
-                    BookingLinkRow(id.toString(), "http://example.com/book"),
-                    BookingLinkRow(id.toString(), " "),
-                ),
-            )
-        assertThat(report.set).isOne
-        assertThat(report.skippedBlank).isOne
-        assertThat(report.unknownRestaurants).containsExactly("no-such-place")
-        assertThat(report.invalid).containsExactly(id.toString())
-        assertThat(bookingLinks.run(listOf(BookingLinkRow(id.toString(), "https://www.thefork.pt/restaurante/com-reserva-r1"))).unchanged)
-            .isOne
-        assertThat(event(id, "restaurant.updated")).contains(""""changed":["booking"]""")
-
-        mvc
-            .get("/v1/restaurants/$id") { header("Authorization", token) }
-            .andExpect {
-                jsonPath("$.booking.provider") { value("TheFork") }
-                jsonPath("$.booking.url") { value("https://www.thefork.pt/restaurante/com-reserva-r1") }
-            }.matchesContract()
-
-        assertThat(bookingLinks.run(listOf(BookingLinkRow(slug, "remove"))).removed).isOne
-        mvc
-            .get("/v1/restaurants/$id") { header("Authorization", token) }
-            .andExpect { jsonPath("$.booking") { doesNotExist() } }
-            .matchesContract()
-    }
-
-    @Test
     fun `a curator's change survives a re-import of an unchanged source record`() {
         val (externalId, id) = importDraft()
         jdbc.update("update catalog_restaurant set name = 'Forno Rossio by Ana' where id = ?", id)
-        run(ScrapeRows.placeFormat(externalId, "Forno Rossio"))
+        run(ScrapeRows.placeFormat(id = externalId, title = "Forno Rossio"))
         assertThat(
             jdbc.queryForObject("select name from catalog_restaurant where id = ?", String::class.java, id),
         ).isEqualTo("Forno Rossio by Ana")
-    }
-
-    @Test
-    fun `a live restaurant not verified for 30 days is flagged for review`() {
-        val stale = ScrapeRows.newId()
-        val fresh = ScrapeRows.newId()
-        run(
-            ScrapeRows.placeFormat(stale, "Velho", scrapedAt = "2026-01-05T11:00:00.000Z"),
-            ScrapeRows.placeFormat(
-                fresh,
-                "Novo",
-                scrapedAt =
-                    java.time.Instant
-                        .now()
-                        .toString(),
-            ),
-        )
-        val staleId = restaurantId(stale)
-        val freshId = restaurantId(fresh)
-        publishReady(staleId)
-        publishReady(freshId)
-
-        freshness.flagUnverified()
-
-        val flagged =
-            jdbc.queryForList(
-                "select id from catalog_restaurant where review_due and id in (?, ?)",
-                UUID::class.java,
-                staleId,
-                freshId,
-            )
-        assertThat(flagged).containsExactly(staleId)
     }
 
     @Test
@@ -615,7 +543,7 @@ class CatalogIT(
         val (_, id) = importDraft()
         publishReady(id)
         curation.pause(id)
-        records.awaitEvent(Topic.CATALOG.address, id.toString(), "restaurant.updated")
+        records.awaitEvent(topic = Topic.CATALOG.address, key = id.toString(), type = "restaurant.updated")
         assertThat(status(id)).isEqualTo("paused")
     }
 }

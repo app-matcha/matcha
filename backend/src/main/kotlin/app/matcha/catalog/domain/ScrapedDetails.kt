@@ -8,6 +8,8 @@ object ScrapedDetails {
     private const val MINUTE_GROUP = 2
     private const val MERIDIEM_GROUP = 3
     private const val HOURS_PER_MERIDIEM = 12
+    private const val NARROW_NO_BREAK_SPACE = '\u202F'
+    private const val THIN_SPACE = '\u2009'
 
     // NOTE: under 10 euros is price level 1, under 20 is 2, under 40 is 3, and 40 or more is 4.
     private val PRICE_LEVEL_CEILINGS = listOf(10, 20, 40)
@@ -16,12 +18,11 @@ object ScrapedDetails {
     private val time = Regex("""^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$""")
     private val number = Regex("""\d+""")
 
-    fun priceLevel(text: String?): Int? =
-        text
-            ?.let { number.find(it) }
-            ?.value
-            ?.toInt()
-            ?.let { low -> PRICE_LEVEL_CEILINGS.count { low >= it } + 1 }
+    fun priceLevel(text: String?): Int? {
+        val match = text?.let(number::find) ?: return null
+        val low = match.value.toInt()
+        return PRICE_LEVEL_CEILINGS.count { low >= it } + 1
+    }
 
     fun hours(days: Map<String, String>): List<OpeningInterval> = days.flatMap { (day, text) -> dayIntervals(week.indexOf(day) + 1, text) }
 
@@ -29,10 +30,15 @@ object ScrapedDetails {
         weekday: Int,
         text: String,
     ): List<OpeningInterval> {
-        val clean = text.replace(' ', ' ').replace(' ', ' ').trim()
+        val clean = text.replace(oldChar = NARROW_NO_BREAK_SPACE, newChar = ' ').replace(oldChar = THIN_SPACE, newChar = ' ').trim()
         return when {
             weekday == 0 -> emptyList()
-            clean.equals("Open 24 hours", ignoreCase = true) -> listOf(OpeningInterval(weekday, 0, MINUTES_PER_DAY))
+
+            clean.equals(
+                "Open 24 hours",
+                ignoreCase = true,
+            ) -> listOf(OpeningInterval(weekday = weekday, opensMinute = 0, closesMinute = MINUTES_PER_DAY))
+
             else -> clean.split(",").mapNotNull { interval(weekday, it.trim()) }
         }
     }
@@ -44,12 +50,18 @@ object ScrapedDetails {
         val parts = text.split(" to ").map { time.matchEntire(it.trim()) }
         val open = parts.first()
         val close = parts.getOrNull(1)
-        val closeMeridiem = close?.groupValues?.get(MERIDIEM_GROUP)?.ifEmpty { null }
-        val opens = open?.let { closeMeridiem?.let { meridiem -> minute(open, open.groupValues[MERIDIEM_GROUP].ifEmpty { meridiem }) } }
-        val closes = close?.let { closeMeridiem?.let { meridiem -> minute(close, meridiem) } }?.let { if (it == 0) MINUTES_PER_DAY else it }
-        if (parts.size != 2 || opens == null || closes == null) return null
-        return if (opens == closes) null else OpeningInterval(weekday, opens, closes)
+        val closeMeridiem = close?.meridiem()
+        if (parts.size != 2 || open == null || closeMeridiem == null) return null
+        val opens = minute(match = open, meridiem = open.meridiem() ?: closeMeridiem)
+        val closes = minute(match = close, meridiem = closeMeridiem)?.let { if (it == 0) MINUTES_PER_DAY else it }
+        return if (opens == null || closes == null || opens == closes) {
+            null
+        } else {
+            OpeningInterval(weekday = weekday, opensMinute = opens, closesMinute = closes)
+        }
     }
+
+    private fun MatchResult.meridiem(): String? = groupValues[MERIDIEM_GROUP].ifEmpty { null }
 
     private fun minute(
         match: MatchResult,

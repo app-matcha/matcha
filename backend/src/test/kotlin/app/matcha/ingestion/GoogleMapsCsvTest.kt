@@ -11,7 +11,7 @@ class GoogleMapsCsvTest {
     private val format = GoogleMapsCsv(JsonMapper())
 
     private fun parse(extra: Map<String, String>) =
-        format.parse(SourceRecord(ScrapeRows.placeFormat(ScrapeRows.newId(), "Some Place", extra = extra)))
+        format.parse(SourceRecord(ScrapeRows.placeFormat(id = ScrapeRows.newId(), title = "Some Place", extra = extra)))
 
     @Test
     fun `a row whose JSON or date cannot be read is rejected with the reason`() {

@@ -17,7 +17,7 @@ class PlaceDetailsCsvTest {
         val id = ScrapeRows.newId()
         val file = "\uFEFFplaceId,title,address\n$id,Marked Place,Rua A 1\n"
 
-        val read = csv.read(PlaceSources.GOOGLE, StringReader(file))
+        val read = StringReader(file).use { reader -> csv.read(PlaceSources.GOOGLE, reader) }
 
         assertThat(read.rows.map { it.externalId }).containsExactly(id)
         assertThat(read.unreadable).isEmpty()
@@ -30,12 +30,12 @@ class PlaceDetailsCsvTest {
         val file =
             ScrapeRows.csv(
                 listOf(
-                    ScrapeRows.placeFormat(good, "Good Place"),
-                    ScrapeRows.placeFormat(bad, "Bad Place", extra = mapOf("openingHours" to "[{not json")),
+                    ScrapeRows.placeFormat(id = good, title = "Good Place"),
+                    ScrapeRows.placeFormat(id = bad, title = "Bad Place", extra = mapOf("openingHours" to "[{not json")),
                 ),
             )
 
-        val read = csv.read(PlaceSources.GOOGLE, StringReader(file))
+        val read = StringReader(file).use { reader -> csv.read(PlaceSources.GOOGLE, reader) }
 
         assertThat(read.rows.map { it.externalId }).containsExactly(good)
         assertThat(read.unreadable).singleElement().asString().startsWith("$bad: openingHours is not JSON")
@@ -43,9 +43,14 @@ class PlaceDetailsCsvTest {
 
     @Test
     fun `a photos file with a link that is not https is refused whole`() {
-        val file = "place_id,kind,name,url\nChIJ1,photo,,https://photos.example/a.jpg\nChIJ1,photo,,http://photos.example/b.jpg\n"
+        val file =
+            """
+            place_id,kind,name,url
+            ChIJ1,photo,,https://photos.example/a.jpg
+            ChIJ1,photo,,http://photos.example/b.jpg
+            """.trimIndent()
 
-        assertThatThrownBy { csv.photos(StringReader(file)) }
+        assertThatThrownBy { StringReader(file).use(csv::photos) }
             .isInstanceOf(CsvFormatException::class.java)
             .hasMessageContaining("photo row 2")
     }

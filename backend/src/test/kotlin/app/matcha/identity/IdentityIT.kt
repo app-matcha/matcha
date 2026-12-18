@@ -7,6 +7,7 @@ import app.matcha.support.IntegrationTest
 import app.matcha.support.KafkaRecords
 import app.matcha.support.RecordingAuthAccounts
 import app.matcha.support.TestTokens
+import app.matcha.support.TestTokens.Claims
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
@@ -39,7 +40,7 @@ class IdentityIT(
         userId: UUID,
         type: String,
     ): String {
-        val event = records.awaitEvent(Topic.IDENTITY.address, userId.toString(), type)
+        val event = records.awaitEvent(topic = Topic.IDENTITY.address, key = userId.toString(), type = type)
         assertThat(Contracts.validateEvent(event)).isEmpty()
         return event
     }
@@ -128,8 +129,12 @@ class IdentityIT(
         mvc
             .get(
                 "/v1/me",
-            ) { header("Authorization", bearer(TestTokens.sign(id, anonymous = false, providers = listOf("anonymous", "apple")))) }
-            .andExpect { status { isOk() } }
+            ) {
+                header(
+                    "Authorization",
+                    bearer(TestTokens.sign(Claims(id, isAnonymous = false, providers = listOf("anonymous", "apple")))),
+                )
+            }.andExpect { status { isOk() } }
         assertThat(event(id, "user.upgraded")).contains(""""method":"apple"""")
     }
 
@@ -356,7 +361,7 @@ class IdentityIT(
             .get("/v1/me") { header("Authorization", bearer(token)) }
             .andExpect {
                 status { isUnauthorized() }
-                header { string("WWW-Authenticate", "Bearer error=\"invalid_token\"") }
+                header { string(name = "WWW-Authenticate", value = "Bearer error=\"invalid_token\"") }
                 jsonPath("$.code") { value("account_closed") }
             }.matchesContract()
         mvc.delete("/v1/me") { header("Authorization", bearer(token)) }.andExpect { status { isNoContent() } }
@@ -366,7 +371,8 @@ class IdentityIT(
         listener: String,
         userId: UUID,
     ) = jdbc.queryForObject(
-        "select count(*) from event_publication_archive where listener_id like ? and serialized_event like ? and completion_date is not null",
+        "select count(*) from event_publication_archive " +
+            "where listener_id like ? and serialized_event like ? and completion_date is not null",
         Int::class.java,
         "%$listener%",
         "%$userId%",

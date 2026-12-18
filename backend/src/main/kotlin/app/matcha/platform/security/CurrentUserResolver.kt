@@ -12,6 +12,7 @@ import org.springframework.web.method.support.ModelAndViewContainer
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 import java.util.UUID
 
+/** Lets a controller take the caller as a [CurrentUser] parameter. */
 @Configuration(proxyBeanMethods = false)
 class CurrentUserResolver :
     HandlerMethodArgumentResolver,
@@ -34,7 +35,9 @@ class CurrentUserResolver :
         return fromJwt(token.token)
     }
 
+    /** Reads a [CurrentUser] from a token. */
     companion object {
+        /** The user a verified Supabase [jwt] names, with their sign-in providers. */
         fun fromJwt(jwt: Jwt): CurrentUser {
             val metadata = jwt.getClaimAsMap("app_metadata").orEmpty()
             val providers =

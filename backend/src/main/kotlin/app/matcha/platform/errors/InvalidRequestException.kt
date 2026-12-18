@@ -4,7 +4,8 @@ package app.matcha.platform.errors
 class InvalidRequestException(
     message: String,
     code: String = INVALID_REQUEST,
-) : ApplicationException(code, message) {
+    cause: Throwable? = null,
+) : ApplicationException(code = code, message = message, cause = cause) {
     private companion object {
         const val INVALID_REQUEST = "invalid_request"
     }

@@ -1,27 +1,36 @@
 # Detekt runs with every rule on (`allRules = true` in build.gradle.kts), on top of the default
 # thresholds. This file only lists the exceptions. Each one says why it is off or loosened.
-# A real exception in code uses @Suppress("RuleName") with a comment that gives the reason.
 #
-# Formatting (wrapping, indentation, line breaks) belongs to ktlint, so detekt rules that
-# check layout are off here: two tools must never disagree about where a line breaks.
+# Formatting (wrapping, indentation, line breaks) belongs to ktlint. Three detekt layout rules
+# are off or loosened below because they contradict a ktlint rule; every other layout rule stays on.
 
 comments:
-  # An application, not a library: names and types document the code; KDoc is for the why.
+  # A module's top-level package is its published API (Spring Modulith), and so are the named
+  # interfaces under platform. Those are documented; internal packages document only the why.
   UndocumentedPublicClass:
-    active: false
+    includes: ['**/main/kotlin/app/matcha/*/*.kt', '**/main/kotlin/app/matcha/platform/*/*.kt']
   UndocumentedPublicFunction:
-    active: false
+    includes: ['**/main/kotlin/app/matcha/*/*.kt', '**/main/kotlin/app/matcha/platform/*/*.kt']
   UndocumentedPublicProperty:
+    includes: ['**/main/kotlin/app/matcha/*/*.kt', '**/main/kotlin/app/matcha/platform/*/*.kt']
+
+coroutines:
+  # The rule protects stack trace recovery in kotlinx.coroutines, which this app does not use: it serves
+  # requests on servlet threads and has no coroutine dependency. Exceptions carry fields such as a problem code.
+  MissingStackTraceRecoverable:
     active: false
 
 naming:
-  # Test names are sentences in backticks.
+  # Test names are sentences in backticks. Helpers in test sources follow the normal rules.
   FunctionNameMaxLength:
-    excludes: ["**/test/**"]
+    excludes: []
+    ignoreAnnotated: ['Test', 'ParameterizedTest']
   FunctionNameMinLength:
-    excludes: ["**/test/**"]
+    excludes: []
+    ignoreAnnotated: ['Test', 'ParameterizedTest']
   FunctionNaming:
-    excludes: ["**/test/**"]
+    excludes: []
+    ignoreAnnotated: ['Test', 'ParameterizedTest']
 
 style:
   # ktlint's mixed-condition-operators asks for parentheses around `a && b` inside `||`.
@@ -30,30 +39,256 @@ style:
   # An early return that rejects bad input keeps the happy path unindented, as in Swift's guard.
   ReturnCount:
     excludeGuardClauses: true
-  # ktlint owns line length (140, ktlint_official).
+  # The same limit as ktlint_official.
   MaxLineLength:
-    active: false
-  # ktlint owns how a call chain wraps.
+    maxLineLength: 140
+  # ktlint's chain-method-continuation wraps a call chain differently from this rule.
   CascadingCallWrapping:
     active: false
-  # Kotlin's coding conventions put a small sealed hierarchy, or a class and its helpers, in one file.
-  OneTopLevelClassOrObjectPerFile:
-    active: false
-  # A data class with a derived property or a small pure function is idiomatic Kotlin.
-  DataClassContainsFunctions:
-    active: false
+  # Lists every rule except the two that may be suppressed, each with a `// NOTE:` that gives the reason:
+  # MissingUseCall, for the application context that must outlive main, and
+  # SpreadOperator, for Spring APIs that only take varargs.
+  ForbiddenSuppress:
+    active: true
+    rules:
+      - AbsentOrWrongFileLicense
+      - AbstractClassCanBeConcreteClass
+      - AbstractClassCanBeInterface
+      - AlsoCouldBeApply
+      - ArrayPrimitive
+      - AvoidDollarLiteralInterpolation
+      - AvoidReferentialEquality
+      - BooleanPropertyNaming
+      - BracesOnIfStatements
+      - BracesOnWhenStatements
+      - CanBeNonNullable
+      - CascadingCallWrapping
+      - CastNullableToNonNullableType
+      - CastToNullableType
+      - CharArrayToStringCall
+      - ClassNaming
+      - ClassOrdering
+      - CognitiveComplexMethod
+      - CollapseAnnotationUseSiteTargets
+      - CollapsibleIfStatements
+      - ComplexCondition
+      - ComplexInterface
+      - ConstructorParameterNaming
+      - CoroutineLaunchedInTestWithoutRunTest
+      - CouldBeSequence
+      - CyclomaticComplexMethod
+      - DataClassContainsFunctions
+      - DataClassShouldBeImmutable
+      - DeprecatedBlockTag
+      - Deprecation
+      - DestructuringDeclarationWithTooManyEntries
+      - DocumentationOverPrivateFunction
+      - DocumentationOverPrivateProperty
+      - DontDowncastCollectionTypes
+      - DoubleMutabilityForCollection
+      - DoubleNegativeExpression
+      - DoubleNegativeLambda
+      - ElseCaseInsteadOfExhaustiveWhen
+      - EmptyCatchBlock
+      - EmptyClassBlock
+      - EmptyDefaultConstructor
+      - EmptyDoWhileBlock
+      - EmptyElseBlock
+      - EmptyFinallyBlock
+      - EmptyForBlock
+      - EmptyFunctionBlock
+      - EmptyIfBlock
+      - EmptyInitBlock
+      - EmptyKotlinFile
+      - EmptySecondaryConstructor
+      - EmptyTryBlock
+      - EmptyWhenBlock
+      - EmptyWhileBlock
+      - EndOfSentenceFormat
+      - EnumNaming
+      - EqualsAlwaysReturnsTrueOrFalse
+      - EqualsNullCall
+      - EqualsOnSignatureLine
+      - EqualsWithHashCodeExist
+      - EqualsWithHashCodeUseSameFields
+      - ErrorUsageWithThrowable
+      - ExceptionRaisedInUnexpectedLocation
+      - ExitOutsideMain
+      - ExplicitCollectionElementAccessMethod
+      - ExplicitGarbageCollectionCall
+      - ExplicitItLambdaMultipleParameters
+      - ExplicitItLambdaParameter
+      - ExpressionBodySyntax
+      - ForEachOnRange
+      - ForbiddenAnnotation
+      - ForbiddenClassName
+      - ForbiddenComment
+      - ForbiddenImport
+      - ForbiddenMethodCall
+      - ForbiddenNamedParam
+      - ForbiddenOptIn
+      - ForbiddenSuperclass
+      - ForbiddenSuppress
+      - ForbiddenVoid
+      - FunctionNameMaxLength
+      - FunctionNameMinLength
+      - FunctionNaming
+      - FunctionOnlyReturningConstant
+      - FunctionParameterNaming
+      - GlobalCoroutineUsage
+      - HasPlatformType
+      - IgnoredJavaDefaultMethod
+      - IgnoredReturnValue
+      - ImplicitDefaultLocale
+      - ImplicitUnitReturnType
+      - InjectDispatcher
+      - InstanceOfCheckForException
+      - InvalidPackageDeclaration
+      - InvalidRange
+      - IteratorHasNextCallsNextMethod
+      - IteratorNotThrowingNoSuchElementException
+      - KDocReferencesNonPublicProperty
+      - LabeledExpression
+      - LambdaParameterNaming
+      - LargeClass
+      - LateinitUsage
+      - LongMethod
+      - LongParameterList
+      - LoopWithTooManyJumpStatements
+      - MagicNumber
+      - MandatoryBracesLoops
+      - MapGetWithNotNullAssertionOperator
+      - MatchingDeclarationName
+      - MaxChainedCallsOnSameLine
+      - MaxLineLength
+      - MayBeConstant
+      - MemberNameEqualsClassName
+      - MethodOverloading
+      - MissingPackageDeclaration
+      - MissingStackTraceRecoverable
+      - MissingSuperCall
+      - ModifierOrder
+      - MultilineLambdaItParameter
+      - MultilineRawStringIndentation
+      - NamedArguments
+      - NestedBlockDepth
+      - NestedClassesVisibility
+      - NestedScopeFunctions
+      - NewLineAtEndOfFile
+      - NoNameShadowing
+      - NoTabs
+      - NonBooleanPropertyPrefixedWithIs
+      - NotImplementedDeclaration
+      - NullCheckOnMutableProperty
+      - NullableBooleanCheck
+      - NullableToStringCall
+      - ObjectExtendsThrowable
+      - ObjectLiteralToLambda
+      - ObjectPropertyNaming
+      - OneTopLevelClassOrObjectPerFile
+      - OptionalAbstractKeyword
+      - OptionalUnit
+      - OutdatedDocumentation
+      - PackageNaming
+      - PrintStackTrace
+      - PropertyUsedBeforeDeclaration
+      - ProtectedMemberInFinalClass
+      - RangeUntilInsteadOfRangeTo
+      - RedundantConstructorKeyword
+      - RedundantExplicitOperatorCall
+      - RedundantExplicitType
+      - RedundantHigherOrderMapUsage
+      - RedundantSuspendModifier
+      - RedundantVisibilityModifier
+      - ReplaceSafeCallChainWithRun
+      - RethrowCaughtException
+      - ReturnCount
+      - ReturnFromFinally
+      - SafeCast
+      - SerialVersionUIDInSerializableClass
+      - SleepInsteadOfDelay
+      - SpacingAfterPackageAndImports
+      - StringLiteralDuplication
+      - StringShouldBeRawString
+      - SuspendFunInFinallySection
+      - SuspendFunSwallowedCancellation
+      - SuspendFunWithCoroutineScopeReceiver
+      - SuspendFunWithFlowReturnType
+      - SwallowedException
+      - ThrowingExceptionFromFinally
+      - ThrowingExceptionInMain
+      - ThrowingExceptionsWithoutMessageOrCause
+      - ThrowingNewInstanceOfSameException
+      - ThrowsCount
+      - TooGenericExceptionCaught
+      - TooGenericExceptionThrown
+      - TooManyFunctions
+      - TopLevelPropertyNaming
+      - TrailingWhitespace
+      - TrimMultilineRawString
+      - UnconditionalJumpStatementInLoop
+      - UnderscoresInNumericLiterals
+      - UndocumentedPublicClass
+      - UndocumentedPublicFunction
+      - UndocumentedPublicProperty
+      - UnnamedParameterUse
+      - UnnecessaryAny
+      - UnnecessaryApply
+      - UnnecessaryBackticks
+      - UnnecessaryBracesAroundTrailingLambda
+      - UnnecessaryChainedSafeCall
+      - UnnecessaryCompanionObjectAccess
+      - UnnecessaryFilter
+      - UnnecessaryFullyQualifiedName
+      - UnnecessaryInheritance
+      - UnnecessaryInitOnArray
+      - UnnecessaryInnerClass
+      - UnnecessaryLet
+      - UnnecessaryNotNullCheck
+      - UnnecessaryNotNullOperator
+      - UnnecessaryParentheses
+      - UnnecessaryPartOfBinaryExpression
+      - UnnecessaryReversed
+      - UnnecessarySafeCall
+      - UnnecessarySubjectlessWhen
+      - UnnecessaryTemporaryInstantiation
+      - UnnecessaryTypeCasting
+      - UnreachableCatchBlock
+      - UnreachableCode
+      - UnsafeCallOnNullableType
+      - UnsafeCast
+      - UnusedImport
+      - UnusedParameter
+      - UnusedPrivateClass
+      - UnusedPrivateFunction
+      - UnusedPrivateProperty
+      - UnusedUnaryOperator
+      - UnusedVariable
+      - UseAnyOrNoneInsteadOfFind
+      - UseArrayLiteralsInAnnotations
+      - UseCheckNotNull
+      - UseCheckOrError
+      - UseDataClass
+      - UseEmptyCounterpart
+      - UseIfEmptyOrIfBlank
+      - UseIfInsteadOfWhen
+      - UseIsNullOrEmpty
+      - UseLet
+      - UseOrEmpty
+      - UseRequire
+      - UseRequireNotNull
+      - UseSumOfInsteadOfFlatMapSize
+      - UselessCallOnNotNull
+      - UselessPostfixExpression
+      - UtilityClassWithPublicConstructor
+      - VarCouldBeVal
+      - VariableMaxLength
+      - VariableMinLength
+      - VariableNaming
+      - WildcardImport
+      - WrongEqualsTypeParameter
 
 standard-library:
-  # ktlint owns the indentation inside a raw string (string-template-indent).
+  # ktlint's string-template-indent owns the indentation inside a raw string.
   MultilineRawStringIndentation:
     active: false
-
-complexity:
-  # A Spring service or a JDBC repository holds one function per use case or query.
-  # The implementation of an interface is measured on the interface.
-  TooManyFunctions:
-    allowedFunctionsPerClass: 20
-    allowedFunctionsPerInterface: 20
-    ignoreOverridden: true
-  ComplexInterface:
-    allowedDefinitions: 20

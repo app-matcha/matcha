@@ -20,7 +20,6 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
-import java.time.Clock
 import java.util.UUID
 
 @Service
@@ -31,15 +30,14 @@ class ImportService(
     private val finder: RestaurantFinder,
     private val tags: TagRepository,
     private val events: ApplicationEventPublisher,
-    private val properties: CatalogProperties,
-    private val clock: Clock,
+    private val window: ReviewWindow,
 ) : RestaurantImports {
     override fun apply(
         place: ImportedPlace,
         changed: Set<ImportedField>?,
     ): ImportOutcome {
-        val existing = restaurants.lockBySource(place.source, place.externalId)
-        if (existing == null && place.permanentlyClosed) return ImportOutcome.SkippedClosed
+        val existing = restaurants.lockBySource(source = place.source, externalId = place.externalId)
+        if (existing == null && place.isPermanentlyClosed) return ImportOutcome.SkippedClosed
         val outcome = if (existing == null) create(place) else update(existing, place, changed ?: ImportedField.entries.toSet())
         val id =
             when (outcome) {
@@ -49,19 +47,27 @@ class ImportService(
                 is ImportOutcome.Unchanged -> outcome.restaurantId
                 ImportOutcome.SkippedClosed -> null
             }
-        id?.let { restaurants.markVerified(it, place.seenAt, clock.instant().minus(properties.reviewAfter)) }
+        id?.let { restaurants.markVerified(id = it, at = place.seenAt, staleBefore = window.staleBefore()) }
         return outcome
     }
 
     private fun create(place: ImportedPlace): ImportOutcome {
         val id = UUID.randomUUID()
-        restaurants.insert(NewRestaurant(id, Slugs.unique(place.name, restaurants::slugTaken), place.name, place.source, place.externalId))
+        restaurants.insert(
+            NewRestaurant(
+                id = id,
+                slug = Slugs.unique(place.name, restaurants::slugTaken),
+                name = place.name,
+                source = place.source,
+                externalId = place.externalId,
+            ),
+        )
         val restaurant = requireNotNull(restaurants.lock(id))
         apply(restaurant, place, ImportedField.entries.toSet())
         content.addTags(id, tags.tagsBySlug(place.tagSlugs).map { it.id })
-        if (place.temporarilyClosed) restaurants.setStatus(id, RestaurantStatus.PAUSED, TEMPORARILY_CLOSED_AT_SOURCE)
+        if (place.isTemporarilyClosed) restaurants.setStatus(id, RestaurantStatus.PAUSED, TEMPORARILY_CLOSED_AT_SOURCE)
         restaurants.recordChange(id, place.source, listOf("created"))
-        return ImportOutcome.Created(id, place.temporarilyClosed)
+        return ImportOutcome.Created(restaurantId = id, isPaused = place.isTemporarilyClosed)
     }
 
     private fun update(
@@ -70,7 +76,7 @@ class ImportService(
         changed: Set<ImportedField>,
     ): ImportOutcome {
         if (restaurant.status == RestaurantStatus.CLOSED) return ImportOutcome.Unchanged(restaurant.id)
-        if (place.permanentlyClosed) {
+        if (place.isPermanentlyClosed) {
             restaurants.setStatus(restaurant.id, RestaurantStatus.CLOSED, CLOSED_AT_SOURCE)
             restaurants.recordChange(restaurant.id, place.source, listOf("status"))
             if (restaurant.isAnnounced) events.publishEvent(RestaurantClosed(restaurant.id, CLOSED_AT_SOURCE))
@@ -78,7 +84,7 @@ class ImportService(
         }
         val applied = apply(restaurant, place, changed).toMutableList()
         if (ImportedField.TAGS in changed && addTags(restaurant.id, place.tagSlugs)) applied += ImportedField.TAGS.value
-        val status = if (ImportedField.TEMPORARILY_CLOSED in changed) nextStatus(restaurant, place.temporarilyClosed) else null
+        val status = if (ImportedField.TEMPORARILY_CLOSED in changed) nextStatus(restaurant, place.isTemporarilyClosed) else null
         if (status != null) {
             restaurants.setStatus(restaurant.id, status.first, status.second)
             applied += "status"
@@ -86,17 +92,22 @@ class ImportService(
         if (applied.isEmpty()) return ImportOutcome.Unchanged(restaurant.id)
         restaurants.recordChange(restaurant.id, place.source, applied)
         if (restaurant.isAnnounced) events.publishEvent(RestaurantUpdated(restaurant.id, applied))
-        return ImportOutcome.Updated(restaurant.id, applied, status?.second == TEMPORARILY_CLOSED_AT_SOURCE)
+        return ImportOutcome.Updated(
+            restaurantId = restaurant.id,
+            changed = applied,
+            isPaused =
+                status?.second == TEMPORARILY_CLOSED_AT_SOURCE,
+        )
     }
 
     private fun nextStatus(
         restaurant: Restaurant,
-        temporarilyClosed: Boolean,
+        isTemporarilyClosed: Boolean,
     ): Pair<RestaurantStatus, String?>? {
-        val pausedBySource = restaurant.status == RestaurantStatus.PAUSED && restaurant.statusReason == TEMPORARILY_CLOSED_AT_SOURCE
+        val isPausedBySource = restaurant.status == RestaurantStatus.PAUSED && restaurant.statusReason == TEMPORARILY_CLOSED_AT_SOURCE
         return when {
-            temporarilyClosed && restaurant.status != RestaurantStatus.PAUSED -> RestaurantStatus.PAUSED to TEMPORARILY_CLOSED_AT_SOURCE
-            temporarilyClosed || !pausedBySource -> null
+            isTemporarilyClosed && restaurant.status != RestaurantStatus.PAUSED -> RestaurantStatus.PAUSED to TEMPORARILY_CLOSED_AT_SOURCE
+            isTemporarilyClosed || !isPausedBySource -> null
             restaurant.publishedAt == null -> RestaurantStatus.DRAFT to null
             PublishRules.missing(requireNotNull(finder.details(restaurant.id))).isEmpty() -> RestaurantStatus.LIVE to null
             else -> RestaurantStatus.PAUSED to INCOMPLETE
@@ -108,7 +119,7 @@ class ImportService(
         place: ImportedPlace,
         fields: Set<ImportedField>,
     ): List<String> {
-        val location = GeoPoint(place.lat, place.lng)
+        val location = GeoPoint(lat = place.lat, lng = place.lng)
         var updated = restaurant
         val applied = mutableListOf<String>()
         if (ImportedField.NAME in fields && restaurant.name != place.name) {

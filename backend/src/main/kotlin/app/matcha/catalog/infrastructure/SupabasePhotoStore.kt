@@ -7,6 +7,7 @@ import app.matcha.platform.security.SupabaseServiceKey
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Component
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClient
@@ -39,21 +40,26 @@ class SupabasePhotoStore(
         sourceUrl: String,
     ): String? {
         requireStorage()
-        val photo =
-            try {
-                web
-                    .get()
-                    .uri(URI.create(sourceUrl))
-                    .retrieve()
-                    .toEntity(ByteArray::class.java)
-            } catch (e: RestClientException) {
-                log.warn("Photo for {} could not be downloaded: {}", key, e.message)
-                return null
-            }
-        val bytes = photo.body ?: return null
-        val type = photo.headers.contentType?.takeIf { it.type == "image" } ?: return null
-        return upload(key, bytes, type.toString())
+        val photo = download(key = key, sourceUrl = sourceUrl)
+        val bytes = photo?.body
+        val type = photo?.run { headers.contentType }?.takeIf { it.type == "image" }
+        return if (bytes == null || type == null) null else upload(key = key, bytes = bytes, contentType = type.toString())
     }
+
+    private fun download(
+        key: String,
+        sourceUrl: String,
+    ): ResponseEntity<ByteArray>? =
+        try {
+            web
+                .get()
+                .uri(URI.create(sourceUrl))
+                .retrieve()
+                .toEntity(ByteArray::class.java)
+        } catch (e: RestClientException) {
+            log.warn("Photo for {} could not be downloaded: {}", key, e.message)
+            null
+        }
 
     override fun upload(
         key: String,
@@ -79,7 +85,7 @@ class SupabasePhotoStore(
         if (!key.isSet) throw PhotoStorageUnavailableException()
     }
 
-    /** Creates the public bucket. One that already exists is fine; any other refusal fails the upload. */
+    // Creates the public bucket. One that already exists is fine; any other refusal fails the upload.
     private fun createBucket() {
         try {
             storage

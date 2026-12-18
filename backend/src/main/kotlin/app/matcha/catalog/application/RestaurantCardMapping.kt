@@ -42,6 +42,6 @@ internal fun RestaurantDetails.card(
         isOpenNow = if (hours.isKnown) closesAt != null else null,
         heroPhotoUrl = restaurant.heroPhotoUrl,
         photoUrls = photoUrls,
-        location = restaurant.location?.let { Point(it.lat, it.lng) },
+        location = restaurant.location?.let { Point(lat = it.lat, lng = it.lng) },
     )
 }

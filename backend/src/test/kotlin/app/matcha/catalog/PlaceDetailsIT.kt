@@ -34,18 +34,18 @@ class PlaceDetailsIT(
         val rows =
             listOf(
                 ScrapeRows.placeFormat(
-                    complete,
-                    "Complete Place",
+                    id = complete,
+                    title = "Complete Place",
                     extra =
                         mapOf(
                             "imageUrl" to "https://photos.example/complete.jpg",
                             "imageUrls" to """["https://photos.example/complete.jpg","https://photos.example/inside.jpg"]""",
                         ),
                 ),
-                ScrapeRows.placeFormat(noPhoto, "No Photo Place"),
+                ScrapeRows.placeFormat(id = noPhoto, title = "No Photo Place"),
             )
         val csv = ScrapeRows.csv(rows)
-        import.run("google", "test", format.read(StringReader(csv)))
+        import.run(source = "google", input = "test", records = StringReader(csv).use(format::read))
         val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
 
         val report = details.run(Files.newBufferedReader(file).use { detailsCsv.read("google", it) }.rows)
@@ -81,12 +81,12 @@ class PlaceDetailsIT(
         val viaGoogle = ScrapeRows.newId()
         val rows = rowsWithBookingLinks(withLink, viaGoogle)
         val csv = ScrapeRows.csv(rows)
-        import.run("google", "test", format.read(StringReader(csv)))
+        import.run(source = "google", input = "test", records = StringReader(csv).use(format::read))
         val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
         val photos =
-            dir.resolve("photos.csv").also {
+            dir.resolve("photos.csv").also { path ->
                 Files.writeString(
-                    it,
+                    path,
                     """
                     place_id,kind,name,url
                     $withLink,photo,,https://photos.example/front.jpg
@@ -101,7 +101,8 @@ class PlaceDetailsIT(
 
         val restaurant = { id: String ->
             jdbc.queryForMap(
-                "select id, price_range, menu_url, booking_url, booking_provider, hero_photo_url from catalog_restaurant where external_id = ?",
+                "select id, price_range, menu_url, booking_url, booking_provider, hero_photo_url " +
+                    "from catalog_restaurant where external_id = ?",
                 id,
             )
         }
@@ -147,7 +148,7 @@ class PlaceDetailsIT(
         }
         val copies = { photoStore.copied.filter { it.startsWith("google/$id") } }
         val first = scrape("https://photos.example/inside.jpg")
-        import.run("google", "test", format.read(StringReader(first)))
+        import.run(source = "google", input = "test", records = StringReader(first).use(format::read))
 
         run(first)
         assertThat(copies()).containsExactly("google/$id", "google/$id-1")
@@ -167,8 +168,8 @@ class PlaceDetailsIT(
         viaGoogle: String,
     ) = listOf(
         ScrapeRows.placeFormat(
-            withLink,
-            "Booked Place",
+            id = withLink,
+            title = "Booked Place",
             extra =
                 mapOf(
                     "menu" to "http://booked.example/menu",
@@ -177,12 +178,13 @@ class PlaceDetailsIT(
                 ),
         ),
         ScrapeRows.placeFormat(
-            viaGoogle,
-            "Google Booked Place",
+            id = viaGoogle,
+            title = "Google Booked Place",
             extra =
                 mapOf(
                     "tableReservationProviders" to
-                        """[{"name":"UMAI Restaurant Solutions","reserveTableUrl":"https://www.google.com/maps/reserve/v/dine/c/abc?gei=x"}]""",
+                        """[{"name":"UMAI Restaurant Solutions",""" +
+                        """"reserveTableUrl":"https://www.google.com/maps/reserve/v/dine/c/abc?gei=x"}]""",
                 ),
         ),
     )
