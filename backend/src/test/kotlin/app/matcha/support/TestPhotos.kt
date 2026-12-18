@@ -21,10 +21,22 @@ class TestPhotos {
                 copied.add(key)
                 return "https://photos.test/$key"
             }
+
+            override fun upload(
+                key: String,
+                bytes: ByteArray,
+                contentType: String,
+            ): String {
+                uploaded.add(key)
+                return "https://photos.test/$key.${contentType.substringAfter('/')}"
+            }
         }
 
     companion object {
         /** Every key a photo was copied under, in order. Filter by your own place ids: tests share it. */
         val copied = ConcurrentLinkedQueue<String>()
+
+        /** Every key a photo was uploaded under, in order. */
+        val uploaded = ConcurrentLinkedQueue<String>()
     }
 }

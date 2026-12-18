@@ -23,45 +23,31 @@ struct AreaPickerSheet: View {
                         } icon: {
                             Image(systemName: "location.fill")
                         }
-                        .font(.matchaBodyStrong)
-                        .foregroundStyle(.v2SkyText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Spacer()
                         if viewModel.isNearby {
-                            SelectedMark()
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(.tint)
+                                .accessibilityHidden(true)
                         }
                     }
-                    .contentShape(.rect)
                 }
                 .accessibilityAddTraits(viewModel.isNearby ? .isSelected : [])
                 .listRowBackground(Color.clear)
 
                 Section {
-                    ForEach(viewModel.areas) { area in
-                        let isSelected = !viewModel.isNearby && area.id == viewModel.selectedArea?.id
-                        Button {
-                            Task { await viewModel.selectArea(area) }
-                        } label: {
-                            HStack {
-                                Text(verbatim: area.name)
-                                    .font(.matchaBodyStrong)
-                                    .foregroundStyle(.v2Text)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                if isSelected {
-                                    SelectedMark()
-                                }
-                            }
-                            .contentShape(.rect)
+                    Picker(selection: selectedAreaID) {
+                        ForEach(viewModel.areas) { area in
+                            Text(verbatim: area.name)
+                                .tag(area.id as Area.ID?)
+                                .listRowBackground(Color.clear)
                         }
-                        .accessibilityAddTraits(isSelected ? .isSelected : [])
-                        .listRowBackground(Color.clear)
+                    } label: {
+                        neighbourhoodHeader
                     }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 } header: {
-                    Text(
-                        "Or pick a neighbourhood",
-                        comment: "Area picker sheet: header above the list of areas, under Use my location"
-                    )
-                    .font(.matchaLabel)
-                    .foregroundStyle(.v2Text2)
+                    neighbourhoodHeader
                 }
             }
             .listStyle(.plain)
@@ -72,6 +58,7 @@ struct AreaPickerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { viewModel.isAreaPickerPresented = false }
+                        .tint(.v2Text)
                 }
             }
         }
@@ -79,11 +66,20 @@ struct AreaPickerSheet: View {
         .presentationDragIndicator(.visible)
     }
 
-    private struct SelectedMark: View {
-        var body: some View {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(.v2Sky)
-                .accessibilityHidden(true)
+    private var neighbourhoodHeader: Text {
+        Text(
+            "Or pick a neighbourhood",
+            comment: "Area picker sheet: header above the list of areas, under Use my location"
+        )
+    }
+
+    /// Nil while the deck follows the user's location, so no neighbourhood is checked.
+    private var selectedAreaID: Binding<Area.ID?> {
+        Binding {
+            viewModel.isNearby ? nil : viewModel.selectedArea?.id
+        } set: { id in
+            guard let area = viewModel.areas.first(where: { $0.id == id }) else { return }
+            Task { await viewModel.selectArea(area) }
         }
     }
 }

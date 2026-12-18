@@ -13,7 +13,7 @@ struct EnterCodeView: View {
     @State private var viewModel: EnterCodeViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
-    @ScaledMetric(relativeTo: .headline) private var textButtonHeight = 44.0
+    @ScaledMetric(relativeTo: .body) private var textButtonHeight = 44.0
 
     init(request: EmailCodeRequest, onClose: (() -> Void)? = nil, onVerified: @escaping () -> Void) {
         self.onClose = onClose
@@ -39,12 +39,12 @@ struct EnterCodeView: View {
                             dismiss()
                         } label: {
                             Text("Change", comment: "Enter code: button that goes back to edit the email")
-                                .font(.matchaLabel)
-                                .foregroundStyle(.v2SkyText)
                                 .frame(minHeight: textButtonHeight)
                                 .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.borderless)
+                        .controlSize(.large)
+                        .tint(.v2SkyText)
                     }
                 }
                 CodeField(code: $viewModel.code, length: EnterCodeViewModel.codeLength, isError: viewModel.isWrongCode)
@@ -110,6 +110,7 @@ struct EnterCodeView: View {
             if let onClose {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close, action: onClose)
+                        .tint(.v2Text)
                 }
             }
         }

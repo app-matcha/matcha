@@ -10,6 +10,9 @@ import org.springframework.context.annotation.Import
     properties = [
         "matcha.supabase.url=${TestTokens.SUPABASE_URL}",
         "matcha.supabase.service-role-key=",
+        "matcha.supabase.anon-key=test-anon-key",
+        "matcha.admin.emails=${TestTokens.ADMIN_EMAIL}, other-admin@matcha.test",
+        "matcha.admin.origins=https://admin.matcha.test",
         "spring.testcontainers.beans.startup=parallel",
         "spring.kafka.producer.properties.max.block.ms=2000",
         "spring.kafka.producer.properties.request.timeout.ms=2000",

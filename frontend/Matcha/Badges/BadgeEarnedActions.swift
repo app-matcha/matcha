@@ -17,22 +17,17 @@ struct BadgeEarnedActions: View {
                     item: share.image,
                     message: Text(verbatim: share.message),
                     preview: SharePreview(share.title, image: share.image)
-                ) {
-                    Label {
-                        Text("Share", comment: "Badge earned: button that opens the share sheet with the badge card")
-                    } icon: {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                }
+                )
                 .buttonStyle(.matchaPrimary)
             }
             Button(action: viewBadges) {
                 Text("View badges", comment: "Badge earned: button that closes the screen and opens all badges")
                     .font(.matchaBodyStrong)
-                    .foregroundStyle(.v2Text2)
                     .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
+            .tint(.v2Text2)
         }
     }
 }
