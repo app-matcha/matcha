@@ -9,11 +9,18 @@ import Foundation
     /// How long an earned badge keeps its NEW tag.
     static let newForDays = 7
 
-    private(set) var progresses: [ListProgress]
+    private(set) var progresses: [ListProgress] = []
+
+    private let service: ListsService
 
     init(service: ListsService = .init()) {
+        self.service = service
+    }
+
+    func load() async {
+        guard let lists = try? await service.lists() else { return }
         let visits = service.visits()
-        progresses = service.lists().map { ListProgress(list: $0, visits: visits) }
+        progresses = lists.map { ListProgress(list: $0, visits: visits) }
     }
 
     /// Newest first.

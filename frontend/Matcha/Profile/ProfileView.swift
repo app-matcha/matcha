@@ -72,6 +72,7 @@ struct ProfileView: View {
             // NOTE: refreshed each time the tab opens, so likes and saves made on Home show up.
             .task(id: selectedTab.wrappedValue) {
                 guard selectedTab.wrappedValue == .profile else { return }
+                await badges.load()
                 if let refreshed = try? await ProfileService().refresh() {
                     profile = refreshed
                 }

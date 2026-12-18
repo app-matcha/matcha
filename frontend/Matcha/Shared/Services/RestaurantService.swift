@@ -73,16 +73,12 @@ final class RestaurantService {
     }
 
     func restaurant(id: Restaurant.ID) -> Restaurant? {
-        SampleData.restaurants.first { $0.id == id }
-            ?? Self.loaded[id]
-            ?? SampleData.listRestaurants.first { $0.id == id }
+        guard !usesBackend else { return Self.loaded[id] }
+        return SampleData.restaurants.first { $0.id == id } ?? SampleData.listRestaurants.first { $0.id == id }
     }
 
     func detail(id: Restaurant.ID) async throws -> Restaurant? {
-        // NOTE: places on the sample lists aren't in the backend catalog under these ids.
-        guard usesBackend, !SampleData.listRestaurants.contains(where: { $0.id == id }) else {
-            return restaurant(id: id)
-        }
+        guard usesBackend else { return restaurant(id: id) }
         let response: RestaurantResponse = try await api.request("GET", "v1/restaurants/\(id)")
         return remember(response.restaurant)
     }
@@ -127,8 +123,13 @@ final class RestaurantService {
     }
 
     private func remember(_ restaurant: Restaurant) -> Restaurant {
-        Self.loaded[restaurant.id] = restaurant
+        Self.remember(restaurant)
         return restaurant
+    }
+
+    /// Keeps a card the server sent, so its page shows it while the full place loads.
+    static func remember(_ restaurant: Restaurant) {
+        if loaded[restaurant.id] == nil { loaded[restaurant.id] = restaurant }
     }
 
     private func suspendUntilCancelled() async throws -> Never {

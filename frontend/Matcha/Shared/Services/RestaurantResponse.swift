@@ -17,6 +17,11 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
         let closes: String
     }
 
+    struct Point: Decodable, Sendable {
+        let lat: Double
+        let lng: Double
+    }
+
     struct DishResponse: Decodable, Sendable {
         let name: String
         let photoUrl: String?
@@ -41,6 +46,28 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
     let menuUrl: String?
     let menuPhotoUrls: [String]?
     let matchReasons: [MatchReasonResponse]?
+    let location: Point?
+
+    /// The place as Explore's shelves, map and search show it.
+    var listPlace: ListPlace {
+        listPlace(photos: restaurant.photoURLs)
+    }
+
+    func listPlace(photos: [URL]) -> ListPlace {
+        ListPlace(
+            restaurantID: id,
+            name: name,
+            cuisine: cuisineLine ?? "",
+            priceLevel: priceLevel,
+            latitude: location?.lat,
+            longitude: location?.lng,
+            tag: nil,
+            layout: .inset,
+            blurb: "",
+            order: nil,
+            photos: photos
+        )
+    }
 
     var restaurant: Restaurant {
         let cuisine = cuisineLine ?? ""

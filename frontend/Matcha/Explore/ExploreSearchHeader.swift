@@ -22,19 +22,17 @@ struct ExploreSearchHeader: View {
                     .foregroundStyle(.v2Text2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onClose) {
+            Button(role: .close, action: onClose) {
                 Label {
                     Text("Close search", comment: "Explore: button that clears the search shown on the map")
                 } icon: {
                     Image(systemName: "xmark")
                 }
                 .labelStyle(.iconOnly)
-                .font(.matchaLabel)
-                .foregroundStyle(.v2Text2)
-                .frame(width: 32, height: 32)
-                .background(.v2Subtle, in: .circle)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .tint(.v2Text)
         }
     }
 }

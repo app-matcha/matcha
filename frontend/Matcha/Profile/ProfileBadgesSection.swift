@@ -37,13 +37,17 @@ struct ProfileBadgesSection: View {
 }
 
 #Preview("Light") {
-    ProfileBadgesSection(viewModel: BadgesViewModel(), onSeeAll: {}, onOpen: { _ in })
+    @Previewable @State var viewModel = BadgesViewModel()
+    ProfileBadgesSection(viewModel: viewModel, onSeeAll: {}, onOpen: { _ in })
+        .task { await viewModel.load() }
         .padding()
         .background(.v2Bg)
 }
 
 #Preview("AX3") {
-    ProfileBadgesSection(viewModel: BadgesViewModel(), onSeeAll: {}, onOpen: { _ in })
+    @Previewable @State var viewModel = BadgesViewModel()
+    ProfileBadgesSection(viewModel: viewModel, onSeeAll: {}, onOpen: { _ in })
+        .task { await viewModel.load() }
         .padding()
         .background(.v2Bg)
         .dynamicTypeSize(.accessibility3)

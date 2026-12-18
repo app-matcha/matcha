@@ -47,6 +47,7 @@ struct BadgesView: View {
         .navigationTitle(Text("Badges", comment: "Badges: screen title"))
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(item: $shownBadge) { BadgeEarnedView(progress: $0) }
+        .task { await viewModel.load() }
     }
 
     private func section<Tiles: View>(

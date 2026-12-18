@@ -535,7 +535,7 @@
       "comment" : "Home card: badge on a top-rated place"
     },
     "Try again" : {
-      "comment" : "Home error state: button that reloads the deck"
+      "comment" : "Explore: button that loads the places again\nHome error state: button that reloads the deck"
     },
     "Undo" : {
       "comment" : "Home: toast button that undoes the save"
@@ -678,6 +678,9 @@
     "Close search" : {
       "comment" : "Explore: button that clears the search shown on the map"
     },
+    "Couldn’t load Explore" : {
+      "comment" : "Explore: message when the places fail to load"
+    },
     "Earned" : {
       "comment" : "Badges: title above the earned badges"
     },
@@ -704,6 +707,9 @@
     },
     "Lists" : {
       "comment" : "Explore search: title above matching lists"
+    },
+    "Lists are coming soon" : {
+      "comment" : "Explore: shown when there are no shelves or lists yet"
     },
     "Matcha · %@ · %@ ·" : {
       "comment" : "Badge back: text engraved around the coin; the values are the list's title and the month earned"

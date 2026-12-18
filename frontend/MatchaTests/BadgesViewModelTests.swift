@@ -9,25 +9,33 @@ import Testing
 
 @MainActor
 struct BadgesViewModelTests {
-    private let viewModel = BadgesViewModel(service: ListsService())
+    private func makeViewModel() async -> BadgesViewModel {
+        let viewModel = BadgesViewModel(service: ListsService(usesBackend: false))
+        await viewModel.load()
+        return viewModel
+    }
 
-    @Test func splitsEarnedFromInProgress() {
+    @Test func splitsEarnedFromInProgress() async {
+        let viewModel = await makeViewModel()
         #expect(viewModel.earned.map(\.list.id) == ["top-5-asian-in-lisbon", "sushi-worth-booking"])
         #expect(viewModel.earned.count + viewModel.inProgress.count == SampleData.lists.count)
         #expect(viewModel.inProgress.allSatisfy { !$0.isComplete })
     }
 
-    @Test func inProgressIsClosestToDoneFirst() {
+    @Test func inProgressIsClosestToDoneFirst() async {
+        let viewModel = await makeViewModel()
         let counts = viewModel.inProgress.map(\.visitedCount)
         #expect(counts == counts.sorted(by: >))
     }
 
-    @Test func profileShowsEarnedFirst() {
+    @Test func profileShowsEarnedFirst() async {
+        let viewModel = await makeViewModel()
         #expect(viewModel.highlights.count == 3)
         #expect(viewModel.highlights.prefix(2).allSatisfy { $0.isComplete })
     }
 
-    @Test func badgeIsNewForAWeek() throws {
+    @Test func badgeIsNewForAWeek() async throws {
+        let viewModel = await makeViewModel()
         let progress = try #require(viewModel.earned.first)
         let earnedAt = try #require(progress.earnedAt)
 

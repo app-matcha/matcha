@@ -7,7 +7,7 @@ import CoreLocation
 import Foundation
 
 nonisolated struct ListPlace: Identifiable, Sendable {
-    enum Layout: Sendable {
+    enum Layout: String, Sendable {
         /// A full-width photo with the rank or tag on it.
         case lead
         /// One rounded photo under the name.
