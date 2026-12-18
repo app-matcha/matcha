@@ -271,11 +271,89 @@ In the repository settings:
 Until `DEPLOY_ENABLED` is `true`, the workflow only pushes images to GHCR.
 Limiting the environment to `develop` stops a manual run from another branch
 from reaching the server. Add a required reviewer too if every deploy should
-wait for a person. Protect `develop` so only reviewed pull requests reach it.
+wait for a person. Protect `develop` as in "Protecting develop" below.
 
 The image is `ghcr.io/app-matcha/matcha-backend`, private, linked to this
 repository. The server never stores a registry password: each deploy passes
 the job's short-lived `GITHUB_TOKEN`, used once and logged out.
+
+## Protecting develop
+
+Branch protection can't be set from the repository's files; set it once in
+the settings. Use a ruleset (Settings, Rules, Rulesets, New branch ruleset):
+
+| Setting | Value |
+| --- | --- |
+| Enforcement status | Active |
+| Bypass list | empty |
+| Target branches | `develop` |
+| Restrict deletions | on |
+| Block force pushes | on |
+| Require a pull request before merging | on |
+| Required approvals | 1, see below |
+| Dismiss stale pull request approvals when new commits are pushed | on |
+| Require review from Code Owners | on, see below |
+| Require conversation resolution before merging | on |
+| Require status checks to pass | on |
+| Require branches to be up to date before merging | on |
+| Status checks that are required | `CI gate` (source: GitHub Actions) |
+| Require code scanning results | tool `CodeQL`, security alerts "High or higher", alerts "Errors" |
+
+`CI gate` is the only check to require. CI runs on every pull request, and
+the gate passes when every other job passed or was skipped because nothing it
+checks changed; requiring the other jobs by name would block every pull
+request that skips them. CodeQL runs on every pull request so its results
+always exist. When the iOS workflow gets its own always-running gate, add
+that check too.
+
+`CODEOWNERS` names @joaodibba for `.github/`, `contracts/` and `deploy/`.
+GitHub never lets the author of a pull request approve it, so while he is
+the only maintainer and opens the pull requests himself, "Required
+approvals: 1" and "Require review from Code Owners" block every merge. Until
+a second maintainer is a code owner, set approvals to 0 and leave code owner
+review off; everything else stays as above.
+
+Also in the settings:
+
+| Where | Setting |
+| --- | --- |
+| Actions, General, Actions permissions | "Require actions to be pinned to a full-length commit SHA" on (once `ios.yaml` is pinned too; CI's `Workflows` job already fails on an unpinned action) |
+| Actions, General, Workflow permissions | "Read repository contents and packages permissions"; "Allow GitHub Actions to create and approve pull requests" off |
+| Issues, Labels | create `breaking-api-change` |
+| Code security, Code scanning | leave default setup off; CI uploads the CodeQL analysis itself |
+
+### What CI checks
+
+| Job | Runs when the pull request changes | Checks |
+| --- | --- | --- |
+| Backend (lint + test) | `backend/`, `contracts/` | ktlint, detekt, every test |
+| Backend (Docker image builds) | `backend/`, `contracts/` | Gradle wrapper against Gradle's checksums, the image builds, Trivy finds no fixable HIGH or CRITICAL vulnerability |
+| CodeQL (Kotlin) | anything | `security-extended` queries; results go to code scanning |
+| Contracts (lint + breaking changes) | `contracts/` | Redocly lint of `openapi.yaml`, AsyncAPI CLI validation of `asyncapi.yaml` (warnings fail), `oasdiff breaking` against the base branch |
+| Flyway migrations | `backend/`, `contracts/` | no migration from the base branch is modified or deleted; new ones are named `V<n>__<lower_snake>.sql` and sort after the latest |
+| Dependencies (osv-scanner) | `backend/`, `contracts/`, `frontend/` | the resolved Gradle dependencies and the iOS `Package.resolved` |
+| Deploy config | `deploy/` | shellcheck, `docker compose config` with `.env.example`, images pinned by digest, `caddy validate`, `promtool check config` |
+| Workflows | `.github/` | actionlint, actions pinned by commit SHA |
+
+A change to `ci.yaml` runs all of them. On `develop` all of them run, except
+the two that compare with a base branch (oasdiff and the migrations check).
+
+A breaking change to `openapi.yaml` (a removed path, a new required field,
+and so on) fails the contracts job. When the break is intended and the iOS
+app is ready for it, add the `breaking-api-change` label to the pull request
+and re-run the failed jobs; the job then lists the breaking changes without
+failing.
+
+Swift has no CodeQL job. CodeQL for Swift has to build the app on macOS,
+which costs ten times the Linux minutes, and every Mac job belongs in the iOS
+workflow, which this setup leaves to its own owner. The iOS app's
+dependencies are still checked: osv-scanner reads `Package.resolved`. The
+next step, if wanted, is a weekly scheduled CodeQL Swift job in `ios.yaml`
+rather than one on every pull request.
+
+The tool images in `ci.yaml` (actionlint, AsyncAPI CLI, oasdiff,
+osv-scanner, Redocly, ShellCheck, Trivy) are pinned by digest in its `env`
+block, where Dependabot does not look. Update them by hand.
 
 ## Deploying
 
