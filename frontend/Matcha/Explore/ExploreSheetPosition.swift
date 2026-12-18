@@ -39,6 +39,11 @@ nonisolated struct ExploreSheetPosition {
         height * Self.restingTopFraction
     }
 
+    /// True while a drag has hold of the sheet.
+    var isDragged: Bool {
+        if case .moving? = drag?.role { true } else { false }
+    }
+
     /// The top edge, measured from the top of the screen. It follows the finger between the stops and gives way
     /// only a little past them.
     func top(isExpanded: Bool) -> Double {

@@ -22,7 +22,58 @@ struct ExploreView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ZStack(alignment: .top) {
+            ExploreSheet(
+                isExpanded: $isExpanded,
+                mapBottomInset: $mapBottomInset,
+                keyboardTop: isSearching ? keyboardTop : .infinity,
+                topInset: topInset
+            ) {
+                SystemSearchBar(
+                    text: $viewModel.query,
+                    isFocused: $isSearching,
+                    keyboardTop: $keyboardTop,
+                    prompt: String(
+                        localized: "Search restaurants",
+                        comment: "Explore: placeholder of the search field"
+                    ),
+                    onSubmit: submit,
+                    onCancel: cancelSearch
+                )
+                // NOTE: the system bar insets its field by 8 points on each side; this lines the field up with
+                // the sheet's content.
+                .padding(.horizontal, -8)
+            } content: {
+                if showsSuggestions {
+                    ExploreSearchSuggestions(viewModel: viewModel) { place in
+                        open(RestaurantRoute(restaurantID: place.restaurantID))
+                    } onOpenList: { list in
+                        open(ListRoute(listID: list.id))
+                    } onSearch: {
+                        showResults()
+                    }
+                } else if let result = viewModel.searchResult {
+                    ExploreSearchResults(result: result)
+                } else {
+                    ExploreLists(
+                        viewModel: viewModel,
+                        onSeeAll: { path.append($0) },
+                        onRetry: load
+                    )
+                }
+            } accessory: {
+                MapUserLocationButton(scope: mapScope)
+                    .buttonBorderShape(.circle)
+                    .tint(.v2Text)
+            }
+            // VoiceOver's escape gesture; lowering the sheet also leaves search.
+            .accessibilityAction(.escape) { withAnimation(animation) { isExpanded = false } }
+            // Read before the map's pins.
+            .accessibilitySortPriority(1)
+            // Laid out from the top of the screen, so the expanded sheet covers the status bar itself.
+            .ignoresSafeArea(edges: .top)
+            // NOTE: behind the sheet, not beside it. The map's padding gives it a least height, which as a sibling
+            // would size the screen and push it off the top once the keyboard leaves less room than that.
+            .background {
                 ExploreMap(pins: viewModel.pins, position: $position, scope: mapScope) { place in
                     path.append(RestaurantRoute(restaurantID: place.restaurantID))
                 }
@@ -36,59 +87,8 @@ struct ExploreView: View {
                 .accessibilityHidden(isExpanded)
                 // Hidden under the expanded sheet, the map takes no touches, so no flick on the list can pan it.
                 .allowsHitTesting(!isExpanded)
-
-                ExploreSheet(
-                    isExpanded: $isExpanded,
-                    mapBottomInset: $mapBottomInset,
-                    keyboardTop: isSearching ? keyboardTop : .infinity,
-                    topInset: topInset
-                ) {
-                    SystemSearchBar(
-                        text: $viewModel.query,
-                        isFocused: $isSearching,
-                        keyboardTop: $keyboardTop,
-                        prompt: String(
-                            localized: "Search restaurants",
-                            comment: "Explore: placeholder of the search field"
-                        ),
-                        onSubmit: submit,
-                        onCancel: cancelSearch
-                    )
-                    // NOTE: the system bar insets its field by 8 points on each side; this lines the field up with
-                    // the sheet's content.
-                    .padding(.horizontal, -8)
-                } content: {
-                    if showsSuggestions {
-                        ExploreSearchSuggestions(viewModel: viewModel) { place in
-                            open(RestaurantRoute(restaurantID: place.restaurantID))
-                        } onOpenList: { list in
-                            open(ListRoute(listID: list.id))
-                        } onSearch: {
-                            showResults()
-                        }
-                    } else if let result = viewModel.searchResult {
-                        ExploreSearchResults(result: result)
-                    } else {
-                        ExploreLists(
-                            viewModel: viewModel,
-                            onSeeAll: { path.append($0) },
-                            onRetry: load
-                        )
-                    }
-                } accessory: {
-                    MapUserLocationButton(scope: mapScope)
-                        .buttonBorderShape(.circle)
-                        .tint(.v2Text)
-                }
-                // VoiceOver's escape gesture; lowering the sheet also leaves search.
-                .accessibilityAction(.escape) { withAnimation(animation) { isExpanded = false } }
-                // Read before the map's pins.
-                .accessibilitySortPriority(1)
-                // Laid out from the top of the screen, so the expanded sheet covers the status bar itself.
-                .ignoresSafeArea(edges: .top)
             }
-            // NOTE: the whole screen ignores the keyboard, not only the sheet, which would otherwise outgrow the
-            // shrunk screen and sit partly above its top; the sheet's content makes room for the keyboard instead.
+            // The sheet keeps its place when the keyboard opens; its content makes room for the keyboard instead.
             .ignoresSafeArea(.keyboard)
             .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)

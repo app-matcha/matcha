@@ -68,6 +68,9 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
                     // NOTE: scrollDisabled is inherited, so without this the shelves can't scroll sideways while the
                     // sheet rests.
                     .scrollDisabled(false)
+                    // NOTE: the sheet's drag runs alongside what is under the finger, so a card the drag began on
+                    // would still open when the finger lifts.
+                    .disabled(position.isDragged)
                     .padding(.bottom, 24)
             }
             .scrollPosition($scrollPosition)
