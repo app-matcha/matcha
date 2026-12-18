@@ -39,10 +39,10 @@ nonisolated struct RestaurantDetailResponse: Decodable, Sendable {
         phone = try container.decodeIfPresent(String.self, forKey: .phone)
         booking = try container.decodeIfPresent(Booking.self, forKey: .booking)
         priceRange = try container.decodeIfPresent(String.self, forKey: .priceRange)
-        hours = try container.decode([Hours].self, forKey: .hours)
-        dishes = try container.decode([DishResponse].self, forKey: .dishes)
+        hours = try container.decodeList([Hours].self, forKey: .hours)
+        dishes = try container.decodeList([DishResponse].self, forKey: .dishes)
         menuUrl = try container.decodeIfPresent(URL.self, forKey: .menuUrl)
-        menuPhotoUrls = try container.decode([URL].self, forKey: .menuPhotoUrls)
+        menuPhotoUrls = try container.decodeList([URL].self, forKey: .menuPhotoUrls)
     }
 
     struct Booking: Decodable, Sendable {
