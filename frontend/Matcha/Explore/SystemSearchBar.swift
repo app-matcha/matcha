@@ -46,7 +46,7 @@ struct SystemSearchBar: UIViewRepresentable {
         context.coordinator.parent = self
         if searchBar.text != text { searchBar.text = text }
         searchBar.placeholder = prompt
-        if !isFocused && searchBar.isFirstResponder { searchBar.resignFirstResponder() }
+        if !isFocused && searchBar.isFirstResponder { context.coordinator.lowerKeyboard() }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISearchBar, context: Context) -> CGSize? {
@@ -68,12 +68,26 @@ struct SystemSearchBar: UIViewRepresentable {
             self.parent = parent
         }
 
+        /// Lowers the keyboard once SwiftUI has finished the update that asked for it.
+        ///
+        /// NOTE: giving up the keyboard moves it at once, which makes the system redraw SwiftUI's views and tells us
+        /// its new frame. Inside `updateUIView` both land in the middle of SwiftUI's own update, which it reports as
+        /// a cycle and can hang on until the system kills the app.
+        func lowerKeyboard() {
+            Task { @MainActor in
+                guard let searchBar, !parent.isFocused, searchBar.isFirstResponder else { return }
+                searchBar.resignFirstResponder()
+            }
+        }
+
         @objc func keyboardWillChangeFrame(_ notification: Notification) {
             guard let window = searchBar?.window,
                   let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
             else { return }
             let keyboard = window.convert(frame, from: nil)
-            parent.keyboardTop = keyboard.minY < window.bounds.maxY ? keyboard.minY : .infinity
+            let top = keyboard.minY < window.bounds.maxY ? keyboard.minY : .infinity
+            // NOTE: the keyboard can move while SwiftUI is updating, and state can't be written then.
+            Task { @MainActor in parent.keyboardTop = top }
         }
 
         func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {

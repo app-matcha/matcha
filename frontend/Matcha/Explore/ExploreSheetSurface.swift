@@ -91,7 +91,11 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
             UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius)
                 .fill(.v2Bg)
                 .shadow(color: .black.opacity(0.12), radius: 12, y: -2)
-                .ignoresSafeArea(edges: [.bottom, .horizontal])
+                // NOTE: runs a sheet's height past the bottom rather than ignoring the bottom safe area. A view
+                // only extends into a safe area it touches, so when the sheet springs or is pulled a little above
+                // the top of the screen, its surface would let go of the tab bar's area and show the map there.
+                .padding(.bottom, -height)
+                .ignoresSafeArea(edges: .horizontal)
         }
         // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
         .contentShape(UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius))
