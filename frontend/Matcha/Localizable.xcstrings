@@ -916,7 +916,7 @@
       "comment" : "Explore: placeholder of the search field"
     },
     "See all" : {
-      "comment" : "Explore: shelf button that shows the shelf's places on the map\nProfile: button that opens every badge"
+      "comment" : "Explore: shelf button that opens every place on the shelf\nProfile: button that opens every badge"
     },
     "Share list" : {
       "comment" : "List page: button that shares the list"

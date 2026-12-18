@@ -15,7 +15,7 @@ struct PlaceShelf: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(
                 title: title,
-                trailing: Text("See all", comment: "Explore: shelf button that shows the shelf's places on the map"),
+                trailing: Text("See all", comment: "Explore: shelf button that opens every place on the shelf"),
                 action: onSeeAll
             )
             .padding(.horizontal, .screenMargin)

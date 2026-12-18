@@ -31,19 +31,18 @@ struct ExploreViewModelTests {
         #expect(viewModel.otherLists.contains { $0.id == viewModel.featuredList?.id } == false)
     }
 
-    @Test func mapShowsEveryPlaceOrTheShelfBeingShown() async throws {
+    @Test func mapShowsEveryPlace() async throws {
         let viewModel = try await makeViewModel()
         #expect(viewModel.phase == .loaded)
         #expect(viewModel.pins().allSatisfy { $0.coordinate != nil })
         #expect(viewModel.pins().count > viewModel.hot.count)
+    }
 
-        viewModel.showShelf(title: "Hot right now", places: viewModel.hot)
-        #expect(viewModel.pins().allSatisfy { SampleData.hotRestaurantIDs.contains($0.restaurantID) })
-        #expect(viewModel.query == "Hot right now")
+    @Test func aShelfPageListsThatShelfsPlaces() async throws {
+        let viewModel = try await makeViewModel()
 
-        viewModel.clearSearch()
-        #expect(viewModel.searchResult == nil)
-        #expect(viewModel.query.isEmpty)
+        #expect(viewModel.places(on: .hot).map(\.restaurantID) == SampleData.hotRestaurantIDs)
+        #expect(viewModel.places(on: .new).map(\.restaurantID) == SampleData.newRestaurantIDs)
     }
 
     @Test func typingSuggestsACuisineAndMatches() async throws {

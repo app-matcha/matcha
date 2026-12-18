@@ -1,0 +1,18 @@
+//
+//  ShelfRoute.swift
+//  Matcha
+//
+
+import Foundation
+
+/// One of Explore's shelves, opened as a page with See all.
+nonisolated enum ShelfRoute: Hashable {
+    case hot, new
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .hot: LocalizedStringResource("Hot right now", comment: "Explore: title of the hot places shelf")
+        case .new: LocalizedStringResource("New in Lisbon", comment: "Explore: title of the new places shelf")
+        }
+    }
+}

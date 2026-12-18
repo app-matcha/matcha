@@ -63,8 +63,6 @@ struct SystemSearchBar: UIViewRepresentable {
     final class Coordinator: NSObject, UISearchBarDelegate {
         var parent: SystemSearchBar
         weak var searchBar: UISearchBar?
-        /// True between the clear button emptying an unfocused field and the field asking to start editing.
-        private var isClearingWithoutEditing = false
 
         init(parent: SystemSearchBar) {
             self.parent = parent
@@ -93,15 +91,7 @@ struct SystemSearchBar: UIViewRepresentable {
         }
 
         func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
-            // NOTE: the clear button empties the field and then starts editing it. Tapped while the keyboard is
-            // down, it's a way out of what the field shows, so it shouldn't raise the keyboard as well.
-            if searchText.isEmpty && !searchBar.isFirstResponder { isClearingWithoutEditing = true }
             parent.text = searchText
-        }
-
-        func searchBarShouldBeginEditing(_ searchBar: UISearchBar) -> Bool {
-            defer { isClearingWithoutEditing = false }
-            return !isClearingWithoutEditing
         }
 
         func searchBarTextDidBeginEditing(_ searchBar: UISearchBar) {

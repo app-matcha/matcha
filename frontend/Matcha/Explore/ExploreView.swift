@@ -69,7 +69,7 @@ struct ExploreView: View {
                     } else if let result = viewModel.searchResult {
                         ExploreSearchResults(result: result)
                     } else {
-                        ExploreLists(viewModel: viewModel, onShowOnMap: showOnMap) {
+                        ExploreLists(viewModel: viewModel, onSeeAll: { path.append($0) }) {
                             await viewModel.load(near: await LocationService.shared.current())
                         }
                     }
@@ -89,10 +89,7 @@ struct ExploreView: View {
             .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .onChange(of: isSearching) { _, searching in
-                guard searching else { return }
-                // A shelf's name in the field is a label, not something typed, so typing starts from an empty field.
-                if viewModel.searchResult?.isShelf == true { viewModel.clearSearch() }
-                withAnimation(animation) { isExpanded = true }
+                if searching { withAnimation(animation) { isExpanded = true } }
             }
             // Pulling the sheet down from the top while typing closes search, as the close button does, rather
             // than leaving the keyboard over everything under the field.
@@ -110,6 +107,7 @@ struct ExploreView: View {
             }
             .task { await viewModel.load(near: await LocationService.shared.current()) }
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
+            .navigationDestination(for: ShelfRoute.self) { ShelfPageView(route: $0, places: viewModel.places(on: $0)) }
             .navigationDestination(for: ListRoute.self) { route in
                 if let list = viewModel.list(id: route.listID) {
                     ListPageView(
@@ -140,13 +138,6 @@ struct ExploreView: View {
         isSearching = false
         withAnimation(animation) {
             viewModel.clearSearch()
-            isExpanded = false
-        }
-    }
-
-    private func showOnMap(title: String, places: [ListPlace]) {
-        withAnimation(animation) {
-            viewModel.showShelf(title: title, places: places)
             isExpanded = false
         }
     }

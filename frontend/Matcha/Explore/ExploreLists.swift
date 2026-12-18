@@ -8,8 +8,8 @@ import SwiftUI
 /// The sheet's content when no search is shown: the hot and new shelves, then the lists.
 struct ExploreLists: View {
     let viewModel: ExploreViewModel
-    /// Called with a shelf's title and places after its See all.
-    let onShowOnMap: (String, [ListPlace]) -> Void
+    /// Called with the shelf whose See all was tapped.
+    let onSeeAll: (ShelfRoute) -> Void
     var onRetry: () async -> Void = {}
 
     var body: some View {
@@ -40,16 +40,10 @@ struct ExploreLists: View {
     private var shelves: some View {
         LazyVStack(alignment: .leading, spacing: 28) {
             if !viewModel.hot.isEmpty {
-                let title = LocalizedStringResource("Hot right now", comment: "Explore: title of the hot places shelf")
-                PlaceShelf(title: title, places: viewModel.hot) {
-                    onShowOnMap(String(localized: title), viewModel.hot)
-                }
+                PlaceShelf(title: ShelfRoute.hot.title, places: viewModel.hot) { onSeeAll(.hot) }
             }
             if !viewModel.new.isEmpty {
-                let title = LocalizedStringResource("New in Lisbon", comment: "Explore: title of the new places shelf")
-                PlaceShelf(title: title, places: viewModel.new) {
-                    onShowOnMap(String(localized: title), viewModel.new)
-                }
+                PlaceShelf(title: ShelfRoute.new.title, places: viewModel.new) { onSeeAll(.new) }
             }
             if let featured = viewModel.featuredList {
                 NavigationLink(value: ListRoute(listID: featured.id)) {
@@ -76,7 +70,7 @@ struct ExploreLists: View {
     @Previewable @State var viewModel = ExploreViewModel()
     NavigationStack {
         ScrollView {
-            ExploreLists(viewModel: viewModel) { _, _ in }
+            ExploreLists(viewModel: viewModel) { _ in }
         }
         .background(.v2Bg)
     }
@@ -87,7 +81,7 @@ struct ExploreLists: View {
     @Previewable @State var viewModel = ExploreViewModel()
     NavigationStack {
         ScrollView {
-            ExploreLists(viewModel: viewModel) { _, _ in }
+            ExploreLists(viewModel: viewModel) { _ in }
         }
         .background(.v2Bg)
     }

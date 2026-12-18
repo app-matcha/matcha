@@ -73,16 +73,16 @@ import Foundation
         ListProgress(list: list, visits: visits)
     }
 
-    /// The pins on the map: the search result or shelf being shown, otherwise every place.
+    /// The pins on the map: the search result being shown, otherwise every place.
     func pins() -> [ListPlace] {
         (searchResult?.places ?? places).filter { $0.coordinate != nil }
     }
 
-    /// Shows a shelf's places on the map, like a search, after its See all. The shelf's name goes in the search
-    /// field, so the field says what is showing and its clear button brings every list back.
-    func showShelf(title: String, places: [ListPlace]) {
-        query = title
-        searchResult = ExploreSearchResult(title: title, places: places, isShelf: true)
+    func places(on shelf: ShelfRoute) -> [ListPlace] {
+        switch shelf {
+        case .hot: hot
+        case .new: new
+        }
     }
 
     // MARK: - Search
