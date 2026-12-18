@@ -40,27 +40,20 @@ struct BadgeEarnedView: View {
     private let storyDrop = 252.0
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Button {
-                    dismiss()
-                } label: {
-                    Label {
-                        Text("Close", comment: "Badge earned: button that closes the screen")
-                    } icon: {
-                        Image(systemName: "xmark")
+        NavigationStack {
+            screen
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(role: .close) { dismiss() }
+                            .tint(.v2Text)
                     }
-                    .labelStyle(.iconOnly)
-                    .font(.matchaLabel)
-                    .foregroundStyle(.v2Text2)
-                    .frame(width: 32, height: 32)
-                    .background(.v2Subtle, in: .circle)
                 }
-                .buttonStyle(.plain)
-                Spacer()
-            }
-            .padding(.horizontal, .screenMargin)
+                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        }
+    }
 
+    private var screen: some View {
+        VStack(spacing: 0) {
             NewBadgeRibbon()
                 .keyframeAnimator(initialValue: 1.0, trigger: isSettled) { view, scale in
                     view.scaleEffect(scale)
@@ -74,7 +67,6 @@ struct BadgeEarnedView: View {
                 }
                 .opacity(isSettled ? 1 : 0)
                 .animation(.easeOut(duration: 0.2).delay(0.12), value: isSettled)
-                .padding(.top, 6)
 
             stage
                 .padding(.top, 9)
@@ -141,7 +133,7 @@ struct BadgeEarnedView: View {
                     .padding(.top, 340 - coinSize / 2 - 12)
             }
         }
-        .padding(.vertical, 12)
+        .padding(.bottom, 12)
         .background(.v2Bg)
         .sensoryFeedback(.impact(weight: .light), trigger: filled)
         .sensoryFeedback(.impact(weight: .light), trigger: flips)

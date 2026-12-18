@@ -130,7 +130,7 @@
       "comment" : "Saved tab: button that empties the search field"
     },
     "Close" : {
-      "comment" : "Photo viewer: closes the full-screen photos\nBadge earned: button that closes the screen"
+      "comment" : "Photo viewer: closes the full-screen photos"
     },
     "Closed" : {
       "comment" : "Restaurant detail: weekly hours, a day it doesn't open"
