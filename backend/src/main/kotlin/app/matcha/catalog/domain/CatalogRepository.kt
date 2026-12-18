@@ -73,6 +73,18 @@ interface CatalogRepository {
 
     fun details(id: UUID): RestaurantDetails?
 
+    /** The stored copy of the photo saved under [key], if it was copied from [sourceUrl]. */
+    fun storedPhoto(
+        key: String,
+        sourceUrl: String,
+    ): String?
+
+    fun recordPhoto(
+        key: String,
+        sourceUrl: String,
+        storedUrl: String,
+    )
+
     fun slugTaken(slug: String): Boolean
 
     fun insert(restaurant: NewRestaurant)

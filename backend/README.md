@@ -109,7 +109,8 @@ The dataset CSV is curated, so its address, phone, price, photo and opening
 hours can fill those in. This publishes every draft that is then complete and
 logs what the rest are missing. Google photo links expire, so each photo is
 copied into the public `restaurant-photos` Storage bucket, which needs
-`SUPABASE_SERVICE_ROLE_KEY`; run it on a fresh scrape:
+`SUPABASE_SERVICE_ROLE_KEY`; run it on a fresh scrape. It remembers which source
+photo each stored photo came from, so a re-run copies only new or changed photos:
 
 ```bash
 cd /opt/matcha && docker compose run --rm --no-deps \

@@ -61,16 +61,16 @@ class PlaceDetailsImport(
         val missing = mutableMapOf<String, Int>()
         rows.forEach { row ->
             try {
-                val photo = row.heroPhotoUrl?.let { photos.copy("${row.source}/${row.externalId}", it) }
+                val photo = row.heroPhotoUrl?.let { copy("${row.source}/${row.externalId}", it) }
                 val gallery =
                     row.photoUrls
                         .filter { it != row.heroPhotoUrl }
-                        .mapIndexedNotNull { i, url -> photos.copy("${row.source}/${row.externalId}-${i + 1}", url) }
+                        .mapIndexedNotNull { i, url -> copy("${row.source}/${row.externalId}-${i + 1}", url) }
                 val menuPhotos =
-                    row.menuPhotoUrls.mapIndexedNotNull { i, url -> photos.copy("${row.source}/${row.externalId}-menu-${i + 1}", url) }
+                    row.menuPhotoUrls.mapIndexedNotNull { i, url -> copy("${row.source}/${row.externalId}-menu-${i + 1}", url) }
                 val dishes =
                     row.dishes.mapIndexedNotNull { i, dish ->
-                        photos.copy("${row.source}/${row.externalId}-dish-${i + 1}", dish.photoUrl)?.let { Dish(dish.name, null, it) }
+                        copy("${row.source}/${row.externalId}-dish-${i + 1}", dish.photoUrl)?.let { Dish(dish.name, null, it) }
                     }
                 tx.executeWithoutResult {
                     val restaurant = catalog.findBySource(row.source, row.externalId)
@@ -120,4 +120,12 @@ class PlaceDetailsImport(
         }
         return PlaceDetailsReport(rows.size, unknown, updated, published, live, failed, missing)
     }
+
+    /** Copies a photo to storage, unless the same source photo was already copied under this key. */
+    private fun copy(
+        key: String,
+        sourceUrl: String,
+    ): String? =
+        catalog.storedPhoto(key, sourceUrl)
+            ?: photos.copy(key, sourceUrl)?.also { catalog.recordPhoto(key, sourceUrl, it) }
 }

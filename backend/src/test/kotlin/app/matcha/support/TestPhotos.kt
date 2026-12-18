@@ -4,6 +4,7 @@ import app.matcha.catalog.domain.PhotoStore
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
+import java.util.concurrent.ConcurrentLinkedQueue
 
 // NOTE: shared by every integration test. A test that declares its own beans gets its own Spring
 // context, and each context starts Postgres and Kafka again.
@@ -16,6 +17,14 @@ class TestPhotos {
             override fun copy(
                 key: String,
                 sourceUrl: String,
-            ) = "https://photos.test/$key"
+            ): String {
+                copied.add(key)
+                return "https://photos.test/$key"
+            }
         }
+
+    companion object {
+        /** Every key a photo was copied under, in order. Filter by your own place ids: tests share it. */
+        val copied = ConcurrentLinkedQueue<String>()
+    }
 }
