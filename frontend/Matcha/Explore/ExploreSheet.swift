@@ -15,8 +15,6 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @Binding var visibleHeight: Double
     /// How far the keyboard reaches up the screen; the sheet keeps still and makes room for it under its content.
     let keyboardHeight: Double
-    /// False hides the grabber, such as while searching, when the sheet is a page of its own.
-    var showsHandle = true
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
     /// Rides on the map just above the sheet's top-right corner, such as the location button.
@@ -46,11 +44,13 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     var body: some View {
         VStack(spacing: spacing) {
             VStack(spacing: 0) {
-                if showsHandle { handle }
+                // Expanded, the sheet is a page of its own, so it drops the grabber; pulling the list down past its
+                // top lowers it, and VoiceOver gets the same as an action below.
+                if stop != .expanded { handle }
                 header
                     .padding(.horizontal, .screenMargin)
             }
-            .padding(.top, showsHandle ? 0 : 8)
+            .padding(.top, stop == .expanded ? 8 : 0)
             .padding(.bottom, 4)
             .contentShape(.rect)
             .onGeometryChange(for: Double.self) { $0.size.height } action: { headerHeight = $0 }
@@ -108,6 +108,15 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             }
         }
         .gesture(drag, isEnabled: stop != .expanded)
+        .accessibilityActions {
+            if stop == .expanded {
+                Button {
+                    settle(on: .halfway)
+                } label: {
+                    Text("Show map", comment: "Explore: sheet handle that lowers the list to show the map")
+                }
+            }
+        }
         .offset(y: offset)
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
         .onGeometryChange(for: Double.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }

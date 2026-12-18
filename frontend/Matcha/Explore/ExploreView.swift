@@ -36,8 +36,7 @@ struct ExploreView: View {
                 ExploreSheet(
                     isExpanded: $isExpanded,
                     visibleHeight: $sheetHeight,
-                    keyboardHeight: isSearching ? keyboardHeight : 0,
-                    showsHandle: !isSearching
+                    keyboardHeight: isSearching ? keyboardHeight : 0
                 ) {
                     SystemSearchBar(
                         text: $viewModel.query,
