@@ -10,6 +10,7 @@ struct BadgesView: View {
     let viewModel: BadgesViewModel
 
     @State private var shownBadge: ListProgress?
+    @State private var celebrates = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -21,11 +22,13 @@ struct BadgesView: View {
                     ) {
                         ForEach(viewModel.earned) { progress in
                             Button {
+                                celebrates = viewModel.opensCelebration(progress)
                                 shownBadge = progress
                             } label: {
                                 BadgeTile(progress: progress, isNew: viewModel.isNew(progress))
                             }
                             .buttonStyle(.plain)
+                            .accessibilityHint(Text("Shows the badge", comment: "Badges: hint on an earned badge"))
                         }
                     }
                 }
@@ -46,7 +49,7 @@ struct BadgesView: View {
         .background(.v2Bg)
         .navigationTitle(Text("Badges", comment: "Badges: screen title"))
         .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(item: $shownBadge) { BadgeEarnedView(progress: $0) }
+        .fullScreenCover(item: $shownBadge) { BadgeEarnedView(progress: $0, celebrates: celebrates) }
         .task { await viewModel.load() }
     }
 
@@ -65,7 +68,7 @@ struct BadgesView: View {
     }
 
     private var columns: Int {
-        dynamicTypeSize.isAccessibilitySize ? 2 : 3
+        dynamicTypeSize.isAccessibilitySize ? 1 : 3
     }
 }
 

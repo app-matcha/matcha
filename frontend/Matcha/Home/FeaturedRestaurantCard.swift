@@ -37,9 +37,11 @@ struct FeaturedRestaurantCard: View {
                             .font(.matchaLabel)
                         }
                     }
-                    GlassPill(isGlass: false) {
-                        Text(verbatim: String(repeating: "€", count: restaurant.priceLevel))
-                            .font(.matchaLabel)
+                    if restaurant.priceLevel > 0 {
+                        GlassPill(isGlass: false) {
+                            Text(verbatim: String(repeating: "€", count: restaurant.priceLevel))
+                                .font(.matchaLabel)
+                        }
                     }
                     if restaurant.closesAt != nil {
                         GlassPill(isGlass: false) { MetaLabel(.openNow) }
@@ -50,9 +52,6 @@ struct FeaturedRestaurantCard: View {
         .padding(.horizontal, .screenMargin)
         .padding(.top, insets.top + 8)
         .padding(.bottom, insets.bottom + 16)
-        // NOTE: The card is a fixed-height photo, so its overlay text stops at xxxLarge rather than clipping; the
-        // restaurant detail opened from the card scales fully.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background {
             Color.black

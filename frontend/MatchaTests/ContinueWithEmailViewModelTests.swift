@@ -16,12 +16,19 @@ struct ContinueWithEmailViewModelTests {
         viewModel = ContinueWithEmailViewModel(auth: auth)
     }
 
-    @Test func sendNeedsAValidEmail() {
-        #expect(!viewModel.canSend)
-        viewModel.email = "joana@mail"
-        #expect(!viewModel.canSend)
+    @Test func malformedEmailShowsErrorAndSendsNothing() async {
+        for email in ["", "joana@mail"] {
+            viewModel.email = email
+            #expect(await viewModel.sendCode() == nil)
+            #expect(viewModel.error != nil)
+        }
+    }
+
+    @Test func validEmailClearsTheError() async {
+        _ = await viewModel.sendCode()
         viewModel.email = " joana@mail.pt "
-        #expect(viewModel.canSend)
+        #expect(await viewModel.sendCode() != nil)
+        #expect(viewModel.error == nil)
     }
 
     @Test func newEmailLinksTheGuest() async {

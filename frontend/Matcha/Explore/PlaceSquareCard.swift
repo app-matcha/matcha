@@ -9,6 +9,8 @@ import SwiftUI
 struct PlaceSquareCard: View {
     let place: ListPlace
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Color.v2Subtle
@@ -21,10 +23,11 @@ struct PlaceSquareCard: View {
                     .font(.matchaTitleSmall)
                     .foregroundStyle(.v2Text)
                 Text(verbatim: place.metaLine)
+                    .accessibilityLabel(Text(verbatim: place.spokenMetaLine))
                     .font(.matchaCaption)
                     .foregroundStyle(.v2Text2)
             }
-            .lineLimit(1)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         }
         .accessibilityElement(children: .combine)
     }

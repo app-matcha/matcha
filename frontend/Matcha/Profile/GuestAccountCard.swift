@@ -25,7 +25,7 @@ struct GuestAccountCard: View {
                         .foregroundStyle(.v2Text2)
                 }
             }
-            Button("Continue with email", action: onContinue)
+            Button("Continue with Email", action: onContinue)
                 .buttonStyle(.matchaPrimary)
         }
         .padding()

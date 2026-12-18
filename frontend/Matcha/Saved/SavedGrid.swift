@@ -8,6 +8,7 @@ import SwiftUI
 struct SavedGrid: View {
     let isLoading: Bool
     let restaurants: [Restaurant]
+    let onRemove: (Restaurant.ID) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -22,6 +23,7 @@ struct SavedGrid: View {
                     SavedRestaurantCard(restaurant: restaurant)
                         .redacted(reason: .placeholder)
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             } else {
                 ForEach(restaurants) { restaurant in
@@ -29,16 +31,24 @@ struct SavedGrid: View {
                         SavedRestaurantCard(restaurant: restaurant)
                     }
                     .buttonStyle(.plain)
+                    .contextMenu {
+                        RemoveFromSavedButton { onRemove(restaurant.id) }
+                    }
                 }
             }
         }
         .id(isLoading)
+        .accessibilityElement(children: isLoading ? .ignore : .contain)
+        .accessibilityLabel(
+            Text("Loading saved places", comment: "Saved tab: VoiceOver label while the saved places load"),
+            isEnabled: isLoading
+        )
     }
 }
 
 #Preview {
     NavigationStack {
-        SavedGrid(isLoading: false, restaurants: SampleData.restaurants)
+        SavedGrid(isLoading: false, restaurants: SampleData.restaurants) { _ in }
             .padding()
     }
 }

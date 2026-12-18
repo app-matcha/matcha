@@ -42,6 +42,10 @@ final class DiscoverViewModel {
     private(set) var isNearby = false
     private(set) var areas: [Area] = []
     var isAreaPickerPresented = false
+    /// True from when the area picker opens until its dismissal finishes, which can be after `isAreaPickerPresented`
+    /// turns false.
+    private var isAreaPickerOnScreen = false
+    private var isLocationDeniedPending = false
     var match: Restaurant?
     var isWhyPresented = false
     private(set) var undoRestaurant: Restaurant?
@@ -182,12 +186,22 @@ final class DiscoverViewModel {
 
     func pickAnotherArea() {
         isAreaPickerPresented = true
+        isAreaPickerOnScreen = true
+    }
+
+    /// Home calls this once the area picker has finished closing.
+    func areaPickerDidDismiss() {
+        isAreaPickerOnScreen = false
+        if isLocationDeniedPending {
+            isLocationDeniedPending = false
+            isLocationDenied = true
+        }
     }
 
     func useMyLocation() async {
         isAreaPickerPresented = false
         guard let near = await location.current(asking: true) else {
-            isLocationDenied = true
+            showLocationDenied()
             return
         }
         if let nearby = try? await service.areas(near: near) {
@@ -200,6 +214,7 @@ final class DiscoverViewModel {
     }
 
     func selectArea(_ area: Area) async {
+        isAreaPickerPresented = false
         selectedArea = area
         prefersNearby = false
         await load()
@@ -215,6 +230,15 @@ final class DiscoverViewModel {
 
     func dismissFewerToast() {
         isFewerToastPresented = false
+    }
+
+    /// Waits for the area picker to finish closing first: an alert presented during its dismissal is dropped.
+    func showLocationDenied() {
+        if isAreaPickerOnScreen {
+            isLocationDeniedPending = true
+        } else {
+            isLocationDenied = true
+        }
     }
 
     /// Adds the cards of `deck` that were not dealt before to the bottom of the deck.

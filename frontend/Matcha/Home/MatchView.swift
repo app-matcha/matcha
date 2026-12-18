@@ -47,7 +47,20 @@ struct MatchView: View {
                 Button {
                     viewModel.isWhyPresented = true
                 } label: {
-                    MatchSummary(restaurant: restaurant)
+                    VStack(alignment: .leading, spacing: 12) {
+                        MatchSummary(restaurant: restaurant)
+                        HStack(spacing: 4) {
+                            Text(
+                                "Why This Match?",
+                                comment: "Match screen: link under the reasons that opens all of them"
+                            )
+                            Image(systemName: "chevron.forward")
+                                .accessibilityHidden(true)
+                        }
+                        .font(.matchaLabel)
+                        .foregroundStyle(.v2SkyText)
+                    }
+                    .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(
@@ -61,14 +74,14 @@ struct MatchView: View {
                 Button {
                     onBook()
                 } label: {
-                    Text("Book a table", comment: "Match screen: primary button that books the matched place")
+                    Text("Book a Table", comment: "Match screen: primary button that books the matched place")
                 }
                 .buttonStyle(.matchaPrimary)
 
                 Button {
                     dismiss()
                 } label: {
-                    Text("Keep swiping", comment: "Match screen: secondary button that returns to the deck")
+                    Text("Keep Swiping", comment: "Match screen: secondary button that returns to the deck")
                 }
                 .buttonStyle(.matchaSecondary)
             }

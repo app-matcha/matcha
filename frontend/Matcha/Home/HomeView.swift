@@ -17,6 +17,8 @@ struct HomeView: View {
     @State private var path: [RestaurantRoute] = []
     @State private var accountGate: AccountGate?
     @State private var pendingAction: SwipeAction?
+    /// The place the undo toast was last shown for.
+    @State private var toastRestaurant: Restaurant?
     @ScaledMetric(relativeTo: .largeTitle) private var illustrationHeight = 180.0
 
     /// The card runs full bleed under the bar while the deck shows.
@@ -119,7 +121,7 @@ struct HomeView: View {
                         Button {
                             selectedTab.wrappedValue = .saved
                         } label: {
-                            Text("See saved places", comment: "Home empty state: button that opens the Saved tab")
+                            Text("See Saved Places", comment: "Home empty state: button that opens the Saved tab")
                         }
                         .buttonStyle(.matchaPrimary)
                         .containerRelativeFrame(.horizontal) { width, _ in width - 2 * .screenMargin }
@@ -146,7 +148,7 @@ struct HomeView: View {
                         Button {
                             Task { await viewModel.retry() }
                         } label: {
-                            Text("Try again", comment: "Home error state: button that reloads the deck")
+                            Text("Try Again", comment: "Home error state: button that reloads the deck")
                         }
                         .buttonStyle(.matchaPrimary)
                         .containerRelativeFrame(.horizontal) { width, _ in width - 2 * .screenMargin }
@@ -172,11 +174,13 @@ struct HomeView: View {
             // NOTE: nil kept the loading scheme, leaving the status bar white on the empty and error states.
             .toolbarColorScheme(isOnPhoto ? .dark : colorScheme, for: .navigationBar)
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
-            .sheet(isPresented: $viewModel.isAreaPickerPresented) {
-                AreaPickerSheet(viewModel: viewModel)
-            }
+            .sheet(
+                isPresented: $viewModel.isAreaPickerPresented,
+                onDismiss: { viewModel.areaPickerDidDismiss() },
+                content: { AreaPickerSheet(viewModel: viewModel) }
+            )
             .alert(
-                Text("Location is off", comment: "Home: alert title when location access is denied"),
+                Text("Location Is Off", comment: "Home: alert title when location access is denied"),
                 isPresented: $viewModel.isLocationDenied
             ) {
                 Button {
@@ -185,7 +189,7 @@ struct HomeView: View {
                     Text("Open Settings", comment: "Home: location alert button that opens the app's settings")
                 }
                 Button(role: .cancel) {} label: {
-                    Text("Not now", comment: "Home: location alert button that closes it")
+                    Text("Not Now", comment: "Home: location alert button that closes it")
                 }
             } message: {
                 Text(
@@ -196,9 +200,13 @@ struct HomeView: View {
             .sheet(item: $accountGate) { gate in
                 AccountPromptSheet(gate: gate) { accountGate = nil }
             }
-            .onChange(of: viewModel.undoRestaurant?.id) { _, savedID in
-                guard let saved = viewModel.undoRestaurant, savedID != nil, account.claimSavePrompt() else { return }
-                accountGate = .keepSaves(restaurantName: saved.name)
+            // NOTE: the account prompt waits for the undo toast to go, so it never covers Undo.
+            .onChange(of: viewModel.undoRestaurant?.id) { toastID, _ in
+                if let saved = viewModel.undoRestaurant { toastRestaurant = saved }
+                guard viewModel.undoRestaurant == nil, viewModel.match == nil, let toastRestaurant,
+                      toastID == toastRestaurant.id, savedStore.isSaved(toastRestaurant.id),
+                      account.claimSavePrompt() else { return }
+                accountGate = .keepSaves(restaurantName: toastRestaurant.name)
             }
             .fullScreenCover(item: $viewModel.match) { restaurant in
                 MatchView(viewModel: viewModel, restaurant: restaurant) {

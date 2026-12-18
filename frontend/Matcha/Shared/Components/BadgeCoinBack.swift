@@ -69,7 +69,7 @@ struct BadgeCoinBack: View {
         let fontSize = (engraving.count > 44 ? 8 : 9.5) * unit
         let letters = engraving.map { letter in
             context.resolve(
-                Text(String(letter)).font(.custom("Nunito", size: fontSize).weight(.heavy)).foregroundStyle(color)
+                Text(String(letter)).font(.custom("Nunito", fixedSize: fontSize).weight(.heavy)).foregroundStyle(color)
             )
         }
         let widths = letters.map { $0.measure(in: CGSize(width: 100, height: 100)).width }

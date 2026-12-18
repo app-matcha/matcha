@@ -32,6 +32,9 @@ struct OpeningHoursRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityValue(isExpanded
+                ? Text("Expanded", comment: "Restaurant detail: VoiceOver state of the weekly hours when shown")
+                : Text("Collapsed", comment: "Restaurant detail: VoiceOver state of the weekly hours when hidden"))
             .accessibilityHint(Text(
                 "Shows the opening hours for the week",
                 comment: "Restaurant detail: hint on the opening state"
@@ -102,7 +105,7 @@ private struct WeekHours: View {
                             Text("Closed", comment: "Restaurant detail: weekly hours, a day it doesn't open")
                                 .foregroundStyle(.v2Text2)
                         } else {
-                            Text(verbatim: intervals.map(OpeningStatus.range).joined(separator: ", "))
+                            Text(verbatim: intervals.map { OpeningStatus.range($0) }.joined(separator: ", "))
                                 .foregroundStyle(.v2Text)
                         }
                     }

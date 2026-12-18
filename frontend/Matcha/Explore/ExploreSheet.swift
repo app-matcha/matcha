@@ -28,13 +28,16 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @State private var accessoryHeight = 0.0
     @GestureState private var dragOffset = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
     /// How far down the screen the halfway sheet starts.
     private let halfwayTop = 0.5
     private let pullToCollapse = 70.0
+    private let spacing = 12.0
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: spacing) {
             VStack(spacing: 0) {
                 Button {
                     settle(on: stop == .expanded ? .halfway : .expanded)
@@ -51,6 +54,14 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                         ? Text("Show map", comment: "Explore: sheet handle that lowers the list to show the map")
                         : Text("Show list", comment: "Explore: sheet handle that raises the list over the map")
                 )
+                .accessibilityValue(stopName)
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: settle(on: stop == .lowered ? .halfway : .expanded)
+                    case .decrement: settle(on: stop == .expanded ? .halfway : .lowered)
+                    @unknown default: break
+                    }
+                }
                 header
                     .padding(.horizontal, .screenMargin)
             }
@@ -65,7 +76,11 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                     .scrollDisabled(false)
                     .padding(.bottom, 24)
             }
-            .scrollDisabled(stop != .expanded)
+            // NOTE: VoiceOver and Switch Control can't drag the sheet, so below expanded the list scrolls within the
+            // part that shows; otherwise focus would land on rows off the bottom of the screen.
+            .frame(maxHeight: usesAssistiveScrolling && stop == .halfway ? visibleContentHeight : .infinity)
+            .scrollDisabled(stop != .expanded && !usesAssistiveScrolling)
+            .accessibilityHidden(stop == .lowered)
             // Lowered, only the search field shows; the lists would otherwise peek through the tab bar.
             .opacity(stop == .lowered && dragOffset == 0 ? 0 : 1)
             .scrollIndicators(.hidden)
@@ -81,7 +96,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
                 .fill(.v2Bg)
                 .shadow(color: .black.opacity(0.12), radius: 12, y: -2)
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(edges: [.bottom, .horizontal])
         }
         // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
         .contentShape(UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
@@ -103,6 +118,25 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             if expanded != (stop == .expanded) {
                 withAnimation(animation) { stop = expanded ? .expanded : .halfway }
             }
+        }
+    }
+
+    private var usesAssistiveScrolling: Bool {
+        voiceOverEnabled || switchControlEnabled
+    }
+
+    private var visibleContentHeight: Double {
+        max(0, height - position(of: .halfway) - headerHeight - spacing)
+    }
+
+    private var stopName: Text {
+        switch stop {
+        case .lowered:
+            Text("Lowered", comment: "Explore: VoiceOver value of the sheet handle when only search shows")
+        case .halfway:
+            Text("Halfway", comment: "Explore: VoiceOver value of the sheet handle when the list is halfway up")
+        case .expanded:
+            Text("Expanded", comment: "Explore: VoiceOver value of the sheet handle when the list covers the map")
         }
     }
 

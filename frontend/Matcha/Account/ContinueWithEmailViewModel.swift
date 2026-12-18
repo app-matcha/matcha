@@ -19,15 +19,20 @@ final class ContinueWithEmailViewModel {
         self.auth = auth
     }
 
-    var canSend: Bool {
-        trimmedEmail.wholeMatch(of: /.+@.+\..+/) != nil && !isWorking
-    }
-
     private var trimmedEmail: String {
         email.trimmingCharacters(in: .whitespaces)
     }
 
+    /// Shows an inline error and sends nothing when the email doesn't look like one.
     func sendCode() async -> EmailCodeRequest? {
+        guard !isWorking else { return nil }
+        guard trimmedEmail.wholeMatch(of: /.+@.+\..+/) != nil else {
+            error = LocalizedStringResource(
+                "Enter an email like name@example.com.",
+                comment: "Continue with email: error under the email field when the email is empty or malformed"
+            )
+            return nil
+        }
         isWorking = true
         error = nil
         defer { isWorking = false }

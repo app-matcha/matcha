@@ -11,6 +11,8 @@ struct ProfileBadgesSection: View {
     let onSeeAll: () -> Void
     let onOpen: (ListProgress) -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             SectionHeader(
@@ -18,7 +20,7 @@ struct ProfileBadgesSection: View {
                 trailing: Text("See all", comment: "Profile: button that opens every badge"),
                 action: onSeeAll
             )
-            HStack(alignment: .top, spacing: 12) {
+            tilesLayout {
                 ForEach(viewModel.highlights) { progress in
                     if progress.isComplete {
                         Button {
@@ -27,12 +29,19 @@ struct ProfileBadgesSection: View {
                             BadgeTile(progress: progress, isNew: viewModel.isNew(progress))
                         }
                         .buttonStyle(.plain)
+                        .accessibilityHint(Text("Shows the badge", comment: "Badges: hint on an earned badge"))
                     } else {
                         BadgeTile(progress: progress)
                     }
                 }
             }
         }
+    }
+
+    private var tilesLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 20))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
     }
 }
 

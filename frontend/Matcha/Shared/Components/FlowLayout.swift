@@ -15,9 +15,15 @@ struct FlowLayout: Layout {
         for (index, position) in result.positions.enumerated() {
             subviews[index].place(
                 at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y),
-                proposal: .unspecified
+                proposal: childProposal(for: subviews[index], maxWidth: proposal.width ?? .infinity)
             )
         }
+    }
+
+    /// A child wider than the row gets the row's width, so its text wraps instead of running past the edge.
+    private func childProposal(for subview: LayoutSubview, maxWidth: CGFloat) -> ProposedViewSize {
+        guard subview.sizeThatFits(.unspecified).width > maxWidth else { return .unspecified }
+        return ProposedViewSize(width: maxWidth, height: nil)
     }
 
     private func arrangeSubviews(
@@ -32,7 +38,7 @@ struct FlowLayout: Layout {
         var maxX: CGFloat = 0
 
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let size = subviews[index].sizeThatFits(childProposal(for: subviews[index], maxWidth: maxWidth))
             if index > 0 {
                 let previous = subviews[index - 1].spacing
                 let current = subviews[index].spacing

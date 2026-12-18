@@ -10,8 +10,11 @@ struct RestaurantCard: View {
     var subtitle: Text?
 
     private var defaultSubtitle: Text {
+        let cuisine = String(localized: restaurant.cuisine)
+        guard let spokenPrice = restaurant.spokenPriceLevel else { return Text(verbatim: cuisine) }
         let price = String(repeating: "€", count: restaurant.priceLevel)
-        return Text(verbatim: "\(String(localized: restaurant.cuisine)) · \(price)")
+        return Text(verbatim: "\(cuisine) · \(price)")
+            .accessibilityLabel(Text(verbatim: "\(cuisine), \(spokenPrice)"))
     }
 
     var body: some View {

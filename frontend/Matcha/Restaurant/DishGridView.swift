@@ -7,6 +7,7 @@ import SwiftUI
 
 struct DishGridView: View {
     let restaurant: Restaurant
+    let transition: Namespace.ID
     let onSelect: (Dish) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -19,7 +20,7 @@ struct DishGridView: View {
         ScrollView {
             LazyVGrid(columns: columns, spacing: 24) {
                 ForEach(restaurant.dishes) { dish in
-                    DishButton(dish: dish, onSelect: onSelect)
+                    DishButton(dish: dish, transition: transition, onSelect: onSelect)
                 }
             }
             .padding(.horizontal, .screenMargin)
@@ -31,7 +32,8 @@ struct DishGridView: View {
 }
 
 #Preview {
+    @Previewable @Namespace var transition
     NavigationStack {
-        DishGridView(restaurant: SampleData.restaurants[0]) { _ in }
+        DishGridView(restaurant: SampleData.restaurants[0], transition: transition) { _ in }
     }
 }

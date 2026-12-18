@@ -24,6 +24,13 @@ struct AppleSignInButton: View {
             .frame(height: height)
             .clipShape(.rect(cornerRadius: 16))
             .disabled(viewModel.isWorking)
+            .overlay {
+                if viewModel.isWorking {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color.v2Bg.opacity(0.6), in: .rect(cornerRadius: 16))
+                }
+            }
             if let error = viewModel.error {
                 Label {
                     Text(error)
@@ -34,6 +41,7 @@ struct AppleSignInButton: View {
                 .foregroundStyle(.v2Error)
             }
         }
+        .announcesError(viewModel.error)
     }
 }
 

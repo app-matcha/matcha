@@ -22,6 +22,7 @@ struct DiscoverTopBar: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(accessibilityLabel)
+                    .accessibilityInputLabels([visibleLabel, accessibilityLabel])
                     .accessibilityHint(Text("Choose where you’re eating", comment: "Home: area picker button hint"))
                 }
                 .accessibilityShowsLargeContentViewer()
@@ -31,6 +32,14 @@ struct DiscoverTopBar: View {
         }
         // NOTE: Bar content caps its text size like system bars; the large content viewer covers larger sizes.
         .dynamicTypeSize(...DynamicTypeSize.large)
+    }
+
+    private var visibleLabel: Text {
+        if let areaName {
+            Text(verbatim: areaName)
+        } else {
+            Text("Near me", comment: "Home: top bar label while the deck follows the user's location")
+        }
     }
 
     private var accessibilityLabel: Text {

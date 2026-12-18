@@ -15,7 +15,8 @@ struct BadgeTile: View {
     var body: some View {
         VStack(spacing: 6) {
             BadgeCoin(badge: progress.list.badge, isEarned: progress.isComplete)
-                .frame(width: coinSize, height: coinSize)
+                .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: coinSize)
                 .overlay(alignment: .topTrailing) {
                     if isNew {
                         Text("New", comment: "Badges: tag on a badge earned in the last few days")
@@ -35,7 +36,10 @@ struct BadgeTile: View {
                 .lineLimit(2)
             Group {
                 if let earnedAt = progress.earnedAt {
-                    Text(earnedAt, format: .dateTime.month(.abbreviated).year())
+                    Text(
+                        "Earned \(earnedAt, format: .dateTime.month(.abbreviated).year())",
+                        comment: "Badges: under an earned badge; the value is the month it was earned"
+                    )
                 } else if progress.visitedCount == 0 {
                     Text("Not started", comment: "Badges: under a badge with no places visited yet")
                 } else {

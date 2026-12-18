@@ -15,7 +15,27 @@ struct ContactCard: View {
         VStack(alignment: .leading, spacing: 0) {
             if !restaurant.address.isEmpty {
                 LinkRow(systemImage: "mappin.circle.fill", text: Text(verbatim: restaurant.address)) {
-                    if let url = restaurant.mapsURL { openURL(url) }
+                    if let url = restaurant.appleMapsURL { openURL(url) }
+                }
+                .accessibilityHint(Text("Opens in Maps", comment: "Restaurant: VoiceOver hint on the address"))
+                .contextMenu {
+                    Button(
+                        String(localized: "Copy Address", comment: "Restaurant: copies the restaurant's address"),
+                        systemImage: "doc.on.doc"
+                    ) {
+                        UIPasteboard.general.string = restaurant.address
+                    }
+                    if let url = restaurant.googleMapsURL {
+                        Button(
+                            String(
+                                localized: "Open in Google Maps",
+                                comment: "Restaurant: shows the address in Google Maps"
+                            ),
+                            systemImage: "map"
+                        ) {
+                            openURL(url)
+                        }
+                    }
                 }
             }
             if !restaurant.address.isEmpty, let phoneURL {
@@ -25,6 +45,10 @@ struct ContactCard: View {
                 LinkRow(systemImage: "phone.fill", text: Text(verbatim: restaurant.phone)) {
                     openURL(phoneURL) { accepted in isCallUnavailable = !accepted }
                 }
+                .accessibilityHint(Text(
+                    "Calls the restaurant",
+                    comment: "Restaurant: VoiceOver hint on the phone number"
+                ))
                 .contextMenu {
                     Button(
                         String(localized: "Copy Number", comment: "Restaurant: copies the restaurant's phone number"),

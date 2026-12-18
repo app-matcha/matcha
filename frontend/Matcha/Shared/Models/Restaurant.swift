@@ -75,12 +75,44 @@ nonisolated struct Restaurant: Identifiable, Sendable {
         max(photos.count, photoURLs.count)
     }
 
-    var mapsURL: URL? {
-        var components = URLComponents(string: "https://www.google.com/maps/search/")
-        components?.queryItems = [
+    /// `priceLevel` as VoiceOver reads it in place of the € signs, e.g. "Price: moderate".
+    var spokenPriceLevel: String? {
+        let level: String
+        switch priceLevel {
+        case 1: level = String(localized: "inexpensive", comment: "VoiceOver: price level 1, one € sign")
+        case 2: level = String(localized: "moderate", comment: "VoiceOver: price level 2, two € signs")
+        case 3: level = String(localized: "expensive", comment: "VoiceOver: price level 3, three € signs")
+        case 4: level = String(localized: "very expensive", comment: "VoiceOver: price level 4, four € signs")
+        default: return nil
+        }
+        return String(localized: "Price: \(level)", comment: "VoiceOver: a place's price level, e.g. Price: moderate")
+    }
+
+    var appleMapsURL: URL? {
+        url(base: "https://maps.apple.com/", [
+            URLQueryItem(name: "q", value: name),
+            address.isEmpty ? nil : URLQueryItem(name: "address", value: address)
+        ].compactMap(\.self))
+    }
+
+    var directionsURL: URL? {
+        url(base: "https://maps.apple.com/", [URLQueryItem(name: "daddr", value: placeQuery)])
+    }
+
+    var googleMapsURL: URL? {
+        url(base: "https://www.google.com/maps/search/", [
             URLQueryItem(name: "api", value: "1"),
-            URLQueryItem(name: "query", value: "\(name), \(address)")
-        ]
+            URLQueryItem(name: "query", value: placeQuery)
+        ])
+    }
+
+    private var placeQuery: String {
+        address.isEmpty ? name : "\(name), \(address)"
+    }
+
+    private func url(base: String, _ queryItems: [URLQueryItem]) -> URL? {
+        var components = URLComponents(string: base)
+        components?.queryItems = queryItems
         return components?.url
     }
 }

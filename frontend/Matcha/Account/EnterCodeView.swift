@@ -7,6 +7,7 @@ import SwiftUI
 
 /// Checks the code on its 6th digit; "Change" goes back to the email.
 struct EnterCodeView: View {
+    let onClose: (() -> Void)?
     let onVerified: () -> Void
 
     @State private var viewModel: EnterCodeViewModel
@@ -14,7 +15,8 @@ struct EnterCodeView: View {
     @Environment(\.openURL) private var openURL
     @ScaledMetric(relativeTo: .headline) private var textButtonHeight = 44.0
 
-    init(request: EmailCodeRequest, onVerified: @escaping () -> Void) {
+    init(request: EmailCodeRequest, onClose: (() -> Void)? = nil, onVerified: @escaping () -> Void) {
+        self.onClose = onClose
         self.onVerified = onVerified
         _viewModel = State(initialValue: EnterCodeViewModel(request: request))
     }
@@ -46,9 +48,19 @@ struct EnterCodeView: View {
                     }
                 }
                 CodeField(code: $viewModel.code, length: EnterCodeViewModel.codeLength, isError: viewModel.isWrongCode)
+                if viewModel.isWorking {
+                    ProgressView {
+                        Text(
+                            "Checking the code…",
+                            comment: "Enter code: shown under the code boxes while the code is checked"
+                        )
+                    }
+                    .font(.matchaCaption)
+                    .foregroundStyle(.v2Text2)
+                }
                 if viewModel.isWrongCode {
                     Label {
-                        Text("That code doesn’t match. Check it or get a new one.")
+                        Text(Self.wrongCodeError)
                     } icon: {
                         Image(systemName: "exclamationmark.circle.fill")
                     }
@@ -57,10 +69,7 @@ struct EnterCodeView: View {
                 }
                 if viewModel.verifyFailed {
                     Label {
-                        Text(
-                            "Couldn’t check the code. Check your connection and try again.",
-                            comment: "Enter code: error under the code boxes when the code can't be checked"
-                        )
+                        Text(Self.verifyFailedError)
                     } icon: {
                         Image(systemName: "exclamationmark.circle.fill")
                     }
@@ -72,7 +81,7 @@ struct EnterCodeView: View {
                 }
                 if viewModel.resendFailed {
                     Label {
-                        Text("Couldn’t send a new code. Try again in a moment.")
+                        Text(Self.resendFailedError)
                     } icon: {
                         Image(systemName: "exclamationmark.circle.fill")
                     }
@@ -95,7 +104,18 @@ struct EnterCodeView: View {
                 .background(.v2Bg)
         }
         .background(.v2Bg)
+        .navigationTitle(Text("Enter Code", comment: "Enter code: short screen title in the navigation bar"))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let onClose {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close, action: onClose)
+                }
+            }
+        }
+        .announcesError(viewModel.isWrongCode ? Self.wrongCodeError : nil)
+        .announcesError(viewModel.verifyFailed ? Self.verifyFailedError : nil)
+        .announcesError(viewModel.resendFailed ? Self.resendFailedError : nil)
         .sensoryFeedback(.error, trigger: viewModel.isWrongCode) { _, isWrongCode in isWrongCode }
         .onChange(of: viewModel.code) { _, _ in
             guard viewModel.isComplete else { return }
@@ -104,6 +124,13 @@ struct EnterCodeView: View {
             }
         }
     }
+
+    private static let wrongCodeError = LocalizedStringResource("That code doesn’t match. Check it or get a new one.")
+    private static let verifyFailedError = LocalizedStringResource(
+        "Couldn’t check the code. Check your connection and try again.",
+        comment: "Enter code: error under the code boxes when the code can't be checked"
+    )
+    private static let resendFailedError = LocalizedStringResource("Couldn’t send a new code. Try again in a moment.")
 
     private func openMail() {
         guard let url = URL(string: "message://") else { return }

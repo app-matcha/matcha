@@ -19,6 +19,12 @@ struct OfflineBanner: View {
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.v2ButterTint, in: .rect(cornerRadius: 16))
+        .onAppear {
+            AccessibilityNotification.Announcement(String(
+                localized: "You’re offline, showing saved places",
+                comment: "Home: banner shown over the deck when offline"
+            )).post()
+        }
     }
 }
 

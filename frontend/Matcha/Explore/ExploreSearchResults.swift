@@ -16,7 +16,11 @@ struct ExploreSearchResults: View {
             }
             ForEach(result.places) { place in
                 NavigationLink(value: RestaurantRoute(restaurantID: place.restaurantID)) {
-                    SearchResultRow(title: Text(verbatim: place.name), subtitle: Text(verbatim: place.metaLine)) {
+                    SearchResultRow(
+                        title: Text(verbatim: place.name),
+                        subtitle: Text(verbatim: place.metaLine)
+                            .accessibilityLabel(Text(verbatim: place.spokenMetaLine))
+                    ) {
                         ListPhoto(url: place.photos.first, showsIcon: false)
                     }
                 }

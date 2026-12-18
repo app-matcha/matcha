@@ -9,6 +9,7 @@ struct NameStepView: View {
     let onContinue: (String) -> Void
 
     @AppStorage(Constants.firstNameKey) private var firstName = ""
+    @State private var error: LocalizedStringResource?
 
     var body: some View {
         OnboardingStepLayout(step: 1) {
@@ -19,7 +20,7 @@ struct NameStepView: View {
                 Text("Just a first name. No account or password needed to start swiping.")
                     .font(.matchaBody)
                     .foregroundStyle(.v2Text2)
-                LabeledTextField(title: "First name") {
+                LabeledTextField(title: "First name", error: error) {
                     TextField(
                         "First name",
                         text: $firstName,
@@ -37,8 +38,8 @@ struct NameStepView: View {
         } actions: {
             Button("Continue", action: continueIfNamed)
                 .buttonStyle(.matchaPrimary)
-                .disabled(trimmedName.isEmpty)
         }
+        .announcesError(error)
     }
 
     private var trimmedName: String {
@@ -46,7 +47,14 @@ struct NameStepView: View {
     }
 
     private func continueIfNamed() {
-        guard !trimmedName.isEmpty else { return }
+        guard !trimmedName.isEmpty else {
+            error = LocalizedStringResource(
+                "Add your first name to continue.",
+                comment: "Name step: error under the first name field when it is empty"
+            )
+            return
+        }
+        error = nil
         firstName = trimmedName
         onContinue(trimmedName)
     }

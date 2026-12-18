@@ -8,36 +8,21 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var selectedTab: MainTab = .home
+    @SceneStorage("selectedTab") private var selectedTab: MainTab = .home
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            Tab(value: .home) {
+            Tab("Home", systemImage: "house", value: .home) {
                 HomeView()
-            } label: {
-                Label("Home", systemImage: selectedTab == .home ? "house.fill" : "house")
-                    .environment(\.symbolVariants, .none)
             }
-            Tab(value: .explore) {
+            Tab("Explore", systemImage: "map", value: .explore) {
                 ExploreView()
-            } label: {
-                Label("Explore", systemImage: selectedTab == .explore ? "map.fill" : "map")
-                    .environment(\.symbolVariants, .none)
             }
-            Tab(value: .saved) {
+            Tab("Saved", systemImage: "heart", value: .saved) {
                 SavedEatsView()
-            } label: {
-                Label("Saved", systemImage: selectedTab == .saved ? "heart.fill" : "heart")
-                    .environment(\.symbolVariants, .none)
             }
-            Tab(value: .profile) {
+            Tab("Profile", systemImage: "person.crop.circle", value: .profile) {
                 ProfileView()
-            } label: {
-                Label(
-                    "Profile",
-                    systemImage: selectedTab == .profile ? "person.crop.circle.fill" : "person.crop.circle"
-                )
-                    .environment(\.symbolVariants, .none)
             }
         }
         .tint(.v2Primary)

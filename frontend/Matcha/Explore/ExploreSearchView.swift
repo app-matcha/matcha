@@ -80,6 +80,7 @@ struct ExploreSearchView: View {
             .focused($isFocused)
             .submitLabel(.search)
             .autocorrectionDisabled()
+            .accessibilityAddTraits(.isSearchField)
             .onSubmit {
                 Task {
                     await viewModel.submit()
@@ -159,7 +160,11 @@ struct ExploreSearchView: View {
                     viewModel.remember(place.name)
                     onOpenPlace(place)
                 } label: {
-                    SearchResultRow(title: Text(verbatim: place.name), subtitle: Text(verbatim: place.metaLine)) {
+                    SearchResultRow(
+                        title: Text(verbatim: place.name),
+                        subtitle: Text(verbatim: place.metaLine)
+                            .accessibilityLabel(Text(verbatim: place.spokenMetaLine))
+                    ) {
                         ListPhoto(url: place.photos.first, showsIcon: false)
                     }
                 }

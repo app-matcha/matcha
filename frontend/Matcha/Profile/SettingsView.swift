@@ -13,6 +13,7 @@ struct SettingsView: View {
     @Environment(AccountStore.self) private var account
     @Environment(SavedStore.self) private var savedStore
     @Environment(\.authorizationController) private var authorizationController
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         List {
@@ -20,7 +21,7 @@ struct SettingsView: View {
                 Section {
                     NavigationLink(value: ProfileRoute.editProfile) {
                         SettingsRow(
-                            title: LocalizedStringResource("Edit profile", comment: "Settings: account row"),
+                            title: LocalizedStringResource("Edit Profile", comment: "Settings: account row"),
                             systemImage: "person.fill",
                             iconColor: .v2Sky,
                             tileColor: .v2SkyTint
@@ -93,7 +94,7 @@ struct SettingsView: View {
                         NavigationLink(value: ProfileRoute.continueWithEmail) {
                             SettingsRow(
                                 title: LocalizedStringResource(
-                                    "Create account",
+                                    "Create Account",
                                     comment: "Settings: a guest's row that opens Continue with email"
                                 ),
                                 systemImage: "person.crop.circle.badge.plus",
@@ -102,28 +103,79 @@ struct SettingsView: View {
                             )
                         }
                     } else {
-                        Button(action: signOut) {
+                        Button {
+                            viewModel.isSignOutConfirmationPresented = true
+                        } label: {
                             SettingsRow(
-                                title: LocalizedStringResource("Sign out", comment: "Settings: button that signs out"),
+                                title: LocalizedStringResource(
+                                    "Sign Out",
+                                    comment: "Settings: button that asks to confirm signing out"
+                                ),
                                 systemImage: "rectangle.portrait.and.arrow.right",
                                 iconColor: .v2Text2,
                                 tileColor: .v2Subtle
                             )
                         }
+                        .confirmationDialog(
+                            Text("Sign out of Matcha?", comment: "Sign out confirmation: title"),
+                            isPresented: $viewModel.isSignOutConfirmationPresented,
+                            titleVisibility: .visible
+                        ) {
+                            Button(role: .destructive, action: signOut) {
+                                Text("Sign Out", comment: "Sign out confirmation: button that signs out")
+                            }
+                        } message: {
+                            Text(
+                                "Your saves stay with your account. Sign in again to see them on this phone.",
+                                comment: "Sign out confirmation: what happens to the person's saves"
+                            )
+                        }
                     }
-                    Button {
-                        viewModel.isDeleteDialogPresented = true
+                    Button(role: .destructive) {
+                        viewModel.isDeleteConfirmationPresented = true
                     } label: {
                         SettingsRow(
                             title: LocalizedStringResource(
-                                "Delete account",
-                                comment: "Settings: button that opens the delete account dialog"
+                                "Delete Account",
+                                comment: "Settings: button that asks to confirm deleting the account"
                             ),
                             systemImage: "trash.fill",
                             iconColor: .v2Error,
                             tileColor: .v2ErrorTint,
                             titleColor: .v2Error
                         )
+                        .overlay(alignment: .trailing) {
+                            if viewModel.isDeleting {
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .disabled(viewModel.isDeleting)
+                    .confirmationDialog(
+                        Text("Delete your account?", comment: "Delete account confirmation: title"),
+                        isPresented: $viewModel.isDeleteConfirmationPresented,
+                        titleVisibility: .visible
+                    ) {
+                        Button(role: .destructive, action: deleteAccount) {
+                            Text(
+                                "Delete Account",
+                                comment: "Delete account confirmation: button that deletes the account"
+                            )
+                        }
+                    } message: {
+                        Text(
+                            "Your saves, likes and reviews will be gone for good.",
+                            comment: "Delete account confirmation: what is lost"
+                        )
+                    }
+                    if let error = viewModel.deleteError {
+                        Label {
+                            Text(error)
+                        } icon: {
+                            Image(systemName: "exclamationmark.circle.fill")
+                        }
+                        .font(.matchaCaption)
+                        .foregroundStyle(.v2Error)
                     }
                 } header: {
                     Color.clear
@@ -139,16 +191,8 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(.v2Bg)
+        .navigationTitle(Text("Settings", comment: "Settings: screen title"))
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(viewModel.isDeleteDialogPresented)
-        .toolbarVisibility(.hidden, for: .tabBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("Settings", comment: "Settings: screen title")
-                    .font(.matchaTitleSmall)
-                    .foregroundStyle(.v2Text)
-            }
-        }
         .overlay(alignment: .bottom) {
             if showsSavedToast {
                 ToastView(message: LocalizedStringResource(
@@ -160,19 +204,12 @@ struct SettingsView: View {
                 .transition(.opacity)
             }
         }
-        .overlay {
-            if viewModel.isDeleteDialogPresented {
-                DeleteAccountDialog(
-                    isDeleting: viewModel.isDeleting,
-                    error: viewModel.deleteError,
-                    onDelete: deleteAccount,
-                    onKeep: { viewModel.isDeleteDialogPresented = false }
-                )
-            }
-        }
-        .animation(.default, value: viewModel.isDeleteDialogPresented)
         .animation(.default, value: showsSavedToast)
-        .sensoryFeedback(.warning, trigger: viewModel.isDeleteDialogPresented) { _, isPresented in isPresented }
+        .announcesError(viewModel.deleteError)
+        .onAppear { viewModel.refreshPermissions() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { viewModel.refreshPermissions() }
+        }
         .task(id: showsSavedToast) {
             guard showsSavedToast else { return }
             try? await Task.sleep(for: .seconds(4))
@@ -199,6 +236,10 @@ struct SettingsView: View {
                 try await AppleSignInViewModel.authorizationCode(using: authorizationController)
             }
             if deleted {
+                AccessibilityNotification.Announcement(String(localized: LocalizedStringResource(
+                    "Your account was deleted.",
+                    comment: "Settings: VoiceOver announcement after the account is deleted"
+                ))).post()
                 account.forgetPerson(savedStore: savedStore)
             }
         }

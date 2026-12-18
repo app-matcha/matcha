@@ -9,30 +9,35 @@ import SwiftUI
 struct FeaturedListCard: View {
     let progress: ListProgress
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        Color.clear
-            .aspectRatio(16 / 10, contentMode: .fit)
-            .overlay { ListPhoto(url: progress.list.cover) }
-            .overlay(PhotoScrim())
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 6) {
-                    BadgeProgressRing(
-                        badge: progress.list.badge,
-                        total: progress.total,
-                        visited: progress.visitedCount
-                    )
-                    Text(verbatim: progress.list.title)
-                        .font(.matchaTitle)
-                        .lineLimit(2)
-                    ListProgressLine(progress: progress)
-                        .font(.matchaLabel)
-                }
-                .foregroundStyle(.white)
-                .padding(18)
+        // NOTE: the text sets the height once it's taller than the photo's 16:10, so large text never gets cut off.
+        ZStack(alignment: .bottomLeading) {
+            Color.clear
+                .aspectRatio(16 / 10, contentMode: .fit)
+            VStack(alignment: .leading, spacing: 6) {
+                BadgeProgressRing(
+                    badge: progress.list.badge,
+                    total: progress.total,
+                    visited: progress.visitedCount
+                )
+                .accessibilityHidden(true)
+                Text(verbatim: progress.list.title)
+                    .font(.matchaTitle)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                ListProgressLine(progress: progress)
+                    .font(.matchaLabel)
             }
-            .clipShape(.rect(cornerRadius: 24))
-            .contentShape(.rect(cornerRadius: 24))
-            .accessibilityElement(children: .combine)
+            .foregroundStyle(.white)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background { PhotoScrim() }
+        }
+        .background { ListPhoto(url: progress.list.cover) }
+        .clipShape(.rect(cornerRadius: 24))
+        .contentShape(.rect(cornerRadius: 24))
+        .accessibilityElement(children: .combine)
     }
 }
 

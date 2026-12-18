@@ -7,9 +7,30 @@ import SwiftUI
 
 /// The pink "New badge" banner above a newly earned coin, its tails folded behind the band.
 struct NewBadgeRibbon: View {
+    /// Pops in when this turns true.
+    var isShown = true
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private let fold = Color.v2PrimaryLip.mix(with: .black, by: 0.25)
 
     var body: some View {
+        ribbon
+            .keyframeAnimator(initialValue: 1.0, trigger: !reduceMotion && isShown) { view, scale in
+                view.scaleEffect(scale)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    MoveKeyframe(0.6)
+                    LinearKeyframe(0.6, duration: 0.12)
+                    CubicKeyframe(1.08, duration: 0.23)
+                    CubicKeyframe(1, duration: 0.15)
+                }
+            }
+            .opacity(isShown ? 1 : 0)
+            .animation(.easeOut(duration: 0.2).delay(0.12), value: isShown)
+    }
+
+    private var ribbon: some View {
         Text("New badge", comment: "Badge earned: banner above the coin")
             .font(.matchaLabel)
             .textCase(.uppercase)

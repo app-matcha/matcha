@@ -12,7 +12,8 @@ struct ListPlaceSection: View {
     let rank: Int?
     let isVisited: Bool
 
-    /// The photos open the restaurant page too, not only the name above them.
+    /// The photos open the restaurant page too, not only the name above them. VoiceOver gets only the name's link,
+    /// which also reads the rank, tag and visited state the photos show.
     private var route: RestaurantRoute { RestaurantRoute(restaurantID: place.restaurantID) }
 
     var body: some View {
@@ -22,10 +23,11 @@ struct ListPlaceSection: View {
                     ListLeadPhoto(place: place, rank: rank, isVisited: isVisited)
                 }
                 .buttonStyle(.plain)
-                ListPlaceHeadline(place: place, rank: nil, showsTag: false)
+                .accessibilityHidden(true)
+                ListPlaceHeadline(place: place, rank: rank, isLead: true, isVisited: isVisited)
                     .padding(.horizontal, .screenMargin)
             } else {
-                ListPlaceHeadline(place: place, rank: rank, showsTag: true)
+                ListPlaceHeadline(place: place, rank: rank, isLead: false, isVisited: isVisited)
                     .padding(.horizontal, .screenMargin)
                 NavigationLink(value: route) {
                     ListInsetPhotos(
@@ -34,6 +36,7 @@ struct ListPlaceSection: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .accessibilityHidden(true)
                 .padding(.horizontal, .screenMargin)
             }
             VStack(alignment: .leading, spacing: 16) {

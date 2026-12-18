@@ -11,6 +11,7 @@ struct ProfileView: View {
     @State private var showsSavedToast = false
     @State private var badges = BadgesViewModel()
     @State private var shownBadge: ListProgress?
+    @State private var celebratesBadge = false
     @AppStorage(Constants.firstNameKey) private var firstName = ""
     @Environment(AccountStore.self) private var account
     @Environment(\.selectedTab) private var selectedTab
@@ -48,6 +49,7 @@ struct ProfileView: View {
                         ProfileBadgesSection(viewModel: badges) {
                             path.append(.badges)
                         } onOpen: { progress in
+                            celebratesBadge = badges.opensCelebration(progress)
                             shownBadge = progress
                         }
                     }
@@ -93,7 +95,7 @@ struct ProfileView: View {
                 }
             }
             .fullScreenCover(item: $shownBadge) { progress in
-                BadgeEarnedView(progress: progress) { path.append(.badges) }
+                BadgeEarnedView(progress: progress, celebrates: celebratesBadge) { path.append(.badges) }
             }
         }
     }

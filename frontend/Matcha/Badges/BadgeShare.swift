@@ -23,4 +23,16 @@ struct BadgeShare {
             comment: "Badge share: message sent with the share card; the value is the list's title"
         )
     }
+
+    /// Loads the card's place photos into `PhotoLoader`, which `ImageRenderer` draws from, as it can't wait for them.
+    /// Says whether any were missing, so a card drawn before is out of date.
+    @MainActor static func loadPhotos(of progress: ListProgress) async -> Bool {
+        let missing = progress.list.places.compactMap(\.photos.first).filter { PhotoLoader.shared.cached($0) == nil }
+        guard !missing.isEmpty else { return false }
+        PhotoLoader.shared.prefetch(missing)
+        for url in missing {
+            await PhotoLoader.shared.load(url)
+        }
+        return true
+    }
 }
