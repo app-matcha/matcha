@@ -2,14 +2,16 @@ included:
   - Matcha
   - MatchaTests
 
+# Every warning fails the lint, in the Xcode build (the SwiftLint plugin) as on the command line.
+strict: true
+
 # Most of SwiftLint's opt-in rules are on. Left off on purpose:
-# - type_contents_order: a SwiftUI view puts `body` after `init`, which the rule's order forbids.
-# - closure_body_length: a SwiftUI view builder is one long closure; type and function length still apply.
 # - explicit_acl, explicit_type_interface, missing_docs, no_magic_numbers, one_declaration_per_file:
 #   an app, not a library; inferred types and SwiftUI layout numbers read better as they are.
 # - pattern_matching_keywords: swift-format's UseLetInEveryBoundCaseVariable asks for the opposite.
 # - variable_shadowing: `let client = client` is how Swift concurrency captures a value for a Task.
-# - Rules for Quick, Nimble, Interface Builder and Objective-C, which the app does not use.
+# - Rules for Quick, Nimble and Objective-C, which the app does not use.
+# prefer_type_checking is on by default, so it isn't listed here.
 opt_in_rules:
   - accessibility_label_for_image
   - accessibility_trait_for_button
@@ -17,6 +19,8 @@ opt_in_rules:
   - array_init
   - async_without_await
   - balanced_xctest_lifecycle
+  - closure_body_length
+  - comma_inheritance
   - contains_over_filter_count
   - contains_over_filter_is_empty
   - contains_over_first_not_nil
@@ -34,9 +38,11 @@ opt_in_rules:
   - empty_string
   - empty_xctest_method
   - enum_case_associated_values_count
+  - expiring_todo
   - explicit_init
   - fallthrough
   - fatal_error_message
+  - file_header
   - file_name
   - file_name_no_space
   - file_types_order
@@ -69,6 +75,7 @@ opt_in_rules:
   - prefer_self_type_over_type_of_self
   - prefer_zero_over_explicit_init
   - private_swiftui_state
+  - prohibited_interface_builder
   - prohibited_super_call
   - raw_value_for_camel_cased_codable_enum
   - reduce_into
@@ -87,6 +94,8 @@ opt_in_rules:
   - superfluous_else
   - test_case_accessibility
   - toggle_bool
+  - trailing_closure
+  - type_contents_order
   - unavailable_function
   - unhandled_throwing_task
   - unneeded_escaping
@@ -99,6 +108,11 @@ opt_in_rules:
   - xct_specific_matcher
   - yoda_condition
 
+# `swiftlint analyze` (CI's Mac job, from the xcodebuild log) runs these; they need the compiler's index.
+analyzer_rules:
+  - unused_declaration
+  - unused_import
+
 # Formatting (indentation, wrapping, trailing commas, braces) belongs to swift-format and its
 # .swift-format config, so the SwiftLint rules that check layout are off: two tools must never
 # disagree about where a line breaks.
@@ -106,17 +120,93 @@ disabled_rules:
   - trailing_comma
   - opening_brace
 
+# Tighter than SwiftLint's defaults. A SwiftUI view builder is one closure, so its limit is higher than a function's.
+line_length:
+  warning: 120
+  ignores_urls: true
+file_length:
+  warning: 300
+type_body_length:
+  warning: 200
+function_body_length:
+  warning: 40
+closure_body_length:
+  warning: 60
+cyclomatic_complexity:
+  warning: 8
+function_parameter_count:
+  warning: 5
+large_tuple:
+  warning: 2
+nesting:
+  type_level: 1
+  function_level: 2
+
+file_header:
+  required_pattern: |
+    \/\/
+    \/\/  SWIFTLINT_CURRENT_FILENAME
+    \/\/  (Matcha|MatchaTests)
+    \/\/
+
+# Stored state and initializers first, then behaviour, then nested types. Properties and
+# initializers share a group because a SwiftUI view puts `body` after `init`; static and
+# instance methods share one so that a helper sits next to its caller.
+type_contents_order:
+  order:
+    - [case]
+    - [type_alias, associated_type]
+    - [instance_property, ib_inspectable, ib_outlet, initializer]
+    - [type_property, type_method, view_life_cycle_method, ib_action, other_method]
+    - [subtype]
+    - [subscript]
+    - [deinitializer]
+
+expiring_todo:
+  date_format: yyyy-MM-dd
+
 file_types_order:
   # The type a file is named after comes first; its private helpers and previews follow it.
   order: [main_type, extension, supporting_type, preview_provider, library_content_provider]
 
-no_empty_block:
-  # An empty closure is the no-op action a preview or a default argument passes.
-  disabled_block_types: [closure_blocks]
-
 # The AGENTS.md Swift and SwiftUI rules that a pattern can check. A real exception
 # carries `// swiftlint:disable:next <rule>` with the reason.
 custom_rules:
+  unchecked_sendable:
+    regex: '@unchecked\s+Sendable'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Make the type Sendable for real, or keep it on one actor; @unchecked Sendable silences the checker."
+    severity: error
+  nonisolated_unsafe:
+    regex: 'nonisolated\(unsafe\)'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Protect the state (an actor, a Mutex, one isolation domain) instead of nonisolated(unsafe)."
+    severity: error
+  preconcurrency:
+    regex: '@preconcurrency\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Fix the concurrency diagnostics instead of downgrading them with @preconcurrency."
+    severity: error
+  literal_padding:
+    regex: '\.padding\((\.[a-zA-Z]+,\s*|\[[^\]]*\],\s*)?[0-9]'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use a spacing token from CGFloat+Layout.swift, such as .space400, instead of a number."
+    severity: error
+  literal_spacing:
+    regex: '\bspacing:\s*[1-9]'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use a spacing token from CGFloat+Layout.swift, such as .space300, instead of a number."
+    severity: error
+  literal_corner_radius:
+    regex: '\bcornerRadius:\s*[0-9]'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use a radius token from CGFloat+Layout.swift, such as .radius400, instead of a number."
+    severity: error
+  literal_color:
+    regex: '\bColor\(\s*(red|white|hue):'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Add the colour to the asset catalog, where it can have a dark and a high-contrast variant."
+    severity: error
   foreground_color:
     regex: '\.foregroundColor\('
     excluded_match_kinds: [comment, doccomment, string]
