@@ -12,7 +12,7 @@ struct ExploreSearchHeader: View {
 
     var body: some View {
         HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: .space050) {
                 Text(verbatim: result.title)
                     .font(.matchaTitle)
                     .foregroundStyle(.v2Text)
@@ -38,10 +38,13 @@ struct ExploreSearchHeader: View {
     }
 }
 
-#Preview("Light") {
-    ExploreSearchHeader(
-        result: ExploreSearchResult(title: "Sushi", places: Array(SampleData.lists[1].places.prefix(2)))
-    ) {}
-    .padding()
-    .background(.v2Bg)
-}
+#if DEBUG
+    #Preview("Light") {
+        ExploreSearchHeader(
+            result: ExploreSearchResult(title: "Sushi", outcome: .success(Array(SampleData.lists[1].places.prefix(2)))),
+            onClose: NoAction.run
+        )
+        .padding()
+        .background(.v2Bg)
+    }
+#endif

@@ -12,10 +12,11 @@ import Testing
 struct AccountStoreTests {
     private let defaults: UserDefaults
     private let auth = FakeAuthenticator()
-    private let savedStore = SavedStore(savedIDs: ["forno-da-graca"])
+    private let savedStore: SavedStore
 
     init() throws {
         defaults = try #require(UserDefaults(suiteName: "AccountStoreTests-\(UUID().uuidString)"))
+        savedStore = try TestServices().savedStore(["forno-da-graca"])
     }
 
     @Test func startsAsGuest() {

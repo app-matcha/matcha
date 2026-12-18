@@ -61,6 +61,14 @@ struct EnterCodeViewModelTests {
         #expect(!viewModel.isWrongCode)
     }
 
+    @Test func signInWhoseGuestHistoryStayedBehindStillSignsIn() async {
+        auth.error = GuestClaimError(underlying: APIProblem(status: 500))
+        viewModel.code = "482917"
+
+        #expect(await viewModel.verify())
+        #expect(!viewModel.verifyFailed)
+    }
+
     @Test func resendWaitsThirtySeconds() {
         #expect(viewModel.resendAvailableAt == start + 30)
     }

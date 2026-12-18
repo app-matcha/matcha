@@ -13,7 +13,7 @@ struct WhyMatchSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: .space500) {
                     TasteMatchSummary(
                         percent: restaurant.tasteFit ?? 0,
                         title: Text("A strong match", comment: "Why this match sheet: summary title"),
@@ -24,7 +24,7 @@ struct WhyMatchSheet: View {
                         isLarge: true
                     )
 
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: .space300) {
                         ForEach(restaurant.matchReasons) { reason in
                             MatchReasonRow(kind: reason.kind, text: Text(reason.text))
                         }
@@ -43,7 +43,7 @@ struct WhyMatchSheet: View {
                     .buttonStyle(.bordered)
                 }
                 .padding(.horizontal, .screenMargin)
-                .padding(.bottom, 24)
+                .padding(.bottom, .space600)
             }
             .navigationTitle(Text("Why This Match?", comment: "Why this match sheet: title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -59,21 +59,23 @@ struct WhyMatchSheet: View {
     }
 }
 
-#Preview("Light") {
-    if let restaurant = SampleData.restaurants.dropFirst().first {
-        Color.clear
-            .sheet(isPresented: .constant(true)) {
-                WhyMatchSheet(restaurant: restaurant, onDone: {}, onShowFewer: {})
-            }
+#if DEBUG
+    #Preview("Light") {
+        if let restaurant = SampleData.restaurants.dropFirst().first {
+            Color.clear
+                .sheet(isPresented: .constant(true)) {
+                    WhyMatchSheet(restaurant: restaurant, onDone: NoAction.run, onShowFewer: NoAction.run)
+                }
+        }
     }
-}
 
-#Preview("Dark") {
-    if let restaurant = SampleData.restaurants.dropFirst().first {
-        Color.clear
-            .sheet(isPresented: .constant(true)) {
-                WhyMatchSheet(restaurant: restaurant, onDone: {}, onShowFewer: {})
-            }
-            .preferredColorScheme(.dark)
+    #Preview("Dark") {
+        if let restaurant = SampleData.restaurants.dropFirst().first {
+            Color.clear
+                .sheet(isPresented: .constant(true)) {
+                    WhyMatchSheet(restaurant: restaurant, onDone: NoAction.run, onShowFewer: NoAction.run)
+                }
+                .preferredColorScheme(.dark)
+        }
     }
-}
+#endif

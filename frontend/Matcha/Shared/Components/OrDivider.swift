@@ -7,7 +7,7 @@ import SwiftUI
 
 struct OrDivider: View {
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: .space300) {
             VStack { Divider() }
             Text("or")
                 .font(.matchaLabelSmall)

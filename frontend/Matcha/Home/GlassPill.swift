@@ -15,8 +15,8 @@ struct GlassPill<Content: View>: View {
             content
             .foregroundStyle(.v2On)
             .environment(\.isOnPhoto, true)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.horizontal, .space300)
+            .padding(.vertical, .space150)
         if isGlass {
             pill.glassEffect(.regular.tint(.black.opacity(0.45)), in: .capsule)
         } else {

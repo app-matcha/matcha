@@ -23,11 +23,11 @@ struct BadgeCoin: View {
             context.fill(
                 disc(76),
                 with: .linearGradient(
-                    Gradient(colors: [Self.goldLight, Self.gold, Self.goldDark]),
+                    Gradient(colors: [.coinGoldLight, .coinGold, .coinGoldDark]),
                     startPoint: CGPoint(x: center.x - 76 * unit, y: center.y - 76 * unit),
                     endPoint: CGPoint(x: center.x + 76 * unit, y: center.y + 76 * unit)
                 ))
-            context.fill(disc(68), with: .color(Self.goldShadow.opacity(0.35)))
+            context.fill(disc(68), with: .color(Color.coinGoldShadow.opacity(0.35)))
             context.fill(disc(64), with: .color(badge.face))
             context.stroke(disc(56), with: .color(badge.face.mix(with: .white, by: 0.3)), lineWidth: 4 * unit)
             context.fill(disc(51), with: .color(badge.face.mix(with: .white, by: 0.12)))
@@ -55,30 +55,27 @@ struct BadgeCoin: View {
         }
         .accessibilityHidden(true)
     }
-
-    static let goldLight = Color(red: 1, green: 0.878, blue: 0.541)
-    static let gold = Color(red: 0.851, green: 0.643, blue: 0.255)
-    static let goldDark = Color(red: 0.69, green: 0.478, blue: 0.118)
-    static let goldShadow = Color(red: 0.541, green: 0.365, blue: 0.071)
 }
 
-#Preview("Light") {
-    HStack {
-        BadgeCoin(badge: SampleData.lists[0].badge)
-        BadgeCoin(badge: SampleData.lists[1].badge, isEarned: false)
+#if DEBUG
+    #Preview("Light") {
+        HStack {
+            BadgeCoin(badge: SampleData.lists[0].badge)
+            BadgeCoin(badge: SampleData.lists[1].badge, isEarned: false)
+        }
+        .frame(height: 120)
+        .padding()
+        .background(.v2Bg)
     }
-    .frame(height: 120)
-    .padding()
-    .background(.v2Bg)
-}
 
-#Preview("Dark") {
-    HStack {
-        BadgeCoin(badge: SampleData.lists[3].badge)
-        BadgeCoin(badge: SampleData.lists[4].badge, isEarned: false)
+    #Preview("Dark") {
+        HStack {
+            BadgeCoin(badge: SampleData.lists[3].badge)
+            BadgeCoin(badge: SampleData.lists[4].badge, isEarned: false)
+        }
+        .frame(height: 120)
+        .padding()
+        .background(.v2Bg)
+        .preferredColorScheme(.dark)
     }
-    .frame(height: 120)
-    .padding()
-    .background(.v2Bg)
-    .preferredColorScheme(.dark)
-}
+#endif

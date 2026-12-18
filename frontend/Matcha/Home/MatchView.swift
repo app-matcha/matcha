@@ -29,7 +29,7 @@ struct MatchView: View {
 
     private var screen: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: .space500) {
                 Image(.spotMatch)
                     .resizable()
                     .scaledToFit()
@@ -59,7 +59,7 @@ struct MatchView: View {
             .padding(.horizontal, .screenMargin)
         }
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 12) {
+            VStack(spacing: .space300) {
                 Button {
                     onBook()
                 } label: {
@@ -75,7 +75,7 @@ struct MatchView: View {
                 .buttonStyle(.matchaSecondary)
             }
             .padding(.horizontal, .screenMargin)
-            .padding(.bottom, 12)
+            .padding(.bottom, .space300)
         }
         .background(.v2Bg)
         .onAppear { hasAppeared = true }
@@ -97,11 +97,11 @@ struct MatchView: View {
         var body: some View {
             let layout =
                 dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-                : AnyLayout(HStackLayout(spacing: 16))
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: .space400))
+                : AnyLayout(HStackLayout(spacing: .space400))
             layout {
                 TasteRing(percent: restaurant.tasteFit ?? 0, size: .large)
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: .space300) {
                     if let highlight = restaurant.highlight {
                         MatchReasonRow(kind: .liked, text: Text(highlight))
                     }
@@ -138,22 +138,24 @@ struct MatchView: View {
     }
 }
 
-#Preview("Light") {
-    if let restaurant = SampleData.restaurants.dropFirst().first {
-        MatchView(viewModel: DiscoverViewModel(), restaurant: restaurant) {}
+#if DEBUG
+    #Preview("Light") {
+        if let restaurant = SampleData.restaurants.dropFirst().first {
+            MatchView(viewModel: DiscoverViewModel.sample(), restaurant: restaurant, onBook: NoAction.run)
+        }
     }
-}
 
-#Preview("Dark") {
-    if let restaurant = SampleData.restaurants.dropFirst().first {
-        MatchView(viewModel: DiscoverViewModel(), restaurant: restaurant) {}
-            .preferredColorScheme(.dark)
+    #Preview("Dark") {
+        if let restaurant = SampleData.restaurants.dropFirst().first {
+            MatchView(viewModel: DiscoverViewModel.sample(), restaurant: restaurant, onBook: NoAction.run)
+                .preferredColorScheme(.dark)
+        }
     }
-}
 
-#Preview("AX3") {
-    if let restaurant = SampleData.restaurants.dropFirst().first {
-        MatchView(viewModel: DiscoverViewModel(), restaurant: restaurant) {}
-            .dynamicTypeSize(.accessibility3)
+    #Preview("AX3") {
+        if let restaurant = SampleData.restaurants.dropFirst().first {
+            MatchView(viewModel: DiscoverViewModel.sample(), restaurant: restaurant, onBook: NoAction.run)
+                .dynamicTypeSize(.accessibility3)
+        }
     }
-}
+#endif

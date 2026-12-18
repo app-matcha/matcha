@@ -18,15 +18,15 @@ struct SampleScenarioTests {
         return defaults
     }
 
-    @Test func defaultsToNormal() throws {
-        #expect(SampleScenario.current(from: try defaults(scenario: nil)) == .normal)
+    @Test func noArgumentMeansTheLiveServices() throws {
+        #expect(SampleScenario.launchScenario(from: try defaults(scenario: nil)) == nil)
     }
 
     @Test func readsLaunchArgumentValue() throws {
-        #expect(SampleScenario.current(from: try defaults(scenario: "homeError")) == .homeError)
+        #expect(SampleScenario.launchScenario(from: try defaults(scenario: "homeError")) == .homeError)
     }
 
     @Test func unknownValueFallsBackToNormal() throws {
-        #expect(SampleScenario.current(from: try defaults(scenario: "notAScenario")) == .normal)
+        #expect(SampleScenario.launchScenario(from: try defaults(scenario: "notAScenario")) == .normal)
     }
 }

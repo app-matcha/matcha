@@ -6,6 +6,7 @@
 import AuthenticationServices
 import CryptoKit
 import Foundation
+import OSLog
 import Observation
 import SwiftUI
 
@@ -18,8 +19,9 @@ final class AppleSignInViewModel {
     /// Supabase gets the raw nonce and Apple its SHA-256, so a stolen ID token can't be replayed.
     private var nonce = ""
     private let auth: any Authenticator
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "account")
 
-    init(auth: any Authenticator = AuthService()) {
+    init(auth: any Authenticator) {
         self.auth = auth
     }
 
@@ -50,6 +52,11 @@ final class AppleSignInViewModel {
             defer { isWorking = false }
             do {
                 try await auth.continueWithApple(idToken: idToken, nonce: nonce)
+                return true
+            } catch let error as GuestClaimError {
+                // NOTE: the person is signed in; only what they did as a guest stayed behind, so they carry on.
+                logger.error(
+                    "Signed in, but the guest's history wasn't moved: \(error.underlying.localizedDescription)")
                 return true
             } catch {
                 showError()

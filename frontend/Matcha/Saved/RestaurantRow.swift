@@ -18,17 +18,11 @@ struct RestaurantRow: View {
         subtitle(price: restaurant.spokenPriceLevel ?? "")
     }
 
-    private func subtitle(price: String) -> String {
-        [String(localized: restaurant.cuisine), price, restaurant.neighbourhood]
-            .filter { !$0.isEmpty }
-            .joined(separator: " · ")
-    }
-
     var body: some View {
         HStack {
             RestaurantPhoto(restaurant: restaurant)
                 .frame(width: photoSize, height: photoSize)
-                .clipShape(.rect(cornerRadius: 12))
+                .clipShape(.rect(cornerRadius: .radius300))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading) {
@@ -43,11 +37,19 @@ struct RestaurantRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
-}
 
-#Preview {
-    if let restaurant = SampleData.restaurants.first {
-        RestaurantRow(restaurant: restaurant)
-            .padding()
+    private func subtitle(price: String) -> String {
+        [String(localized: restaurant.cuisine), price, restaurant.neighbourhood]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 }
+
+#if DEBUG
+    #Preview {
+        if let restaurant = SampleData.restaurants.first {
+            RestaurantRow(restaurant: restaurant)
+                .padding()
+        }
+    }
+#endif

@@ -1,0 +1,4 @@
+# Code owners. GitHub asks them to review every pull request that touches these paths.
+/.github/   @joaodibba
+/contracts/ @joaodibba
+/deploy/    @joaodibba

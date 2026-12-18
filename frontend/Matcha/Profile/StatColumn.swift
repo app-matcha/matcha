@@ -11,7 +11,7 @@ struct StatColumn: View {
     var valueColor: Color = .v2Text
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: .space050) {
             Text(value, format: .number)
                 .font(.matchaHeadline)
                 .foregroundStyle(valueColor)

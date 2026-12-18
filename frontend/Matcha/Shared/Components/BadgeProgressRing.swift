@@ -47,18 +47,20 @@ struct BadgeProgressRing: View {
     }
 }
 
-#Preview("Light") {
-    HStack {
-        BadgeProgressRing(badge: SampleData.lists[0].badge, total: 5, visited: 2)
-        BadgeProgressRing(badge: SampleData.lists[1].badge, total: 7, visited: 7, size: 96)
-    }
-    .padding()
-    .background(.black)
-}
-
-#Preview("AX3") {
-    BadgeProgressRing(badge: SampleData.lists[0].badge, total: 5, visited: 2)
+#if DEBUG
+    #Preview("Light") {
+        HStack {
+            BadgeProgressRing(badge: SampleData.lists[0].badge, total: 5, visited: 2)
+            BadgeProgressRing(badge: SampleData.lists[1].badge, total: 7, visited: 7, size: 96)
+        }
         .padding()
         .background(.black)
-        .dynamicTypeSize(.accessibility3)
-}
+    }
+
+    #Preview("AX3") {
+        BadgeProgressRing(badge: SampleData.lists[0].badge, total: 5, visited: 2)
+            .padding()
+            .background(.black)
+            .dynamicTypeSize(.accessibility3)
+    }
+#endif

@@ -15,7 +15,7 @@ struct TasteSection: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: .space400) {
             SectionHeader(
                 title: LocalizedStringResource(
                     "Your taste",
@@ -37,13 +37,13 @@ struct TasteSection: View {
 
 #Preview("Light") {
     TasteSection(shares: [TasteShare(label: "Pizza", percent: 60), TasteShare(label: "Sushi", percent: 40)])
-        .padding(24)
+        .padding(.space600)
         .background(.v2Bg)
 }
 
 #Preview("Empty, dark") {
     TasteSection(shares: [])
-        .padding(24)
+        .padding(.space600)
         .background(.v2Bg)
         .preferredColorScheme(.dark)
 }

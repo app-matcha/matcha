@@ -13,7 +13,7 @@ struct BadgeTile: View {
     @ScaledMetric(relativeTo: .body) private var coinSize = 88.0
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: .space150) {
             BadgeCoin(badge: progress.list.badge, isEarned: progress.isComplete)
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: coinSize)
@@ -23,8 +23,8 @@ struct BadgeTile: View {
                             .font(.matchaKicker)
                             .textCase(.uppercase)
                             .foregroundStyle(.v2On)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
+                            .padding(.horizontal, .space200)
+                            .padding(.vertical, .space050)
                             .background(.v2Primary, in: .capsule)
                             .offset(x: 8, y: -4)
                     }
@@ -57,21 +57,23 @@ struct BadgeTile: View {
     }
 }
 
-#Preview("Light") {
-    let viewModel = BadgesViewModel()
-    HStack(alignment: .top) {
-        ForEach(viewModel.highlights) { BadgeTile(progress: $0, isNew: viewModel.isNew($0)) }
+#if DEBUG
+    #Preview("Light") {
+        HStack(alignment: .top) {
+            ForEach(SampleData.lists.prefix(3)) { list in
+                BadgeTile(progress: ListProgress(list: list, visits: [:]), isNew: true)
+            }
+        }
+        .padding()
+        .background(.v2Bg)
     }
-    .padding()
-    .background(.v2Bg)
-}
 
-#Preview("AX3") {
-    let viewModel = BadgesViewModel()
-    HStack(alignment: .top) {
-        ForEach(viewModel.highlights) { BadgeTile(progress: $0) }
+    #Preview("AX3") {
+        HStack(alignment: .top) {
+            ForEach(SampleData.lists.prefix(3)) { BadgeTile(progress: ListProgress(list: $0, visits: [:])) }
+        }
+        .padding()
+        .background(.v2Bg)
+        .dynamicTypeSize(.accessibility3)
     }
-    .padding()
-    .background(.v2Bg)
-    .dynamicTypeSize(.accessibility3)
-}
+#endif

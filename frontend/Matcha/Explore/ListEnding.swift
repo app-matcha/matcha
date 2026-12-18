@@ -23,9 +23,9 @@ struct ListEnding: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: .space300) {
             Divider()
-                .padding(.bottom, 16)
+                .padding(.bottom, .space400)
             switch list.kind {
             case .ranked:
                 if progress.isComplete {
@@ -64,7 +64,7 @@ struct ListEnding: View {
                 }
                 .buttonStyle(.matchaPrimary)
                 .disabled(unsavedIDs.isEmpty)
-                .padding(.top, 8)
+                .padding(.top, .space200)
                 .sensoryFeedback(.success, trigger: saveAllTaps)
             }
         }

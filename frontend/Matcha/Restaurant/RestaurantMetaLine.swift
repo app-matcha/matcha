@@ -11,7 +11,7 @@ struct RestaurantMetaLine: View {
     var body: some View {
         let cuisine = restaurant.cuisineTags.first
         let hasPrice = restaurant.priceRange != nil || restaurant.priceLevel > 0
-        HStack(spacing: 6) {
+        HStack(spacing: .space150) {
             if let rating = restaurant.rating {
                 Image(systemName: "star.fill")
                     .foregroundStyle(.v2Butter)

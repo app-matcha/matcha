@@ -19,6 +19,7 @@ extension View {
                 Text("Copy Number", comment: "Restaurant: copies the restaurant's phone number")
             }
             Button(role: .cancel) {
+                // A cancel button closes the alert by itself.
             } label: {
                 Text("Not now", comment: "Restaurant: closes the alert shown when a call can't start")
             }

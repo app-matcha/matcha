@@ -11,7 +11,7 @@ import Testing
 @MainActor
 struct ListResponseTests {
     private func decode<T: Decodable>(_ json: String) throws -> T {
-        try APIClient.decoder.decode(T.self, from: Data(json.utf8))
+        try JSONCoding.decoder().decode(T.self, from: Data(json.utf8))
     }
 
     @Test func shelvesBecomePlacesWithPinsAndPhotos() throws {
@@ -19,7 +19,7 @@ struct ListResponseTests {
             """
             {"hot": [{"id": "a1", "name": "Lupita", "cuisine_line": "Pizza", "price_level": 2,
                       "hero_photo_url": "https://x.test/hero.jpg", "photo_urls": ["https://x.test/1.jpg"],
-                      "location": {"lat": 38.7, "lng": -9.14}}],
+                      "match_reasons": [], "location": {"lat": 38.7, "lng": -9.14}}],
              "new": []}
             """)
         let place = try #require(shelves.hot.first?.listPlace)
@@ -33,7 +33,7 @@ struct ListResponseTests {
     }
 
     @Test func placeWithoutLocationHasNoPin() throws {
-        let card: RestaurantResponse = try decode(#"{"id": "b2", "name": "Sala Rosa"}"#)
+        let card: RestaurantCardResponse = try decode(Fixture.card("b2", name: "Sala Rosa"))
 
         #expect(card.listPlace.coordinate == nil)
         #expect(card.listPlace.cuisine.isEmpty)
@@ -48,9 +48,11 @@ struct ListResponseTests {
              "items": [
                {"position": 2, "blurb": "Second", "layout": "pair",
                 "photo_urls": ["https://x.test/p1.jpg", "https://x.test/p2.jpg"],
-                "restaurant": {"id": "r2", "name": "Ryoshi", "location": {"lat": 38.71, "lng": -9.15}}},
+                "restaurant": {"id": "r2", "name": "Ryoshi", "photo_urls": [], "match_reasons": [],
+                               "location": {"lat": 38.71, "lng": -9.15}}},
                {"position": 1, "blurb": "First", "order": "Order the noodles.", "layout": "lead", "photo_urls": [],
-                "restaurant": {"id": "r1", "name": "Zhanglala", "hero_photo_url": "https://x.test/z.jpg"}}
+                "restaurant": {"id": "r1", "name": "Zhanglala", "hero_photo_url": "https://x.test/z.jpg",
+                               "photo_urls": [], "match_reasons": []}}
              ]}
             """)
         let list = detail.list
@@ -72,5 +74,6 @@ struct ListResponseTests {
             """)
 
         #expect(summaries.map(\.slug) == ["a"])
+        #expect(summaries.first?.featured == false)
     }
 }

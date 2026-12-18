@@ -7,7 +7,15 @@ import SwiftUI
 
 struct OnboardingView: View {
     @Binding var hasCompletedOnboarding: Bool
-    @State private var viewModel = OnboardingViewModel()
+    let services: AppServices
+
+    @State private var viewModel: OnboardingViewModel
+
+    init(hasCompletedOnboarding: Binding<Bool>, services: AppServices) {
+        _hasCompletedOnboarding = hasCompletedOnboarding
+        self.services = services
+        _viewModel = State(initialValue: OnboardingViewModel(profiles: services.profiles, location: services.location))
+    }
 
     var body: some View {
         NavigationStack(path: $viewModel.path) {
@@ -21,7 +29,7 @@ struct OnboardingView: View {
                     case .craving:
                         CravingStepView(viewModel: viewModel, onContinue: finish)
                     case .continueWithEmail:
-                        ContinueWithEmailView(onDone: finish)
+                        ContinueWithEmailView(auth: services.auth, onDone: finish)
                     }
                 }
         }
@@ -32,6 +40,8 @@ struct OnboardingView: View {
     }
 }
 
-#Preview {
-    OnboardingView(hasCompletedOnboarding: .constant(false))
-}
+#if DEBUG
+    #Preview {
+        OnboardingView(hasCompletedOnboarding: .constant(false), services: .sample())
+    }
+#endif

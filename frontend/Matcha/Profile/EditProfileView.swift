@@ -8,7 +8,12 @@ import SwiftUI
 struct EditProfileView: View {
     let onSaved: () -> Void
 
-    @State private var viewModel = EditProfileViewModel()
+    @State private var viewModel: EditProfileViewModel
+
+    init(profiles: any ProfileService, onSaved: @escaping () -> Void) {
+        self.onSaved = onSaved
+        _viewModel = State(initialValue: EditProfileViewModel(service: profiles))
+    }
 
     var body: some View {
         Form {
@@ -52,7 +57,7 @@ struct EditProfileView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaBar(edge: .bottom) {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: .space300) {
                 if let error = viewModel.saveError {
                     FieldError(message: error)
                         .font(.footnote)
@@ -68,7 +73,7 @@ struct EditProfileView: View {
                 .disabled(viewModel.isSaving)
             }
             .padding(.horizontal, .screenMargin)
-            .padding(.bottom, 12)
+            .padding(.bottom, .space300)
         }
         .navigationTitle(Text("Edit Profile", comment: "Edit profile: screen title"))
         .navigationBarTitleDisplayMode(.inline)
@@ -84,22 +89,24 @@ struct EditProfileView: View {
     }
 }
 
-#Preview("Light") {
-    NavigationStack {
-        EditProfileView {}
+#if DEBUG
+    #Preview("Light") {
+        NavigationStack {
+            EditProfileView(profiles: SampleProfileService(delay: .milliseconds(600)), onSaved: NoAction.run)
+        }
     }
-}
 
-#Preview("Dark") {
-    NavigationStack {
-        EditProfileView {}
+    #Preview("Dark") {
+        NavigationStack {
+            EditProfileView(profiles: SampleProfileService(delay: .milliseconds(600)), onSaved: NoAction.run)
+        }
+        .preferredColorScheme(.dark)
     }
-    .preferredColorScheme(.dark)
-}
 
-#Preview("AX3") {
-    NavigationStack {
-        EditProfileView {}
+    #Preview("AX3") {
+        NavigationStack {
+            EditProfileView(profiles: SampleProfileService(delay: .milliseconds(600)), onSaved: NoAction.run)
+        }
+        .dynamicTypeSize(.accessibility3)
     }
-    .dynamicTypeSize(.accessibility3)
-}
+#endif

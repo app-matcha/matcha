@@ -14,7 +14,7 @@ struct ProfileBadgesSection: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: .space400) {
             SectionHeader(
                 title: LocalizedStringResource("Badges", comment: "Profile: title of the badges section"),
                 trailing: Text("See all", comment: "Profile: button that opens every badge"),
@@ -40,24 +40,26 @@ struct ProfileBadgesSection: View {
 
     private var tilesLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 20))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            ? AnyLayout(VStackLayout(spacing: .space500))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: .space300))
     }
 }
 
-#Preview("Light") {
-    @Previewable @State var viewModel = BadgesViewModel()
-    ProfileBadgesSection(viewModel: viewModel, onSeeAll: {}, onOpen: { _ in })
-        .task { await viewModel.load() }
-        .padding()
-        .background(.v2Bg)
-}
+#if DEBUG
+    #Preview("Light") {
+        @Previewable @State var viewModel = BadgesViewModel(service: SampleListsService())
+        ProfileBadgesSection(viewModel: viewModel, onSeeAll: NoAction.run, onOpen: NoAction.run)
+            .task { await viewModel.load() }
+            .padding()
+            .background(.v2Bg)
+    }
 
-#Preview("AX3") {
-    @Previewable @State var viewModel = BadgesViewModel()
-    ProfileBadgesSection(viewModel: viewModel, onSeeAll: {}, onOpen: { _ in })
-        .task { await viewModel.load() }
-        .padding()
-        .background(.v2Bg)
-        .dynamicTypeSize(.accessibility3)
-}
+    #Preview("AX3") {
+        @Previewable @State var viewModel = BadgesViewModel(service: SampleListsService())
+        ProfileBadgesSection(viewModel: viewModel, onSeeAll: NoAction.run, onOpen: NoAction.run)
+            .task { await viewModel.load() }
+            .padding()
+            .background(.v2Bg)
+            .dynamicTypeSize(.accessibility3)
+    }
+#endif

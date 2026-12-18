@@ -52,7 +52,7 @@ struct DiscoverTopBar: ToolbarContent {
             .resizable()
             .scaledToFill()
             .ignoresSafeArea()
-            .toolbar { DiscoverTopBar(areaName: "Santa Maria Maior e Misericórdia") {} }
+            .toolbar { DiscoverTopBar(areaName: "Santa Maria Maior e Misericórdia", onPickArea: NoAction.run) }
             .toolbarColorScheme(.dark, for: .navigationBar)
     }
 }
@@ -61,7 +61,7 @@ struct DiscoverTopBar: ToolbarContent {
     NavigationStack {
         Color.v2Bg
             .ignoresSafeArea()
-            .toolbar { DiscoverTopBar(areaName: nil) {} }
+            .toolbar { DiscoverTopBar(areaName: nil, onPickArea: NoAction.run) }
     }
 }
 
@@ -69,7 +69,7 @@ struct DiscoverTopBar: ToolbarContent {
     NavigationStack {
         Color.v2Bg
             .ignoresSafeArea()
-            .toolbar { DiscoverTopBar(areaName: "Príncipe Real") {} }
+            .toolbar { DiscoverTopBar(areaName: "Príncipe Real", onPickArea: NoAction.run) }
     }
     .preferredColorScheme(.dark)
 }

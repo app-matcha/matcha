@@ -11,8 +11,9 @@ struct BadgeShare {
     let message: String
     let title: String
 
-    @MainActor init?(progress: ListProgress, scale: CGFloat) {
-        let renderer = ImageRenderer(content: ShareCard(progress: progress))
+    /// `photos` is where the card's place photos are drawn from: `ImageRenderer` doesn't pass the environment on.
+    @MainActor init?(progress: ListProgress, scale: CGFloat, photos: PhotoLoader) {
+        let renderer = ImageRenderer(content: ShareCard(progress: progress).environment(\.photoLoader, photos))
         renderer.scale = scale
         guard let cgImage = renderer.cgImage else { return nil }
         image = Image(decorative: cgImage, scale: scale)
@@ -26,12 +27,12 @@ struct BadgeShare {
 
     /// Loads the card's place photos into `PhotoLoader`, which `ImageRenderer` draws from, as it can't wait for them.
     /// Says whether any were missing, so a card drawn before is out of date.
-    @MainActor static func loadPhotos(of progress: ListProgress) async -> Bool {
-        let missing = progress.list.places.compactMap(\.photos.first).filter { PhotoLoader.shared.cached($0) == nil }
+    @MainActor static func loadPhotos(of progress: ListProgress, into photos: PhotoLoader) async -> Bool {
+        let missing = progress.list.places.compactMap(\.photos.first).filter { photos.cached($0) == nil }
         guard !missing.isEmpty else { return false }
-        PhotoLoader.shared.prefetch(missing)
+        photos.prefetch(missing)
         for url in missing {
-            await PhotoLoader.shared.load(url)
+            await photos.load(url)
         }
         return true
     }

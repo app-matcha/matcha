@@ -16,7 +16,7 @@ struct FeaturedListCard: View {
         ZStack(alignment: .bottomLeading) {
             Color.clear
                 .aspectRatio(16 / 10, contentMode: .fit)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: .space150) {
                 BadgeProgressRing(
                     badge: progress.list.badge,
                     total: progress.total,
@@ -30,26 +30,30 @@ struct FeaturedListCard: View {
                     .font(.matchaLabel)
             }
             .foregroundStyle(.white)
-            .padding(18)
+            .padding(.space400)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { PhotoScrim() }
         }
         .background { ListPhoto(url: progress.list.cover) }
-        .clipShape(.rect(cornerRadius: 24))
-        .contentShape(.rect(cornerRadius: 24))
+        .clipShape(.rect(cornerRadius: .radius600))
+        .contentShape(.rect(cornerRadius: .radius600))
         .accessibilityElement(children: .combine)
     }
 }
 
-#Preview("Light") {
-    FeaturedListCard(progress: ListProgress(list: SampleData.lists[0], visits: ["zhanglala": .now, "ryoshi": .now]))
+#if DEBUG
+    #Preview("Light") {
+        FeaturedListCard(
+            progress: ListProgress(list: SampleData.lists[0], visits: ["zhanglala": .now, "ryoshi": .now])
+        )
         .padding()
         .background(.v2Bg)
-}
+    }
 
-#Preview("AX3") {
-    FeaturedListCard(progress: ListProgress(list: SampleData.lists[0], visits: [:]))
-        .padding()
-        .background(.v2Bg)
-        .dynamicTypeSize(.accessibility3)
-}
+    #Preview("AX3") {
+        FeaturedListCard(progress: ListProgress(list: SampleData.lists[0], visits: [:]))
+            .padding()
+            .background(.v2Bg)
+            .dynamicTypeSize(.accessibility3)
+    }
+#endif

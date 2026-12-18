@@ -13,7 +13,7 @@ struct OpeningHoursRow: View {
         DisclosureGroup {
             WeekHours(hours: hours)
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: .space300) {
                 Image(systemName: "clock.fill")
                     .accessibilityHidden(true)
                 StatusText(status: status)
@@ -98,7 +98,7 @@ private struct WeekHours: View {
                 .font(weekday == today ? .matchaBodyStrong.bold() : .matchaBody)
             }
         }
-        .padding(.leading, 36)
+        .padding(.leading, .space800)
     }
 
     static var today: Int {
@@ -120,7 +120,7 @@ private struct WeekHours: View {
                 OpeningInterval(weekday: weekday, opens: 1110, closes: 1380),
             ]
         }
-    VStack(alignment: .leading, spacing: 24) {
+    VStack(alignment: .leading, spacing: .space600) {
         OpeningHoursRow(hours: hours, status: .open(closes: 930, reopens: 1110))
         OpeningHoursRow(hours: hours, status: .closingSoon(closes: 930))
         OpeningHoursRow(hours: hours, status: .closed(opens: 1110, weekday: nil))

@@ -26,8 +26,10 @@ struct PlacePin: View {
     }
 }
 
-#Preview("Light") {
-    PlacePin(place: SampleData.lists[0].places[0]) {}
-        .padding()
-        .background(.v2Bg)
-}
+#if DEBUG
+    #Preview("Light") {
+        PlacePin(place: SampleData.lists[0].places[0], action: NoAction.run)
+            .padding()
+            .background(.v2Bg)
+    }
+#endif

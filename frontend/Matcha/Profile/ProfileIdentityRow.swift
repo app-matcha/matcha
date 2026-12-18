@@ -15,7 +15,7 @@ struct ProfileIdentityRow: View {
     var body: some View {
         layout {
             Avatar(name: name)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: .space100) {
                 Text(verbatim: name)
                     .font(.matchaHeadline)
                     .foregroundStyle(.v2Text)
@@ -38,20 +38,20 @@ struct ProfileIdentityRow: View {
 
     private var layout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-            : AnyLayout(HStackLayout(spacing: 16))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: .space400))
+            : AnyLayout(HStackLayout(spacing: .space400))
     }
 }
 
 #Preview("Light") {
     ProfileIdentityRow(name: "Joana Martins", isGuest: false, memberSinceYear: 2025)
-        .padding(24)
+        .padding(.space600)
         .background(.v2Bg)
 }
 
 #Preview("Guest, AX3") {
     ProfileIdentityRow(name: "Rita", isGuest: true, memberSinceYear: 2026)
-        .padding(24)
+        .padding(.space600)
         .background(.v2Bg)
         .dynamicTypeSize(.accessibility3)
 }

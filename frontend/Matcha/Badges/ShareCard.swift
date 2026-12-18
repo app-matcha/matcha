@@ -7,8 +7,6 @@ import SwiftUI
 
 /// The image shared when a badge is earned. It carries everything, since most apps drop the message text.
 struct ShareCard: View {
-    static let size = CGSize(width: 300, height: 533)
-
     let progress: ListProgress
 
     var body: some View {
@@ -16,7 +14,7 @@ struct ShareCard: View {
             Text(verbatim: "matcha")
                 .font(.matchaHeadline)
                 .foregroundStyle(.white)
-                .padding(.top, 26)
+                .padding(.top, .space600)
             Spacer(minLength: 12)
             BadgeCoin(badge: progress.list.badge)
                 .frame(width: 112, height: 112)
@@ -26,35 +24,35 @@ struct ShareCard: View {
                 .tracking(2)
                 .textCase(.uppercase)
                 .foregroundStyle(.white.opacity(0.9))
-                .padding(.top, 16)
+                .padding(.top, .space400)
             Text(verbatim: progress.list.title)
                 .font(.matchaTitle)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .shadow(color: .v2PrimaryLip.opacity(0.5), radius: 0, y: 3)
-                .padding(.horizontal, 20)
-                .padding(.top, 4)
-            VStack(spacing: 6) {
+                .padding(.horizontal, .space500)
+                .padding(.top, .space100)
+            VStack(spacing: .space150) {
                 ForEach(progress.list.places) { place in
                     row(place)
                 }
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 16)
+            .padding(.horizontal, .space500)
+            .padding(.top, .space400)
             Spacer(minLength: 12)
             Text(footer)
                 .font(.matchaLabelSmall)
                 .foregroundStyle(.white.opacity(0.9))
-                .padding(.bottom, 22)
+                .padding(.bottom, .space500)
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .background(
             LinearGradient(
-                colors: [.v2Primary, Color(red: 1, green: 0.478, blue: 0.349), .v2Butter],
+                colors: [.v2Primary, .shareCardCoral, .v2Butter],
                 startPoint: UnitPoint(x: 0.37, y: 0),
                 endPoint: UnitPoint(x: 0.63, y: 1)
             ),
-            in: .rect(cornerRadius: 24)
+            in: .rect(cornerRadius: .radius600)
         )
         .dynamicTypeSize(.large)
         .environment(\.colorScheme, .light)
@@ -68,8 +66,10 @@ struct ShareCard: View {
         )
     }
 
+    static let size = CGSize(width: 300, height: 533)
+
     private func row(_ place: ListPlace) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: .space200) {
             if let url = place.photos.first {
                 RemotePhoto(url: url)
                     .frame(width: 30, height: 30)
@@ -82,20 +82,22 @@ struct ShareCard: View {
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, .space200)
         .frame(height: 40)
-        .background(.white.opacity(0.2), in: .rect(cornerRadius: 12))
+        .background(.white.opacity(0.2), in: .rect(cornerRadius: .radius300))
     }
 }
 
-#Preview("All") {
-    ScrollView {
-        LazyVGrid(columns: [GridItem(), GridItem()]) {
-            ForEach(SampleData.lists) { list in
-                ShareCard(progress: ListProgress(list: list, visits: [:]))
-                    .scaleEffect(0.5)
-                    .frame(width: 150, height: 267)
+#if DEBUG
+    #Preview("All") {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(), GridItem()]) {
+                ForEach(SampleData.lists) { list in
+                    ShareCard(progress: ListProgress(list: list, visits: [:]))
+                        .scaleEffect(0.5)
+                        .frame(width: 150, height: 267)
+                }
             }
         }
     }
-}
+#endif

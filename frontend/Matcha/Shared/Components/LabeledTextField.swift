@@ -10,14 +10,13 @@ import SwiftUI
 struct LabeledTextField<Field: View>: View {
     let title: LocalizedStringResource
     var error: LocalizedStringResource?
-    var onFocusLost: () -> Void = {}
     @ViewBuilder let field: Field
 
     @FocusState private var isFocused: Bool
     @ScaledMetric(relativeTo: .body) private var minHeight = 56.0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: .space150) {
             Text(title)
                 .font(.matchaLabel)
                 .foregroundStyle(.v2Text)
@@ -27,11 +26,11 @@ struct LabeledTextField<Field: View>: View {
                 .foregroundStyle(.v2Text)
                 .focused($isFocused)
                 .accessibilityLabel(Text(title))
-                .padding(.horizontal, 16)
+                .padding(.horizontal, .space400)
                 .frame(minHeight: minHeight)
-                .background(isFocused ? Color.v2Surface : .v2Subtle, in: .rect(cornerRadius: 16))
+                .background(isFocused ? Color.v2Surface : .v2Subtle, in: .rect(cornerRadius: .radius400))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 16)
+                    RoundedRectangle(cornerRadius: .radius400)
                         .strokeBorder(stroke, lineWidth: 2)
                 }
             if let error {
@@ -44,9 +43,6 @@ struct LabeledTextField<Field: View>: View {
                 .foregroundStyle(.v2Error)
             }
         }
-        .onChange(of: isFocused) { _, focused in
-            if !focused { onFocusLost() }
-        }
     }
 
     private var stroke: Color {
@@ -57,7 +53,7 @@ struct LabeledTextField<Field: View>: View {
 
 #Preview {
     @Previewable @State var email = "joana@mail"
-    VStack(spacing: 20) {
+    VStack(spacing: .space500) {
         LabeledTextField(title: "Email", error: "Couldn’t send the code. Check your email and try again.") {
             TextField("Email", text: $email, prompt: Text(verbatim: "you@example.com"))
         }

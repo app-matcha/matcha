@@ -10,6 +10,7 @@ struct RestaurantPhotoPager: View {
     let transition: Namespace.ID
     let onOpen: (Int) -> Void
 
+    @Environment(\.photoLoader) private var photoLoader
     @State private var selection = 0
 
     var body: some View {
@@ -56,9 +57,9 @@ struct RestaurantPhotoPager: View {
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)
-                .padding(.bottom, 12)
+                .padding(.bottom, .space300)
             }
         }
-        .onAppear { PhotoLoader.shared.prefetch(restaurant.photoURLs) }
+        .onAppear { photoLoader.prefetch(restaurant.photoURLs) }
     }
 }

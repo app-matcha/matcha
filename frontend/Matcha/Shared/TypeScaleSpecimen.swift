@@ -8,7 +8,7 @@ import SwiftUI
 struct TypeScaleSpecimen: View {
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: .space200) {
                 Text(verbatim: "Display 40").font(.matchaDisplay)
                 Text(verbatim: "Title 28").font(.matchaTitle)
                 Text(verbatim: "Headline 22").font(.matchaHeadline)

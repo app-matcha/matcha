@@ -62,6 +62,34 @@ updates:
         update-types:
           - "version-update:semver-major"
 
+  # NOTE: the images in the compose files are pinned by digest; Dependabot moves tag and digest
+  # together. A change to deploy/app reaches the server with the next deploy; deploy/kafka is
+  # applied by hand (deploy/README.md, step 4).
+  - package-ecosystem: "docker-compose"
+    directory: "/deploy/app"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: "docker-compose"
+    directory: "/deploy/kafka"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+
+  # backend/compose.yaml, the local Kafka.
+  - package-ecosystem: "docker-compose"
+    directory: "/backend"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

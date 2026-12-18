@@ -10,10 +10,11 @@ struct DishPhoto: View {
 
     var body: some View {
         if let photo = dish.photo {
-            // swiftlint:disable:next accessibility_label_for_image - the caller labels or hides the photo
+            // NOTE: decorative, like a RemotePhoto: the caller labels the photo or hides it.
             Image(photo)
                 .resizable()
                 .scaledToFill()
+                .accessibilityHidden(true)
         } else if let url = dish.photoURL {
             RemotePhoto(url: url)
         }

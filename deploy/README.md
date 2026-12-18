@@ -34,6 +34,7 @@ Files:
 | `app/.env.example` | Settings for the app server, no secrets |
 | `kafka/compose.yaml`, `kafka/.env.example` | Kafka server stack |
 | `bin/matcha-deploy` | The only command the CI deploy key may run |
+| `../.github/workflows/ci.yaml` | Checks these files on every pull request (job `Deploy config`) |
 | `../.github/workflows/deploy.yaml` | Pushes the image to GHCR and deploys |
 
 ## What is needed before the first deploy
@@ -148,17 +149,23 @@ key in `/home/deploy/.ssh/authorized_keys` (mode 600, owned by `deploy`):
 restrict,command="/opt/matcha/bin/matcha-deploy" ssh-ed25519 AAAA... github-actions
 ```
 
-With that key, CI can only ask for `deploy sha-<commit>`. The script checks
-with GitHub that the commit is on `develop`, downloads that commit's
-`deploy/app` files itself and runs them. It needs `curl` and `python3`, which
-Ubuntu has. Two limits remain: the `deploy` user is in the `docker` group,
-which is equivalent to root, so whoever can log in as `deploy` some other way
-owns the server; and the image is trusted by its tag, so anyone who can push
-to the repository's GHCR package can replace an image. Keep write access to
-the repository small.
+With that key, CI can only ask for `deploy <commit> <image digest>` or
+`rollback`. The script checks with GitHub that the commit is on `develop`,
+downloads that commit's `deploy/app` files itself and runs them, and refuses
+an image whose `org.opencontainers.image.revision` label is not that commit.
+The image is pulled by digest, never by tag, and the Deploy workflow only
+passes a digest whose signed build provenance says the Deploy workflow built
+it on `develop` (`gh attestation verify`). It needs `curl` and `python3`,
+which Ubuntu has. One limit remains: the `deploy` user is in the `docker`
+group, which is equivalent to root, so whoever can log in as `deploy` some
+other way owns the server. Keep write access to the repository small.
+
+The script is installed by hand and does not update itself. When
+`deploy/bin/matcha-deploy` changes, copy it to the server again with the same
+`install` command before the next deploy.
 
 Fill in `API_DOMAIN`, `ACME_EMAIL` and `SUPABASE_PROJECT_REF`. Leave
-`IMAGE_TAG` empty; the deploy script sets it. `COMPOSE_PROFILES=consumers`
+`IMAGE_DIGEST` empty; the deploy script sets it. `COMPOSE_PROFILES=consumers`
 starts the consumers container (see "Consumers" below). For the admin page
 at `https://<API_DOMAIN>/admin`, also fill in `SUPABASE_ANON_KEY` (the
 project's publishable key) and `MATCHA_ADMIN_EMAILS` (who may use it); see
@@ -222,8 +229,9 @@ printf 'KAFKA_CLUSTER_ID=%s\n' "$(docker run --rm apache/kafka:4.3.2 /opt/kafka/
 chmod 600 .env
 docker compose up -d --wait
 ```
- The API creates its topics
-on start (6 partitions, 30 days retention); automatic topic creation is off.
+
+The API creates its topics on start (6 partitions, 30 days retention);
+automatic topic creation is off.
 
 From the app server, check the broker answers:
 
@@ -256,49 +264,170 @@ In the repository settings:
 | Environments, `production`, secrets | `DEPLOY_SSH_KEY` | the private key from step 3 |
 | Environments, `production`, secrets | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <app-server-ip>`, checked against the server's own key |
 | Environments, `production`, variables | `DEPLOY_HOST` | the same IP or name you passed to `ssh-keyscan` |
+| Environments, `production`, variables | `API_BASE_URL` | `https://<API_DOMAIN>`, no trailing slash; the deploy checks `<API_BASE_URL>/health` from outside |
 | Environments, `production`, deployment branches | | `develop` only |
 | Actions, variables (repository) | `DEPLOY_ENABLED` | `true` once steps 1 to 5 are done |
 
 Until `DEPLOY_ENABLED` is `true`, the workflow only pushes images to GHCR.
 Limiting the environment to `develop` stops a manual run from another branch
 from reaching the server. Add a required reviewer too if every deploy should
-wait for a person. Protect `develop` so only reviewed pull requests reach it.
+wait for a person. Protect `develop` as in "Protecting develop" below.
 
 The image is `ghcr.io/app-matcha/matcha-backend`, private, linked to this
 repository. The server never stores a registry password: each deploy passes
 the job's short-lived `GITHUB_TOKEN`, used once and logged out.
 
+## Protecting develop
+
+Branch protection can't be set from the repository's files; set it once in
+the settings. Use a ruleset (Settings, Rules, Rulesets, New branch ruleset):
+
+| Setting | Value |
+| --- | --- |
+| Enforcement status | Active |
+| Bypass list | empty |
+| Target branches | `develop` |
+| Restrict deletions | on |
+| Block force pushes | on |
+| Require a pull request before merging | on |
+| Required approvals | 1, see below |
+| Dismiss stale pull request approvals when new commits are pushed | on |
+| Require review from Code Owners | on, see below |
+| Require conversation resolution before merging | on |
+| Require status checks to pass | on |
+| Require branches to be up to date before merging | on |
+| Status checks that are required | `CI gate` (source: GitHub Actions) |
+| Require code scanning results | tool `CodeQL`, security alerts "High or higher", alerts "Errors" |
+
+`CI gate` is the only check to require. CI runs on every pull request, and
+the gate passes when every other job passed or was skipped because nothing it
+checks changed; requiring the other jobs by name would block every pull
+request that skips them. CodeQL runs on every pull request so its results
+always exist. When the iOS workflow gets its own always-running gate, add
+that check too.
+
+`CODEOWNERS` names @joaodibba for `.github/`, `contracts/` and `deploy/`.
+GitHub never lets the author of a pull request approve it, so while he is
+the only maintainer and opens the pull requests himself, "Required
+approvals: 1" and "Require review from Code Owners" block every merge. Until
+a second maintainer is a code owner, set approvals to 0 and leave code owner
+review off; everything else stays as above.
+
+Also in the settings:
+
+| Where | Setting |
+| --- | --- |
+| Actions, General, Actions permissions | "Require actions to be pinned to a full-length commit SHA" on (once `ios.yaml` is pinned too; CI's `Workflows` job already fails on an unpinned action) |
+| Actions, General, Workflow permissions | "Read repository contents and packages permissions"; "Allow GitHub Actions to create and approve pull requests" off |
+| Issues, Labels | create `breaking-api-change` |
+| Code security, Code scanning | leave default setup off; CI uploads the CodeQL analysis itself |
+
+### What CI checks
+
+| Job | Runs when the pull request changes | Checks |
+| --- | --- | --- |
+| Backend (lint + test) | `backend/`, `contracts/` | ktlint, detekt, every test |
+| Backend (Docker image builds) | `backend/`, `contracts/` | Gradle wrapper against Gradle's checksums, the image builds, Trivy finds no fixable HIGH or CRITICAL vulnerability |
+| CodeQL (Kotlin) | anything | `security-extended` queries; results go to code scanning |
+| Contracts (lint + breaking changes) | `contracts/` | Redocly lint of `openapi.yaml`, AsyncAPI CLI validation of `asyncapi.yaml` (warnings fail), `oasdiff breaking` against the base branch |
+| Flyway migrations | `backend/`, `contracts/` | no migration from the base branch is modified or deleted; new ones are named `V<n>__<lower_snake>.sql` and sort after the latest |
+| Dependencies (osv-scanner) | `backend/`, `contracts/`, `frontend/` | the resolved Gradle dependencies and the iOS `Package.resolved` |
+| Deploy config | `deploy/` | shellcheck, `docker compose config` with `.env.example`, images pinned by digest, `caddy validate`, `promtool check config` |
+| Workflows | `.github/` | actionlint, actions pinned by commit SHA |
+
+A change to `ci.yaml` runs all of them. On `develop` all of them run, except
+the two that compare with a base branch (oasdiff and the migrations check).
+
+A breaking change to `openapi.yaml` (a removed path, a new required field,
+and so on) fails the contracts job. When the break is intended and the iOS
+app is ready for it, add the `breaking-api-change` label to the pull request
+and re-run the failed jobs; the job then lists the breaking changes without
+failing.
+
+Swift has no CodeQL job. CodeQL for Swift has to build the app on macOS,
+which costs ten times the Linux minutes, and every Mac job belongs in the iOS
+workflow, which this setup leaves to its own owner. The iOS app's
+dependencies are still checked: osv-scanner reads `Package.resolved`. The
+next step, if wanted, is a weekly scheduled CodeQL Swift job in `ios.yaml`
+rather than one on every pull request.
+
+The tool images in `ci.yaml` (actionlint, AsyncAPI CLI, oasdiff,
+osv-scanner, Redocly, ShellCheck, Trivy) are pinned by digest in its `env`
+block, where Dependabot does not look. Update them by hand.
+
 ## Deploying
 
-Every push to `develop` whose CI passes builds `ghcr.io/app-matcha/matcha-backend:sha-<commit>`
-and deploys it. The workflow asks the server to run `matcha-deploy` for that
-commit, which:
+CI runs on a push to `develop` only when it changes `backend/`, `contracts/`,
+`deploy/` or the CI workflow. When that run passes, the Deploy workflow:
+
+1. builds the image for that commit, or reuses the one an earlier run pushed,
+   and pushes it as `ghcr.io/app-matcha/matcha-backend:sha-<commit>` with a
+   BuildKit SBOM and provenance attached,
+2. signs a build provenance attestation for the image digest
+   (`actions/attest-build-provenance`) and verifies it with
+   `gh attestation verify`,
+3. asks the server to run `matcha-deploy` with the commit and the digest,
+4. checks `<API_BASE_URL>/health` from the runner, through DNS, TLS and
+   Caddy, for up to a minute, and if that fails asks the server to roll back
+   and fails the job.
+
+`matcha-deploy`:
 
 1. checks the commit is on `develop`, downloads `deploy/app/compose.yaml`,
-   `Caddyfile` and `prometheus.yml` from it, installs them in `/opt/matcha`
-   and sets `IMAGE_TAG`,
-2. pulls and runs `docker compose up -d --wait`,
-3. if the pull fails or a container is not healthy within 5 minutes, puts back
-   the previous files and tag, starts them again and fails the job,
+   `Caddyfile` and `prometheus.yml` from it, keeps the running release's
+   files and `.env` in `/opt/matcha/.previous`, installs the new files and
+   sets `IMAGE_DIGEST`,
+2. pulls, checks the image's revision label is the commit, and runs
+   `docker compose up -d --wait`,
+3. if any of that fails or a container is not healthy within 5 minutes, puts
+   back the previous files and `.env` and starts them again,
 4. removes old images, keeping the current and previous release.
+
+Its exit code says what happened, and the job's error says it in words:
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Deployed (or, for `rollback`, rolled back) |
+| 1 | Refused or failed before the server changed (another deploy running, commit not on `develop`, GitHub unreachable) |
+| 2 | Bad request |
+| 3 | The new release failed; the previous release is running again |
+| 4 | There is no previous release to go back to; the stack is left as it is |
+| 5 | The rollback failed; the stack is in an unknown state. Log in and fix it by hand |
 
 The API container is replaced in place. Caddy holds requests for up to 60
 seconds while the new one starts, so clients normally see a slow request. If
 a start takes longer, they get 502s until it is up, and a deploy that fails
 its health check means several minutes of errors before the rollback is up.
 Measure the start time on the server after the first deploy. A commit that
-changes only the iOS app also redeploys, with the same pause. If the very
-first deploy fails there is nothing to roll back to and the stack is left as
-it is.
+changes only the iOS app does not run CI on `develop` and does not deploy.
+If the very first deploy fails there is nothing to roll back to and the stack
+is left as it is (exit 4).
 
 The API runs Flyway on start. A rollback does not undo a
 migration, so migrations must keep working with the previous release (add
 first, remove in a later release).
 
+Flyway is the only thing that changes the schema. Supabase's own migrations
+are off in `supabase/config.toml`, and `supabase/migrations` is gone: it held
+one file from before the Kotlin backend, a `public.user_profiles` table that
+nothing reads (`identity_profile` replaced it). If the hosted project still
+has that table, drop it once by hand in the SQL editor:
+
+```sql
+drop table if exists public.user_profiles;
+drop function if exists public.set_updated_at();
+```
+
 ## Rolling back
 
-Actions, Deploy, Run workflow, and enter the full SHA of the commit to go back
-to. Its image is reused if it is still in GHCR.
+A failed deploy or smoke test rolls back on its own, one release. To go back
+further: Actions, Deploy, Run workflow, and enter the full SHA of the commit
+to go back to. The workflow refuses a commit that has no passing CI run on
+`develop` (a commit that changed only the iOS app, for example; pick the
+nearest older commit that ran CI). Its image is reused if it is still in
+GHCR. Images pushed before deploys went by digest have no provenance
+attestation and are refused, and those commits' `compose.yaml` still expects
+`IMAGE_TAG`, so they can't be deployed with the workflow.
 
 ## Day to day
 

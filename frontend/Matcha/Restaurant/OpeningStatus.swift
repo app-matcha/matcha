@@ -8,10 +8,9 @@ import Foundation
 nonisolated enum OpeningStatus: Equatable {
     case open(closes: Int, reopens: Int?)
     case closingSoon(closes: Int)
+
     /// `weekday` is nil when it opens later today.
     case closed(opens: Int, weekday: Int?)
-
-    static let timeZone = TimeZone(identifier: "Europe/Lisbon") ?? .current
 
     init?(hours: [OpeningInterval], at date: Date) {
         var calendar = Calendar(identifier: .gregorian)
@@ -55,6 +54,8 @@ nonisolated enum OpeningStatus: Equatable {
         }
         return nil
     }
+
+    static let timeZone = TimeZone(identifier: "Europe/Lisbon") ?? .current
 
     /// "18:30" or "6:30 PM" as `locale` prefers, or "midnight" for 0 and 24:00.
     static func clock(_ minute: Int, locale: Locale = .autoupdatingCurrent) -> String {

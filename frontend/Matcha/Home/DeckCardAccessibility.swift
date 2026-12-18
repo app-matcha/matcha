@@ -13,6 +13,28 @@ struct DeckCardAccessibility: ViewModifier {
     let onSwipe: (SwipeAction) -> Void
     let onOpen: () -> Void
 
+    /// What the card shows, in the order it shows it.
+    private var label: String {
+        [
+            restaurant.name,
+            restaurant.cuisineTags.first,
+            restaurant.spokenPriceLevel,
+            restaurant.closesAt != nil
+                ? String(localized: "Open now", comment: "Restaurant meta label: the place is open now")
+                : nil,
+        ]
+        .compactMap(\.self)
+        .joined(separator: ", ")
+    }
+
+    private var photoPosition: Text {
+        guard restaurant.photoCount > 1 else { return Text(verbatim: "") }
+        return Text(
+            "Photo \(photoIndex + 1) of \(restaurant.photoCount)",
+            comment: "Home card: VoiceOver value, which of the card's photos shows"
+        )
+    }
+
     func body(content: Content) -> some View {
         content
             .accessibilityLabel(Text(verbatim: label))
@@ -41,27 +63,5 @@ struct DeckCardAccessibility: ViewModifier {
             .accessibilityAction(named: Text("Open", comment: "Home card: VoiceOver action that shows details")) {
                 onOpen()
             }
-    }
-
-    /// What the card shows, in the order it shows it.
-    private var label: String {
-        [
-            restaurant.name,
-            restaurant.cuisineTags.first,
-            restaurant.spokenPriceLevel,
-            restaurant.closesAt != nil
-                ? String(localized: "Open now", comment: "Restaurant meta label: the place is open now")
-                : nil,
-        ]
-        .compactMap(\.self)
-        .joined(separator: ", ")
-    }
-
-    private var photoPosition: Text {
-        guard restaurant.photoCount > 1 else { return Text(verbatim: "") }
-        return Text(
-            "Photo \(photoIndex + 1) of \(restaurant.photoCount)",
-            comment: "Home card: VoiceOver value, which of the card's photos shows"
-        )
     }
 }
