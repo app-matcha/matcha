@@ -141,7 +141,9 @@ final class AuthService: Authenticator {
         if client.currentUser?.identities?.contains(where: { $0.provider == "apple" }) == true {
             appleCode = try await authorizeWithApple()
         }
-        let body: [String: String]? = appleCode.flatMap { $0.isEmpty ? nil : ["apple_authorization_code": $0] }
+        // NOTE: always a JSON object, so the request matches the contract with or without a code.
+        var body: [String: String] = [:]
+        if let appleCode, !appleCode.isEmpty { body["apple_authorization_code"] = appleCode }
         try await APIClient(auth: client).request("DELETE", "v1/me", body: body)
         // The account is gone; clearing the local session can't fail the delete.
         try? await client.signOut(scope: .local)

@@ -3,6 +3,7 @@
 //  Matcha
 //
 
+import AuthenticationServices
 import SwiftUI
 
 struct SettingsView: View {

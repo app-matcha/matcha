@@ -333,8 +333,11 @@ class IdentityIT(
             }.andExpect { status { isOk() } }
 
         mvc
-            .delete("/v1/me") { header("Authorization", bearer(token)) }
-            .andExpect { status { isNoContent() } }
+            .delete("/v1/me") {
+                header("Authorization", bearer(token))
+                contentType = MediaType.APPLICATION_JSON
+                content = "{}"
+            }.andExpect { status { isNoContent() } }
             .matchesContract()
         event(id, "user.deleted")
         assertThat(jdbc.queryForObject("select count(*) from identity_preferences where user_id = ?", Int::class.java, id)).isZero()

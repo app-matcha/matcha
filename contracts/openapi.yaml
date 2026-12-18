@@ -65,15 +65,14 @@ paths:
       operationId: deleteMe
       summary: Delete the account and all personal data
       description: For an account signed in with Apple, send a fresh Sign in with Apple authorization code so the
-        server can revoke the app's Apple tokens (App Review Guideline 5.1.1(v)). A code Apple rejects does not stop
-        the deletion.
+        server can revoke the app's Apple tokens (App Review Guideline 5.1.1(v)); other accounts send an empty object.
+        A code Apple rejects does not stop the deletion.
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               type: object
-              required: []
               properties:
                 apple_authorization_code:
                   type: string
