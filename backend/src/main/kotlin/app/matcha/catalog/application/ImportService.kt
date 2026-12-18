@@ -6,13 +6,16 @@ import app.matcha.catalog.ImportedPlace
 import app.matcha.catalog.RestaurantClosed
 import app.matcha.catalog.RestaurantImports
 import app.matcha.catalog.RestaurantUpdated
-import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.GeoPoint
 import app.matcha.catalog.domain.NewRestaurant
 import app.matcha.catalog.domain.PublishRules
 import app.matcha.catalog.domain.Restaurant
+import app.matcha.catalog.domain.RestaurantContentRepository
+import app.matcha.catalog.domain.RestaurantFinder
+import app.matcha.catalog.domain.RestaurantRepository
 import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.Slugs
+import app.matcha.catalog.domain.TagRepository
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
@@ -23,7 +26,10 @@ import java.util.UUID
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
 class ImportService(
-    private val catalog: CatalogRepository,
+    private val restaurants: RestaurantRepository,
+    private val content: RestaurantContentRepository,
+    private val finder: RestaurantFinder,
+    private val tags: TagRepository,
     private val events: ApplicationEventPublisher,
     private val properties: CatalogProperties,
     private val clock: Clock,
@@ -32,7 +38,7 @@ class ImportService(
         place: ImportedPlace,
         changed: Set<ImportedField>?,
     ): ImportOutcome {
-        val existing = catalog.findBySource(place.source, place.externalId)
+        val existing = restaurants.lockBySource(place.source, place.externalId)
         if (existing == null && place.permanentlyClosed) return ImportOutcome.SkippedClosed
         val outcome = if (existing == null) create(place) else update(existing, place, changed ?: ImportedField.entries.toSet())
         val id =
@@ -43,18 +49,18 @@ class ImportService(
                 is ImportOutcome.Unchanged -> outcome.restaurantId
                 ImportOutcome.SkippedClosed -> null
             }
-        id?.let { catalog.markVerified(it, place.seenAt, clock.instant().minus(properties.reviewAfter)) }
+        id?.let { restaurants.markVerified(it, place.seenAt, clock.instant().minus(properties.reviewAfter)) }
         return outcome
     }
 
     private fun create(place: ImportedPlace): ImportOutcome {
         val id = UUID.randomUUID()
-        catalog.insert(NewRestaurant(id, uniqueSlug(place.name), place.name, place.source, place.externalId))
-        val restaurant = requireNotNull(catalog.lock(id))
+        restaurants.insert(NewRestaurant(id, Slugs.unique(place.name, restaurants::slugTaken), place.name, place.source, place.externalId))
+        val restaurant = requireNotNull(restaurants.lock(id))
         apply(restaurant, place, ImportedField.entries.toSet())
-        catalog.addTags(id, catalog.tagsBySlug(place.tagSlugs).map { it.id })
-        if (place.temporarilyClosed) catalog.setStatus(id, RestaurantStatus.PAUSED, TEMPORARILY_CLOSED_AT_SOURCE)
-        catalog.recordChange(id, place.source, listOf("created"))
+        content.addTags(id, tags.tagsBySlug(place.tagSlugs).map { it.id })
+        if (place.temporarilyClosed) restaurants.setStatus(id, RestaurantStatus.PAUSED, TEMPORARILY_CLOSED_AT_SOURCE)
+        restaurants.recordChange(id, place.source, listOf("created"))
         return ImportOutcome.Created(id, place.temporarilyClosed)
     }
 
@@ -65,8 +71,8 @@ class ImportService(
     ): ImportOutcome {
         if (restaurant.status == RestaurantStatus.CLOSED) return ImportOutcome.Unchanged(restaurant.id)
         if (place.permanentlyClosed) {
-            catalog.setStatus(restaurant.id, RestaurantStatus.CLOSED, CLOSED_AT_SOURCE)
-            catalog.recordChange(restaurant.id, place.source, listOf("status"))
+            restaurants.setStatus(restaurant.id, RestaurantStatus.CLOSED, CLOSED_AT_SOURCE)
+            restaurants.recordChange(restaurant.id, place.source, listOf("status"))
             if (restaurant.isAnnounced) events.publishEvent(RestaurantClosed(restaurant.id, CLOSED_AT_SOURCE))
             return ImportOutcome.Closed(restaurant.id)
         }
@@ -74,11 +80,11 @@ class ImportService(
         if (ImportedField.TAGS in changed && addTags(restaurant.id, place.tagSlugs)) applied += ImportedField.TAGS.value
         val status = if (ImportedField.TEMPORARILY_CLOSED in changed) nextStatus(restaurant, place.temporarilyClosed) else null
         if (status != null) {
-            catalog.setStatus(restaurant.id, status.first, status.second)
+            restaurants.setStatus(restaurant.id, status.first, status.second)
             applied += "status"
         }
         if (applied.isEmpty()) return ImportOutcome.Unchanged(restaurant.id)
-        catalog.recordChange(restaurant.id, place.source, applied)
+        restaurants.recordChange(restaurant.id, place.source, applied)
         if (restaurant.isAnnounced) events.publishEvent(RestaurantUpdated(restaurant.id, applied))
         return ImportOutcome.Updated(restaurant.id, applied, status?.second == TEMPORARILY_CLOSED_AT_SOURCE)
     }
@@ -92,7 +98,7 @@ class ImportService(
             temporarilyClosed && restaurant.status != RestaurantStatus.PAUSED -> RestaurantStatus.PAUSED to TEMPORARILY_CLOSED_AT_SOURCE
             temporarilyClosed || !pausedBySource -> null
             restaurant.publishedAt == null -> RestaurantStatus.DRAFT to null
-            PublishRules.missing(requireNotNull(catalog.details(restaurant.id))).isEmpty() -> RestaurantStatus.LIVE to null
+            PublishRules.missing(requireNotNull(finder.details(restaurant.id))).isEmpty() -> RestaurantStatus.LIVE to null
             else -> RestaurantStatus.PAUSED to INCOMPLETE
         }
     }
@@ -113,9 +119,9 @@ class ImportService(
             updated = updated.copy(location = location)
             applied += ImportedField.LOCATION.value
         }
-        if (updated != restaurant) catalog.save(updated)
+        if (updated != restaurant) restaurants.save(updated)
         if (ImportedField.LOCATION.value in applied) {
-            val area = catalog.assignArea(restaurant.id)
+            val area = restaurants.assignArea(restaurant.id)
             if (area != restaurant.areaId) applied += "area"
         }
         return applied
@@ -126,18 +132,11 @@ class ImportService(
         id: UUID,
         slugs: List<String>,
     ): Boolean {
-        val current = requireNotNull(catalog.details(id)).tags.map { it.slug }.toSet()
-        val missing = catalog.tagsBySlug(slugs).filter { it.slug !in current }
+        val current = requireNotNull(finder.details(id)).tags.map { it.slug }.toSet()
+        val missing = tags.tagsBySlug(slugs).filter { it.slug !in current }
         if (missing.isEmpty()) return false
-        catalog.addTags(id, missing.map { it.id })
+        content.addTags(id, missing.map { it.id })
         return true
-    }
-
-    private fun uniqueSlug(name: String): String {
-        val base = Slugs.slugify(name)
-        return generateSequence(1) { it + 1 }
-            .map { if (it == 1) base else "$base-$it" }
-            .first { !catalog.slugTaken(it) }
     }
 
     private companion object {

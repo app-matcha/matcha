@@ -1,5 +1,6 @@
 package app.matcha.support
 
+import app.matcha.catalog.application.CuratedPhotos
 import app.matcha.catalog.application.Curation
 import app.matcha.catalog.domain.OpeningInterval
 import app.matcha.catalog.domain.RestaurantInfo
@@ -16,6 +17,7 @@ class TestRestaurants(
     private val import: PlaceImport,
     private val format: PlaceFormat,
     private val curation: Curation,
+    private val photos: CuratedPhotos,
     private val jdbc: JdbcTemplate,
 ) {
     fun published(
@@ -30,7 +32,7 @@ class TestRestaurants(
         val id = jdbc.queryForObject("select id from catalog_restaurant where external_id = ?", UUID::class.java, externalId)!!
         curation.setInfo(id, RestaurantInfo("Avenida Brasília, 1400-038 Lisboa", "+351213620034", null, price))
         curation.setHours(id, hours)
-        curation.setHeroPhoto(id, "https://photos.matcha.test/$id.jpg")
+        photos.setHeroPhoto(id, "https://photos.matcha.test/$id.jpg")
         if (tags.isNotEmpty()) curation.setTags(id, tags)
         curation.publish(id)
         return id

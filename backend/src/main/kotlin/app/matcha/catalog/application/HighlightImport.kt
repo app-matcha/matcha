@@ -1,7 +1,8 @@
 package app.matcha.catalog.application
 
-import app.matcha.catalog.domain.CatalogRepository
+import app.matcha.catalog.RestaurantLookup
 import app.matcha.catalog.domain.Highlight
+import app.matcha.catalog.domain.HighlightRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -26,7 +27,8 @@ data class HighlightReport(
 @Service
 @Transactional
 class HighlightImport(
-    private val catalog: CatalogRepository,
+    private val highlights: HighlightRepository,
+    private val lookup: RestaurantLookup,
 ) {
     fun run(rows: List<HighlightRow>): HighlightReport {
         val unknown = mutableListOf<String>()
@@ -35,14 +37,14 @@ class HighlightImport(
         for (row in rows) {
             val key = row.restaurant.trim()
             val kind = row.kind?.let(Highlight::fromValue)
-            val id = kind?.let { restaurantIdFor(key) }
+            val id = kind?.let { lookup.byReference(key) }
             when {
                 kind == null -> invalid += key
                 id == null -> unknown += key
                 else -> marks[id] = kind
             }
         }
-        if (unknown.isEmpty() && invalid.isEmpty()) catalog.replaceHighlights(marks)
+        if (unknown.isEmpty() && invalid.isEmpty()) highlights.replaceHighlights(marks)
         return HighlightReport(
             rows.size,
             marks.values.count { it == Highlight.HOT },
@@ -50,14 +52,5 @@ class HighlightImport(
             unknown,
             invalid,
         )
-    }
-
-    private fun restaurantIdFor(key: String): UUID? =
-        runCatching { UUID.fromString(key) }.getOrNull()?.takeIf(catalog::exists)
-            ?: catalog.findBySource(GOOGLE, key)?.id
-            ?: catalog.idBySlug(key)
-
-    private companion object {
-        const val GOOGLE = "google"
     }
 }

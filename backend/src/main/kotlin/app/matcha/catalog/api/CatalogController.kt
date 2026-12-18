@@ -4,6 +4,7 @@ import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.application.AreaView
 import app.matcha.catalog.application.CatalogQueries
 import app.matcha.catalog.application.ExploreView
+import app.matcha.catalog.application.RestaurantDetailQuery
 import app.matcha.catalog.application.RestaurantDetailView
 import app.matcha.catalog.application.TagView
 import app.matcha.platform.security.CurrentUser
@@ -16,6 +17,7 @@ import java.util.UUID
 @RestController
 class CatalogController(
     private val queries: CatalogQueries,
+    private val details: RestaurantDetailQuery,
 ) {
     @GetMapping("/v1/areas")
     fun areas(
@@ -44,5 +46,5 @@ class CatalogController(
     fun restaurant(
         user: CurrentUser,
         @PathVariable id: UUID,
-    ): RestaurantDetailView = queries.restaurant(user.id, id)
+    ): RestaurantDetailView = details.restaurant(user.id, id)
 }

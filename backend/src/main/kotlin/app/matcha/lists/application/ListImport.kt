@@ -72,7 +72,7 @@ class ListImport(
                 val placeId = place.placeId?.trim()?.takeIf { it.isNotEmpty() }
                 ListItem(
                     position = i + 1,
-                    restaurantId = placeId?.let { lookup.bySource(GOOGLE, it) } ?: lookup.bySlug(ref),
+                    restaurantId = placeId?.let(lookup::byPlaceId) ?: lookup.byReference(ref),
                     restaurantRef = ref,
                     placeId = placeId,
                     name = place.name?.trim()?.takeIf { it.isNotEmpty() } ?: ref,
@@ -145,7 +145,6 @@ class ListImport(
         }
 
     private companion object {
-        const val GOOGLE = "google"
         val SLUG = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
     }
 }

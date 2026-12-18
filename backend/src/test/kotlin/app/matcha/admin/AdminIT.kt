@@ -1,5 +1,6 @@
 package app.matcha.admin
 
+import app.matcha.catalog.application.CuratedPhotos
 import app.matcha.catalog.application.Curation
 import app.matcha.contracts.OpenApiContractIT
 import app.matcha.ingestion.ScrapeRows
@@ -31,6 +32,7 @@ class AdminIT(
     @Autowired val mvc: MockMvc,
     @Autowired val restaurants: TestRestaurants,
     @Autowired val curation: Curation,
+    @Autowired val photos: CuratedPhotos,
     @Autowired val jdbc: JdbcTemplate,
     @Autowired val mapper: JsonMapper,
 ) {
@@ -164,7 +166,12 @@ class AdminIT(
             }
 
         place.put("price_level", 2)
-        place.putArray("hours").addObject().put("weekday", 8).put("opens_minute", 720).put("closes_minute", 900)
+        place
+            .putArray("hours")
+            .addObject()
+            .put("weekday", 8)
+            .put("opens_minute", 720)
+            .put("closes_minute", 900)
         mvc
             .put("/v1/admin/restaurants/$id") {
                 header("Authorization", admin)
@@ -224,7 +231,7 @@ class AdminIT(
     @Test
     fun `a curator writes a list, picks its photos and puts it live`() {
         val id = restaurants.published("Admin List Place ${UUID.randomUUID().toString().take(8)}")
-        curation.setPhotos(id, listOf("https://photos.matcha.test/$id-2.jpg"))
+        photos.setPhotos(id, listOf("https://photos.matcha.test/$id-2.jpg"))
         val placeSlug = jdbc.queryForObject("select slug from catalog_restaurant where id = ?", String::class.java, id)!!
         val slug = "admin-list-${UUID.randomUUID().toString().take(8)}"
 

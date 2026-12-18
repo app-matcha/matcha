@@ -2,6 +2,7 @@ package app.matcha.catalog
 
 import app.matcha.catalog.application.BookingLinkImport
 import app.matcha.catalog.application.BookingLinkRow
+import app.matcha.catalog.application.CuratedPhotos
 import app.matcha.catalog.application.Curation
 import app.matcha.catalog.application.FreshnessCheck
 import app.matcha.catalog.domain.Dish
@@ -38,6 +39,7 @@ class CatalogIT(
     @Autowired val import: PlaceImport,
     @Autowired val format: PlaceFormat,
     @Autowired val curation: Curation,
+    @Autowired val photos: CuratedPhotos,
     @Autowired val bookingLinks: BookingLinkImport,
     @Autowired val freshness: FreshnessCheck,
     @Autowired val records: KafkaRecords,
@@ -67,7 +69,7 @@ class CatalogIT(
     private fun complete(id: UUID) {
         curation.setInfo(id, RestaurantInfo("Praça Dom Pedro IV 1, 1100-200 Lisboa", "+351213420607", null, 2))
         curation.setHours(id, (1..7).map { OpeningInterval(it, 720, 900) })
-        curation.setHeroPhoto(id, "https://photos.matcha.test/$id.jpg")
+        photos.setHeroPhoto(id, "https://photos.matcha.test/$id.jpg")
     }
 
     private fun publishReady(id: UUID) {
@@ -117,7 +119,7 @@ class CatalogIT(
     @Test
     fun `a complete restaurant is published, announced and served`() {
         val (_, id) = importDraft()
-        curation.setDishes(id, listOf(Dish("Margherita", 1150, null)))
+        photos.setDishes(id, listOf(Dish("Margherita", 1150, null)))
         publishReady(id)
         assertThat(status(id)).isEqualTo("live")
 
@@ -169,9 +171,9 @@ class CatalogIT(
         val (_, id) = importDraft()
         val bad = listOf("http://photos.matcha.test/a.jpg", "https://", "javascript:alert(1)", "https://user@photos.matcha.test/a.jpg")
         bad.forEach { url ->
-            assertThatThrownBy { curation.setHeroPhoto(id, url) }.isInstanceOf(InvalidRequestException::class.java)
+            assertThatThrownBy { photos.setHeroPhoto(id, url) }.isInstanceOf(InvalidRequestException::class.java)
         }
-        assertThatThrownBy { curation.setDishes(id, listOf(Dish("Bacalhau", 1800, "http://photos.matcha.test/b.jpg"))) }
+        assertThatThrownBy { photos.setDishes(id, listOf(Dish("Bacalhau", 1800, "http://photos.matcha.test/b.jpg"))) }
             .isInstanceOf(InvalidRequestException::class.java)
     }
 

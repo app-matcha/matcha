@@ -1,10 +1,11 @@
 package app.matcha.catalog.application
 
-import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.Dish
+import app.matcha.catalog.domain.PhotoCopyRepository
 import app.matcha.catalog.domain.PhotoStore
 import app.matcha.catalog.domain.PublishRules
 import app.matcha.catalog.domain.Restaurant
+import app.matcha.catalog.domain.RestaurantFinder
 import app.matcha.catalog.domain.RestaurantInfo
 import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.ScrapedDetails
@@ -46,8 +47,10 @@ data class PlaceDetailsReport(
 
 @Service
 class PlaceDetailsImport(
-    private val catalog: CatalogRepository,
+    private val finder: RestaurantFinder,
+    private val photoCopies: PhotoCopyRepository,
     private val curation: Curation,
+    private val curatedPhotos: CuratedPhotos,
     private val tx: TransactionTemplate,
     private val photos: PhotoStore,
 ) {
@@ -70,7 +73,7 @@ class PlaceDetailsImport(
         try {
             val copied = copyPhotos(row)
             tx.executeWithoutResult {
-                val restaurant = catalog.findBySource(row.source, row.externalId)
+                val restaurant = finder.findBySource(row.source, row.externalId)
                 if (restaurant == null) tally.unknown++ else apply(restaurant, row, copied, tally)
             }
         } catch (e: RuntimeException) {
@@ -114,14 +117,14 @@ class PlaceDetailsImport(
         val hours = ScrapedDetails.hours(row.hours)
         if (hours.isNotEmpty()) curation.setHours(id, hours)
         val replacesHero = restaurant.heroPhotoUrl == null || restaurant.heroPhotoUrl.contains("googleusercontent.com")
-        copied.hero?.takeIf { replacesHero }?.let { curation.setHeroPhoto(id, it) }
-        if (copied.gallery.isNotEmpty()) curation.setPhotos(id, copied.gallery)
+        copied.hero?.takeIf { replacesHero }?.let { curatedPhotos.setHeroPhoto(id, it) }
+        if (copied.gallery.isNotEmpty()) curatedPhotos.setPhotos(id, copied.gallery)
         curation.setMenu(id, row.priceRange ?: restaurant.priceRange, row.menuUrl ?: restaurant.menuUrl)
         if (restaurant.bookingUrl == null && row.bookingUrl != null) {
             curation.setBookingLink(id, row.bookingUrl, row.bookingProvider)
         }
-        if (copied.menu.isNotEmpty()) curation.setMenuPhotos(id, copied.menu)
-        if (copied.dishes.isNotEmpty()) curation.setDishes(id, copied.dishes)
+        if (copied.menu.isNotEmpty()) curatedPhotos.setMenuPhotos(id, copied.menu)
+        if (copied.dishes.isNotEmpty()) curatedPhotos.setDishes(id, copied.dishes)
         tally.updated++
         publishIfReady(restaurant, tally)
     }
@@ -130,7 +133,7 @@ class PlaceDetailsImport(
         restaurant: Restaurant,
         tally: Tally,
     ) {
-        val gaps = PublishRules.missing(requireNotNull(catalog.details(restaurant.id)))
+        val gaps = PublishRules.missing(requireNotNull(finder.details(restaurant.id)))
         when {
             restaurant.status == RestaurantStatus.LIVE -> {
                 tally.live++
@@ -168,6 +171,6 @@ class PlaceDetailsImport(
         key: String,
         sourceUrl: String,
     ): String? =
-        catalog.storedPhoto(key, sourceUrl)
-            ?: photos.copy(key, sourceUrl)?.also { catalog.recordPhoto(key, sourceUrl, it) }
+        photoCopies.storedPhoto(key, sourceUrl)
+            ?: photos.copy(key, sourceUrl)?.also { photoCopies.recordPhoto(key, sourceUrl, it) }
 }

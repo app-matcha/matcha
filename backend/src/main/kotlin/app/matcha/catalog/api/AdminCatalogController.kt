@@ -5,6 +5,7 @@ import app.matcha.catalog.application.AdminRestaurantPage
 import app.matcha.catalog.application.AdminRestaurantView
 import app.matcha.catalog.application.CatalogAdmin
 import app.matcha.catalog.application.NewPlaceInput
+import app.matcha.catalog.application.PhotoUploads
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.GetMapping
@@ -31,6 +32,7 @@ data class UploadedPhoto(
 @RestController
 class AdminCatalogController(
     private val admin: CatalogAdmin,
+    private val uploads: PhotoUploads,
 ) {
     @GetMapping("/v1/admin/restaurants")
     fun restaurants(
@@ -78,5 +80,5 @@ class AdminCatalogController(
     fun upload(
         @RequestPart("file") file: MultipartFile,
         @RequestParam(name = "restaurant_id", required = false) restaurantId: UUID?,
-    ): UploadedPhoto = UploadedPhoto(admin.upload(restaurantId, file.bytes, file.contentType))
+    ): UploadedPhoto = UploadedPhoto(uploads.upload(restaurantId, file.bytes, file.contentType))
 }

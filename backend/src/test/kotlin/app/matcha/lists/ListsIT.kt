@@ -1,5 +1,6 @@
 package app.matcha.lists
 
+import app.matcha.catalog.application.CuratedPhotos
 import app.matcha.catalog.application.Curation
 import app.matcha.contracts.OpenApiContractIT
 import app.matcha.lists.api.ListYaml
@@ -23,6 +24,7 @@ class ListsIT(
     @Autowired val mvc: MockMvc,
     @Autowired val restaurants: TestRestaurants,
     @Autowired val curation: Curation,
+    @Autowired val photos: CuratedPhotos,
     @Autowired val import: ListImport,
     @Autowired val jdbc: JdbcTemplate,
 ) {
@@ -39,7 +41,7 @@ class ListsIT(
 
     private fun place(name: String): Place {
         val id = restaurants.published(name)
-        curation.setPhotos(id, listOf("https://photos.matcha.test/$id-1.jpg", "https://photos.matcha.test/$id-2.jpg"))
+        photos.setPhotos(id, listOf("https://photos.matcha.test/$id-1.jpg", "https://photos.matcha.test/$id-2.jpg"))
         val (slug, placeId) =
             jdbc.queryForObject("select slug, external_id from catalog_restaurant where id = ?", { rs, _ ->
                 rs.getString("slug") to rs.getString("external_id")

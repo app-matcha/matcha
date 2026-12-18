@@ -1,7 +1,7 @@
 package app.matcha.catalog.application
 
+import app.matcha.catalog.RestaurantLookup
 import app.matcha.catalog.domain.BookingLinks
-import app.matcha.catalog.domain.CatalogRepository
 import org.springframework.stereotype.Service
 import java.util.UUID
 
@@ -22,7 +22,7 @@ data class BookingLinkReport(
 
 @Service
 class BookingLinkImport(
-    private val catalog: CatalogRepository,
+    private val lookup: RestaurantLookup,
     private val curation: Curation,
 ) {
     fun run(rows: List<BookingLinkRow>): BookingLinkReport {
@@ -50,8 +50,7 @@ class BookingLinkImport(
             if (url.isEmpty()) {
                 null
             } else {
-                runCatching { UUID.fromString(key) }.getOrNull()?.takeIf(catalog::exists)
-                    ?: catalog.idBySlug(key)
+                lookup.byReference(key)
             }
         return when {
             url.isEmpty() -> RowResult.BLANK

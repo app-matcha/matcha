@@ -18,7 +18,6 @@ import app.matcha.platform.errors.InvalidRequestException
 import app.matcha.platform.security.AccessTokens
 import app.matcha.platform.security.AccountClosedException
 import app.matcha.platform.security.CurrentUser
-import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -77,7 +76,7 @@ class ProfileService(
     private val profiles: ProfileRepository,
     private val tokens: AccessTokens,
     private val events: ApplicationEventPublisher,
-    private val activity: ObjectProvider<ProfileActivity>,
+    private val activity: ProfileActivity,
 ) {
     fun meView(user: CurrentUser): MeView = view(current(user))
 
@@ -220,7 +219,7 @@ class ProfileService(
     ): Nothing = throw InvalidRequestException("$field must be $rule")
 
     private fun view(profile: Profile): MeView {
-        val counts = activity.ifAvailable?.counts(profile.userId)
+        val counts = activity.counts(profile.userId)
         return MeView(
             id = profile.userId,
             isGuest = profile.isGuest,
@@ -228,8 +227,8 @@ class ProfileService(
             username = profile.username,
             homeAreaId = profile.homeAreaId,
             memberSince = profile.memberSince,
-            stats = StatsView(liked = counts?.liked ?: 0, saved = counts?.saved ?: 0),
-            tasteShares = counts?.tasteShares.orEmpty().map { (category, percent) -> TasteShareView(category, percent) },
+            stats = StatsView(liked = counts.liked, saved = counts.saved),
+            tasteShares = counts.tasteShares.map { (category, percent) -> TasteShareView(category, percent) },
         )
     }
 
