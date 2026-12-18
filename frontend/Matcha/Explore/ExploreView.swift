@@ -69,9 +69,11 @@ struct ExploreView: View {
                     } else if let result = viewModel.searchResult {
                         ExploreSearchResults(result: result)
                     } else {
-                        ExploreLists(viewModel: viewModel, onSeeAll: { path.append($0) }) {
-                            await viewModel.load(near: await LocationService.shared.current())
-                        }
+                        ExploreLists(
+                            viewModel: viewModel,
+                            onSeeAll: { path.append($0) },
+                            onRetry: { await viewModel.load(near: await LocationService.shared.current()) }
+                        )
                     }
                 } accessory: {
                     MapUserLocationButton(scope: mapScope)
