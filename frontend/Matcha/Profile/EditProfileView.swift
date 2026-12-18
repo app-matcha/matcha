@@ -11,55 +11,51 @@ struct EditProfileView: View {
     @State private var viewModel = EditProfileViewModel()
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
+        Form {
+            Section {
                 Avatar(name: viewModel.name)
+                    .frame(maxWidth: .infinity)
+            }
+            .listRowBackground(Color.clear)
 
-                LabeledTextField(
-                    title: LocalizedStringResource("Name", comment: "Edit profile: name field label"),
-                    error: viewModel.nameError
-                ) {
-                    TextField(text: $viewModel.name) {
-                        Text("Name", comment: "Edit profile: name field label")
-                    }
-                    .textContentType(.name)
+            Section {
+                TextField(text: $viewModel.name) {
+                    Text("Name", comment: "Edit profile: name field label")
                 }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    LabeledTextField(
-                        title: LocalizedStringResource(
-                            "Username",
-                            comment: "Edit profile: username field label"
-                        ), error: viewModel.usernameError
-                    ) {
-                        TextField(text: $viewModel.username) {
-                            Text("Username", comment: "Edit profile: username field label")
-                        }
-                        .textContentType(.username)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    }
-                    if viewModel.usernameError == nil {
-                        Text(EditProfileViewModel.usernameRules)
-                            .font(.matchaCaption)
-                            .foregroundStyle(.v2Text2)
-                    }
+                .textContentType(.name)
+            } header: {
+                Text("Name", comment: "Edit profile: name field label")
+            } footer: {
+                if let error = viewModel.nameError {
+                    FieldError(message: error)
                 }
             }
-            .padding(.horizontal, .screenMargin)
-            .padding(.vertical, 24)
+
+            Section {
+                TextField(text: $viewModel.username) {
+                    Text("Username", comment: "Edit profile: username field label")
+                }
+                .textContentType(.username)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .onSubmit(save)
+            } header: {
+                Text("Username", comment: "Edit profile: username field label")
+            } footer: {
+                if let error = viewModel.usernameError {
+                    FieldError(message: error)
+                } else {
+                    Text(EditProfileViewModel.usernameRules)
+                }
+            }
         }
-        .background(.v2Bg)
-        .safeAreaInset(edge: .bottom) {
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaBar(edge: .bottom) {
             VStack(alignment: .leading, spacing: 12) {
                 if let error = viewModel.saveError {
-                    Label {
-                        Text(error)
-                    } icon: {
-                        Image(systemName: "exclamationmark.circle.fill")
-                    }
-                    .font(.matchaCaption)
-                    .foregroundStyle(.v2Error)
+                    FieldError(message: error)
+                        .font(.footnote)
                 }
                 Button(action: save) {
                     if viewModel.isSaving {
@@ -73,7 +69,6 @@ struct EditProfileView: View {
             }
             .padding(.horizontal, .screenMargin)
             .padding(.bottom, 12)
-            .background(.v2Bg)
         }
         .navigationTitle(Text("Edit Profile", comment: "Edit profile: screen title"))
         .navigationBarTitleDisplayMode(.inline)

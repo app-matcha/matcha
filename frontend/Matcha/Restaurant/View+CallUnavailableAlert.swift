@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 extension View {
     /// Shows the number with a Copy action, for when the device can't place calls (iPad, Mac).

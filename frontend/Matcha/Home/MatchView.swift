@@ -18,7 +18,7 @@ struct MatchView: View {
         NavigationStack {
             screen
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
+                    ToolbarItem(placement: .cancellationAction) {
                         Button(role: .close) { dismiss() }
                             .tint(.v2Text)
                     }
@@ -44,25 +44,14 @@ struct MatchView: View {
 
                 RestaurantCard(restaurant: restaurant)
 
+                MatchSummary(restaurant: restaurant)
+
                 Button {
                     viewModel.isWhyPresented = true
                 } label: {
-                    VStack(alignment: .leading, spacing: 12) {
-                        MatchSummary(restaurant: restaurant)
-                        HStack(spacing: 4) {
-                            Text(
-                                "Why This Match?",
-                                comment: "Match screen: link under the reasons that opens all of them"
-                            )
-                            Image(systemName: "chevron.forward")
-                                .accessibilityHidden(true)
-                        }
-                        .font(.matchaLabel)
-                        .foregroundStyle(.v2SkyText)
-                    }
-                    .contentShape(.rect)
+                    Text("Why This Match?", comment: "Match screen: link under the reasons that opens all of them")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.bordered)
                 .accessibilityHint(
                     Text("Shows why this place matches you", comment: "Match screen: VoiceOver hint on the reasons")
                 )
@@ -145,7 +134,6 @@ struct MatchView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
         }
     }
 }

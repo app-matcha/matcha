@@ -10,7 +10,7 @@ struct ResendCodeRow: View {
     let availableAt: Date
     let onResend: () -> Void
 
-    @ScaledMetric(relativeTo: .headline) private var minHeight = 44.0
+    @ScaledMetric(relativeTo: .body) private var minHeight = 44.0
 
     var body: some View {
         // NOTE: an explicit schedule shows its first date at once, even a future one, and never
@@ -23,15 +23,14 @@ struct ResendCodeRow: View {
                     } icon: {
                         Image(systemName: "arrow.clockwise")
                     }
-                    .font(.matchaLabel)
-                    .foregroundStyle(.v2SkyText)
                     .frame(minHeight: minHeight)
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
+                .controlSize(.large)
+                .tint(.v2SkyText)
             } else {
                 Text("Resend code in \(Text(timerInterval: context.date...availableAt, countsDown: true))")
-                    .font(.matchaLabel)
                     .foregroundStyle(.v2Text2)
                     .frame(minHeight: minHeight)
             }

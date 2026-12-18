@@ -14,13 +14,8 @@ struct BookingDrawer: View {
     @State private var isCallUnavailable = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Title(option: restaurant.bookingOption)
-                    .font(.matchaHeadline)
-                    .foregroundStyle(.v2Text)
-                    .accessibilityAddTraits(.isHeader)
-
+        NavigationStack {
+            ScrollView {
                 VStack(spacing: 12) {
                     switch restaurant.bookingOption {
                     case .online(let provider, let url):
@@ -73,18 +68,24 @@ struct BookingDrawer: View {
                         }
                     }
                 }
+                .padding(.horizontal, .screenMargin)
+                .padding(.vertical)
             }
-            .padding(.horizontal, .screenMargin)
-            .padding(.top, 32)
-            .padding(.bottom)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: Double.self) { geometry in
-                geometry.size.height
-            } action: { newValue in
-                height = newValue
+            .scrollBounceBehavior(.basedOnSize)
+            .onScrollGeometryChange(for: Double.self) { geometry in
+                geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
+            } action: { _, newHeight in
+                height = newHeight
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                        .tint(.v2Text)
+                }
             }
         }
-        .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
         .callUnavailableAlert(phone: restaurant.phone, isPresented: $isCallUnavailable)
@@ -100,18 +101,14 @@ struct BookingDrawer: View {
         }
     }
 
-    private struct Title: View {
-        let option: Restaurant.BookingOption
-
-        var body: some View {
-            switch option {
-            case .online:
-                Text("Grab a table", comment: "Booking drawer: title when the place books online")
-            case .call:
-                Text("Book by phone", comment: "Booking drawer: title when the place only books by phone")
-            case .walkIn:
-                Text("Just walk in", comment: "Booking drawer: title when the place takes no bookings")
-            }
+    private var title: Text {
+        switch restaurant.bookingOption {
+        case .online:
+            Text("Grab a table", comment: "Booking drawer: title when the place books online")
+        case .call:
+            Text("Book by phone", comment: "Booking drawer: title when the place only books by phone")
+        case .walkIn:
+            Text("Just walk in", comment: "Booking drawer: title when the place takes no bookings")
         }
     }
 

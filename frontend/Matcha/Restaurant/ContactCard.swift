@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct ContactCard: View {
     let restaurant: Restaurant

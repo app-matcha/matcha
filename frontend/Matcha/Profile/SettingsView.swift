@@ -16,184 +16,110 @@ struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        List {
-            Group {
-                Section {
-                    NavigationLink(value: ProfileRoute.editProfile) {
-                        SettingsRow(
-                            title: LocalizedStringResource("Edit Profile", comment: "Settings: account row"),
-                            systemImage: "person.fill",
-                            iconColor: .v2Sky,
-                            tileColor: .v2SkyTint
-                        )
+        Form {
+            Section {
+                NavigationLink(value: ProfileRoute.editProfile) {
+                    Label {
+                        Text("Edit Profile", comment: "Settings: account row")
+                    } icon: {
+                        Image(systemName: "person")
                     }
-                    if !account.isGuest, let email = account.email {
-                        SettingsRow(
-                            title: LocalizedStringResource("Email", comment: "Settings: account row"),
-                            systemImage: "envelope.fill",
-                            iconColor: .v2Sky,
-                            tileColor: .v2SkyTint,
-                            detail: email
-                        )
-                        .accessibilityElement(children: .combine)
-                    }
-                } header: {
-                    kicker(Text("Account", comment: "Settings: section kicker"))
                 }
+                if !account.isGuest, let email = account.email {
+                    LabeledContent {
+                        Text(verbatim: email)
+                    } label: {
+                        Label {
+                            Text("Email", comment: "Settings: account row")
+                        } icon: {
+                            Image(systemName: "envelope")
+                        }
+                    }
+                }
+            } header: {
+                Text("Account", comment: "Settings: section kicker")
+            }
 
-                Section {
-                    Toggle(
-                        isOn: Binding(
-                            get: { viewModel.useLocationOn },
-                            set: { isOn in Task { await viewModel.setUseLocation(isOn) } }
-                        )
-                    ) {
-                        SettingsRow(
-                            title: LocalizedStringResource("Use my location", comment: "Settings: preferences toggle"),
-                            systemImage: "mappin",
-                            iconColor: .v2Matcha,
-                            tileColor: .v2MatchaTint
-                        )
+            Section {
+                Toggle(
+                    isOn: Binding(
+                        get: { viewModel.useLocationOn },
+                        set: { isOn in Task { await viewModel.setUseLocation(isOn) } }
+                    )
+                ) {
+                    Label {
+                        Text("Use my location", comment: "Settings: preferences toggle")
+                    } icon: {
+                        Image(systemName: "location")
                     }
-                    if viewModel.isLocationBlocked {
-                        BlockedPermissionNote(
-                            text: Text(
-                                "Location is turned off for Matcha in iOS Settings.",
-                                comment: "Settings: note under the Use my location toggle when iOS has location off"
-                            ))
-                    }
-                } header: {
-                    kicker(Text("Preferences", comment: "Settings: section kicker"))
                 }
                 .tint(.v2Matcha)
-
-                Section {
-                    if let url = URL(string: Constants.privacyPolicyURL) {
-                        Link(destination: url) {
-                            SettingsRow(
-                                title: LocalizedStringResource("Privacy", comment: "Settings: about row"),
-                                systemImage: "checkmark.shield.fill",
-                                iconColor: .v2Grape,
-                                tileColor: .v2GrapeTint
-                            )
-                        }
-                    }
-                    if let url = URL(string: Constants.supportURL) {
-                        Link(destination: url) {
-                            SettingsRow(
-                                title: LocalizedStringResource("Help", comment: "Settings: about row"),
-                                systemImage: "questionmark.circle.fill",
-                                iconColor: .v2Grape,
-                                tileColor: .v2GrapeTint
-                            )
-                        }
-                    }
-                } header: {
-                    kicker(Text("About", comment: "Settings: section kicker"))
-                }
-
-                Section {
-                    if account.isGuest {
-                        NavigationLink(value: ProfileRoute.continueWithEmail) {
-                            SettingsRow(
-                                title: LocalizedStringResource(
-                                    "Create Account",
-                                    comment: "Settings: a guest's row that opens Continue with email"
-                                ),
-                                systemImage: "person.crop.circle.badge.plus",
-                                iconColor: .v2Matcha,
-                                tileColor: .v2MatchaTint
-                            )
-                        }
-                    } else {
-                        Button {
-                            viewModel.isSignOutConfirmationPresented = true
-                        } label: {
-                            SettingsRow(
-                                title: LocalizedStringResource(
-                                    "Sign Out",
-                                    comment: "Settings: button that asks to confirm signing out"
-                                ),
-                                systemImage: "rectangle.portrait.and.arrow.right",
-                                iconColor: .v2Text2,
-                                tileColor: .v2Subtle
-                            )
-                        }
-                        .confirmationDialog(
-                            Text("Sign out of Matcha?", comment: "Sign out confirmation: title"),
-                            isPresented: $viewModel.isSignOutConfirmationPresented,
-                            titleVisibility: .visible
-                        ) {
-                            Button(role: .destructive, action: signOut) {
-                                Text("Sign Out", comment: "Sign out confirmation: button that signs out")
-                            }
-                        } message: {
-                            Text(
-                                "Your saves stay with your account. Sign in again to see them on this phone.",
-                                comment: "Sign out confirmation: what happens to the person's saves"
-                            )
-                        }
-                    }
-                    Button(role: .destructive) {
-                        viewModel.isDeleteConfirmationPresented = true
-                    } label: {
-                        SettingsRow(
-                            title: LocalizedStringResource(
-                                "Delete Account",
-                                comment: "Settings: button that asks to confirm deleting the account"
-                            ),
-                            systemImage: "trash.fill",
-                            iconColor: .v2Error,
-                            tileColor: .v2ErrorTint,
-                            titleColor: .v2Error
-                        )
-                        .overlay(alignment: .trailing) {
-                            if viewModel.isDeleting {
-                                ProgressView()
-                            }
-                        }
-                    }
-                    .disabled(viewModel.isDeleting)
-                    .confirmationDialog(
-                        Text("Delete your account?", comment: "Delete account confirmation: title"),
-                        isPresented: $viewModel.isDeleteConfirmationPresented,
-                        titleVisibility: .visible
-                    ) {
-                        Button(role: .destructive, action: deleteAccount) {
-                            Text(
-                                "Delete Account",
-                                comment: "Delete account confirmation: button that deletes the account"
-                            )
-                        }
-                    } message: {
+                // NOTE: the value of UIApplication.openSettingsURLString, which opens Matcha's page in iOS Settings.
+                if viewModel.isLocationBlocked, let url = URL(string: "app-settings:") {
+                    Link(destination: url) {
                         Text(
-                            "Your saves, likes and reviews will be gone for good.",
-                            comment: "Delete account confirmation: what is lost"
+                            "Open iOS Settings",
+                            comment: "Settings: link that opens Matcha's page in the iOS Settings app"
                         )
                     }
-                    if let error = viewModel.deleteError {
-                        Label {
-                            Text(error)
-                        } icon: {
-                            Image(systemName: "exclamationmark.circle.fill")
-                        }
-                        .font(.matchaCaption)
-                        .foregroundStyle(.v2Error)
-                    }
-                } header: {
-                    Color.clear
-                        .frame(height: 8)
-                        .accessibilityHidden(true)
+                }
+            } header: {
+                Text("Preferences", comment: "Settings: section kicker")
+            } footer: {
+                if viewModel.isLocationBlocked {
+                    Text(
+                        "Location is turned off for Matcha in iOS Settings.",
+                        comment: "Settings: note under the Use my location toggle when iOS has location off"
+                    )
                 }
             }
-            .listRowSeparator(.hidden)
-            .listRowInsets(.vertical, 0)
-            .listRowBackground(Color.v2Bg)
+
+            Section {
+                if let url = URL(string: Constants.privacyPolicyURL) {
+                    Link(destination: url) {
+                        Label {
+                            Text("Privacy", comment: "Settings: about row")
+                        } icon: {
+                            Image(systemName: "hand.raised")
+                        }
+                    }
+                }
+                if let url = URL(string: Constants.supportURL) {
+                    Link(destination: url) {
+                        Label {
+                            Text("Help", comment: "Settings: about row")
+                        } icon: {
+                            Image(systemName: "questionmark.circle")
+                        }
+                    }
+                }
+            } header: {
+                Text("About", comment: "Settings: section kicker")
+            }
+
+            Section {
+                if account.isGuest {
+                    NavigationLink(value: ProfileRoute.continueWithEmail) {
+                        Label {
+                            Text("Create Account", comment: "Settings: a guest's row that opens Continue with email")
+                        } icon: {
+                            Image(systemName: "person.crop.circle.badge.plus")
+                        }
+                    }
+                } else {
+                    SignOutRow(isConfirmationPresented: $viewModel.isSignOutConfirmationPresented, onSignOut: signOut)
+                }
+                DeleteAccountRow(
+                    isConfirmationPresented: $viewModel.isDeleteConfirmationPresented,
+                    isDeleting: viewModel.isDeleting,
+                    onDelete: deleteAccount
+                )
+            } footer: {
+                if let error = viewModel.deleteError {
+                    FieldError(message: error)
+                }
+            }
         }
-        .listStyle(.plain)
-        .buttonStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .background(.v2Bg)
         .navigationTitle(Text("Settings", comment: "Settings: screen title"))
         .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) {
@@ -220,14 +146,6 @@ struct SettingsView: View {
             try? await Task.sleep(for: .seconds(4))
             showsSavedToast = false
         }
-    }
-
-    private func kicker(_ title: Text) -> some View {
-        title
-            .font(.matchaKicker)
-            .textCase(.uppercase)
-            .tracking(1.44)
-            .foregroundStyle(.v2Text2)
     }
 
     private func signOut() {

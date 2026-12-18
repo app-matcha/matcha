@@ -21,7 +21,7 @@ struct HomeView: View {
     @State private var toastRestaurant: Restaurant?
     @ScaledMetric(relativeTo: .largeTitle) private var illustrationHeight = 180.0
 
-    /// The card runs full bleed under the bar while the deck shows.
+    /// The card runs full bleed under the navigation bar while the deck shows.
     private var isOnPhoto: Bool {
         viewModel.state == .loading || viewModel.state == .loaded
     }
@@ -165,16 +165,13 @@ struct HomeView: View {
             .containerRelativeFrame(.horizontal)
             .frame(maxHeight: .infinity)
             .background(.v2Bg)
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .toolbar {
                 DiscoverTopBar(
                     areaName: viewModel.isNearby ? nil : viewModel.selectedArea?.name,
-                    onPhoto: isOnPhoto,
                     onPickArea: viewModel.pickAnotherArea
                 )
-                .frame(minHeight: 44)
-                .padding(.horizontal, .screenMargin)
             }
-            .toolbarVisibility(.hidden, for: .navigationBar)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             // NOTE: nil kept the loading scheme, leaving the status bar white on the empty and error states.
             .toolbarColorScheme(isOnPhoto ? .dark : colorScheme, for: .navigationBar)
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
