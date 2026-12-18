@@ -78,6 +78,15 @@ struct RestaurantServiceTests {
         }
     }
 
+    @Test func everyListPlaceHasAPhoto() {
+        let service = RestaurantService(scenario: .normal, delay: .zero)
+        for place in SampleData.lists.flatMap(\.places) {
+            #expect(!place.photos.isEmpty, "\(place.restaurantID) has no photo on the list")
+            #expect(service.restaurant(id: place.restaurantID)?.photoURLs.isEmpty == false,
+                    "\(place.restaurantID) has no photo on its page")
+        }
+    }
+
     @Test func listRestaurantCarriesDatasetDetails() throws {
         let restaurant = try #require(SampleData.listRestaurants.first { $0.id == "karater-georgian-bistro" })
         #expect(restaurant.address.hasPrefix("R. do Diário de Notícias 65"))
