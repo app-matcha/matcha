@@ -159,10 +159,10 @@ the repository small.
 
 Fill in `API_DOMAIN`, `ACME_EMAIL` and `SUPABASE_PROJECT_REF`. Leave
 `IMAGE_TAG` empty; the deploy script sets it. `COMPOSE_PROFILES=consumers`
-starts the consumers container (see "Consumers" below). For the admin page
-at `https://<API_DOMAIN>/admin`, also fill in `SUPABASE_ANON_KEY` (the
-project's publishable key) and `MATCHA_ADMIN_EMAILS` (who may use it); see
-"Admin page" in the backend README.
+starts the consumers container (see "Consumers" below). For the admin app,
+also fill in `SUPABASE_ANON_KEY` (the project's publishable key),
+`MATCHA_ADMIN_EMAILS` (who may use it) and `MATCHA_ADMIN_ORIGINS` (where it
+runs); see "Admin page" in the backend README.
 
 Secrets are files that Spring reads from `/run/secrets` (a config tree), so
 they never appear in `docker inspect` or in the repo. The API runs as uid

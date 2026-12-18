@@ -22,6 +22,9 @@ import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtValidators
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.CorsConfigurationSource
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 import tools.jackson.databind.json.JsonMapper
 
 @ConfigurationProperties("matcha.supabase")
@@ -42,15 +45,17 @@ class SecurityConfig {
         http: HttpSecurity,
         mapper: JsonMapper,
         admins: AdminAccess,
+        admin: AdminProperties,
     ): SecurityFilterChain {
         val unauthorized = Problems.writer(mapper, HttpStatus.UNAUTHORIZED, "unauthorized", "Missing or invalid token")
         val forbidden = Problems.writer(mapper, HttpStatus.FORBIDDEN, "forbidden", "Not allowed")
         http
             .csrf { it.disable() }
+            .cors { it.configurationSource(adminCors(admin)) }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
                 it
-                    .requestMatchers("/health", "/error", "/admin", "/admin/**", "/v1/admin/config")
+                    .requestMatchers("/health", "/error", "/v1/admin/config")
                     .permitAll()
                     .requestMatchers("/v1/admin/**")
                     .hasRole(AdminAccess.ROLE)
@@ -73,6 +78,19 @@ class SecurityConfig {
                 it.accessDeniedHandler { _, response, _ -> forbidden(response) }
             }
         return http.build()
+    }
+
+    /** Only the admin app calls the API from a browser; the iOS app needs no CORS. */
+    private fun adminCors(admin: AdminProperties): CorsConfigurationSource {
+        val origins = admin.origins.map { it.trim().trimEnd('/') }.filter { it.isNotEmpty() }
+        val config =
+            CorsConfiguration().apply {
+                allowedOrigins = origins
+                allowedMethods = listOf("GET", "POST", "PUT", "DELETE")
+                allowedHeaders = listOf(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE)
+                maxAge = 3600
+            }
+        return UrlBasedCorsConfigurationSource().apply { registerCorsConfiguration("/v1/**", config) }
     }
 
     @Bean

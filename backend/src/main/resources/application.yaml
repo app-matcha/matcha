@@ -85,6 +85,7 @@ matcha:
     anon-key: ${SUPABASE_ANON_KEY:}
   admin:
     emails: ${MATCHA_ADMIN_EMAILS:}
+    origins: ${MATCHA_ADMIN_ORIGINS:}
   apple:
     team-id: ${APPLE_TEAM_ID:}
     key-id: ${APPLE_KEY_ID:}

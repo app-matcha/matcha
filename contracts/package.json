@@ -1,0 +1,19 @@
+{
+  "name": "@app-matcha/contracts",
+  "version": "0.0.0",
+  "description": "The Matcha API contracts. Published by .github/workflows/contracts.yaml on every change to develop.",
+  "license": "UNLICENSED",
+  "files": ["openapi.yaml", "asyncapi.yaml"],
+  "exports": {
+    "./openapi.yaml": "./openapi.yaml",
+    "./asyncapi.yaml": "./asyncapi.yaml"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/app-matcha/matcha.git",
+    "directory": "contracts"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}
