@@ -8,7 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: Full commit SHA to deploy. Leave empty to deploy the head of the selected branch.
+        description: >-
+          Full commit SHA on develop to deploy; CI must have passed on develop for it. Leave empty to
+          deploy the head of develop.
         required: false
         type: string
 
@@ -34,21 +36,29 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read
       packages: write
+      id-token: write
+      attestations: write
     outputs:
       sha: ${{ steps.ref.outputs.sha }}
-      tag: ${{ steps.ref.outputs.tag }}
+      digest: ${{ steps.digest.outputs.digest }}
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: develop
           fetch-depth: 0
           persist-credentials: false
 
+      # NOTE: a run from the CI workflow deploys the commit that CI just passed. A manual run must
+      # name a commit whose CI run on develop passed; a commit that CI never ran on (one that changes
+      # only the iOS app, for example) can't be deployed.
       - name: Resolve commit
         id: ref
         env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
           INPUT_SHA: ${{ inputs.sha }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
           HEAD_SHA: ${{ github.sha }}
@@ -62,12 +72,21 @@ jobs:
             echo "::error::$sha is not on develop"
             exit 1
           fi
+          if [[ $EVENT == workflow_dispatch ]]; then
+            passed=$(gh api \
+              "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yaml/runs?head_sha=$sha&event=push&branch=develop&status=success&per_page=1" \
+              --jq '.total_count')
+            if [[ $passed == 0 ]]; then
+              echo "::error::CI has no passing run on develop for $sha. Deploy a commit that CI passed."
+              exit 1
+            fi
+          fi
           git checkout --quiet "$sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "tag=sha-$sha" >> "$GITHUB_OUTPUT"
 
       - name: Log in to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -78,20 +97,24 @@ jobs:
         env:
           TAG: ${{ steps.ref.outputs.tag }}
         run: |
-          if docker buildx imagetools inspect "$IMAGE:$TAG" > /dev/null 2>&1; then
+          if digest=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{.Manifest.Digest}}' 2> /dev/null); then
             echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Set up Buildx
         if: steps.existing.outputs.found != 'true'
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build and push
+        id: build
         if: steps.existing.outputs.found != 'true'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: backend
           push: true
+          provenance: mode=max
+          sbom: true
           tags: ${{ env.IMAGE }}:${{ steps.ref.outputs.tag }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
@@ -99,34 +122,129 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Record the digest
+        id: digest
+        env:
+          BUILT: ${{ steps.build.outputs.digest }}
+          EXISTING: ${{ steps.existing.outputs.digest }}
+        run: |
+          digest="${BUILT:-$EXISTING}"
+          if [[ ! $digest =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::No image digest: '$digest'"
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Image: $IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attest build provenance
+        if: steps.existing.outputs.found != 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.digest.outputs.digest }}
+          push-to-registry: true
+
+      # NOTE: also for an image an earlier run pushed: only an image this workflow built on develop
+      # reaches the server, whoever can push to the package.
+      - name: Verify provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: >
+          gh attestation verify "oci://$IMAGE@$DIGEST"
+          --repo "$GITHUB_REPOSITORY"
+          --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/deploy.yaml"
+          --source-ref refs/heads/develop
+          --deny-self-hosted-runners
+
   deploy:
     name: Deploy to the app server
     needs: image
     if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: production
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.API_BASE_URL }}
     permissions:
       contents: read
       packages: read
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
     steps:
-      - name: Deploy over SSH
+      - name: Check the settings
+        run: |
+          missing=0
+          [[ -n $DEPLOY_HOST ]] || { echo "::error::The production environment has no DEPLOY_HOST variable"; missing=1; }
+          [[ $API_BASE_URL =~ ^https://[^/]+$ ]] || { echo "::error::API_BASE_URL must be https://<host> with no path"; missing=1; }
+          exit "$missing"
+
+      - name: Set up SSH
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
-          GITHUB_TOKEN_FOR_SERVER: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.image.outputs.tag }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # NOTE: the exit codes are matcha-deploy's; see the top of deploy/bin/matcha-deploy.
+      - name: Deploy over SSH
+        env:
+          GITHUB_TOKEN_FOR_SERVER: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ needs.image.outputs.sha }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          set +e
           printf '%s\n' "$GITHUB_TOKEN_FOR_SERVER" | ssh -i ~/.ssh/deploy \
                 -o IdentitiesOnly=yes \
                 -o StrictHostKeyChecking=yes \
                 -o ConnectTimeout=20 \
-                "deploy@$DEPLOY_HOST" "deploy $TAG"
+                "deploy@$DEPLOY_HOST" "deploy $SHA $DIGEST"
+          code=$?
+          set -e
+          case $code in
+            0) ;;
+            3) echo "::error::The new release failed on the server; the previous release is running again." ;;
+            4) echo "::error::The new release failed and there was no previous release to go back to. The server needs a person." ;;
+            5) echo "::error::The new release failed and so did the rollback. The server needs a person now." ;;
+            *) echo "::error::matcha-deploy exited with $code before it changed the server." ;;
+          esac
+          exit "$code"
+
+      # NOTE: from outside, through DNS, TLS and Caddy, as the app reaches the API.
+      - name: Smoke test
+        id: smoke
+        run: >
+          curl -fsS --proto '=https' --max-time 10
+          --retry 12 --retry-delay 5 --retry-all-errors
+          -o /dev/null "$API_BASE_URL/health"
+
+      - name: Roll back after a failed smoke test
+        if: failure() && steps.smoke.outcome == 'failure'
+        env:
+          GITHUB_TOKEN_FOR_SERVER: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          printf '%s\n' "$GITHUB_TOKEN_FOR_SERVER" | ssh -i ~/.ssh/deploy \
+                -o IdentitiesOnly=yes \
+                -o StrictHostKeyChecking=yes \
+                -o ConnectTimeout=20 \
+                "deploy@$DEPLOY_HOST" rollback
+          code=$?
+          set -e
+          case $code in
+            0) echo "::error::$API_BASE_URL/health failed after the deploy; the previous release is running again." ;;
+            4) echo "::error::$API_BASE_URL/health failed and there is no previous release to go back to. The server needs a person."; exit 1 ;;
+            5) echo "::error::$API_BASE_URL/health failed and the rollback failed. The server needs a person now."; exit 1 ;;
+            *) echo "::error::$API_BASE_URL/health failed and the rollback could not start (exit $code). The server needs a person."; exit 1 ;;
+          esac
+          curl -fsS --proto '=https' --max-time 10 \
+            --retry 12 --retry-delay 5 --retry-all-errors \
+            -o /dev/null "$API_BASE_URL/health" ||
+            { echo "::error::The previous release is running but $API_BASE_URL/health still fails."; exit 1; }
 
       - name: Remove SSH key
         if: always()
