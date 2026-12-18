@@ -11,11 +11,12 @@ struct ExploreSearchSuggestions: View {
     @Bindable var viewModel: ExploreViewModel
     let onOpenPlace: (ListPlace) -> Void
     let onOpenList: (PlaceList) -> Void
+
     /// Called after a search runs from a suggestion.
     let onSearch: () -> Void
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 16) {
+        LazyVStack(alignment: .leading, spacing: .space400) {
             if viewModel.query.trimmingCharacters(in: .whitespaces).isEmpty {
                 recent
             } else {
@@ -49,6 +50,7 @@ struct ExploreSearchSuggestions: View {
                     ) {
                         Image(systemName: "clock.fill")
                             .foregroundStyle(.v2Text)
+                            .accessibilityHidden(true)
                     }
                 }
                 .buttonStyle(.plain)
@@ -73,6 +75,7 @@ struct ExploreSearchSuggestions: View {
                 ) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.v2Text)
+                        .accessibilityHidden(true)
                 }
             }
             .buttonStyle(.plain)
@@ -114,7 +117,9 @@ struct ExploreSearchSuggestions: View {
                 .buttonStyle(.plain)
             }
         }
-        if viewModel.query.trimmingCharacters(in: .whitespaces).count >= 2, viewModel.suggestedCuisine == nil,
+        if viewModel.isSearchFailed {
+            SearchFailedView()
+        } else if viewModel.query.trimmingCharacters(in: .whitespaces).count >= 2, viewModel.suggestedCuisine == nil,
             viewModel.matchingPlaces.isEmpty, viewModel.matchingLists.isEmpty
         {
             ContentUnavailableView.search(text: viewModel.query)
@@ -126,31 +131,39 @@ struct ExploreSearchSuggestions: View {
             .font(.matchaSection)
             .foregroundStyle(.v2Text)
             .accessibilityAddTraits(.isHeader)
-            .padding(.top, 8)
+            .padding(.top, .space200)
     }
 }
 
-#Preview("Light") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    ScrollView {
-        ExploreSearchSuggestions(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: {})
+#if DEBUG
+    #Preview("Light") {
+        @Previewable @State var viewModel = ExploreViewModel(service: SampleListsService())
+        ScrollView {
+            ExploreSearchSuggestions(
+                viewModel: viewModel, onOpenPlace: NoAction.run, onOpenList: NoAction.run, onSearch: NoAction.run
+            )
+        }
+        .background(.v2Bg)
+        .sampleEnvironment()
+        .task {
+            await viewModel.load()
+            viewModel.remember("Ramen")
+        }
     }
-    .background(.v2Bg)
-    .task {
-        await viewModel.load()
-        viewModel.remember("Ramen")
-    }
-}
 
-#Preview("Dark") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    ScrollView {
-        ExploreSearchSuggestions(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: {})
+    #Preview("Dark") {
+        @Previewable @State var viewModel = ExploreViewModel(service: SampleListsService())
+        ScrollView {
+            ExploreSearchSuggestions(
+                viewModel: viewModel, onOpenPlace: NoAction.run, onOpenList: NoAction.run, onSearch: NoAction.run
+            )
+        }
+        .background(.v2Bg)
+        .sampleEnvironment()
+        .task {
+            await viewModel.load()
+            viewModel.query = "sea"
+        }
+        .preferredColorScheme(.dark)
     }
-    .background(.v2Bg)
-    .task {
-        await viewModel.load()
-        viewModel.query = "sea"
-    }
-    .preferredColorScheme(.dark)
-}
+#endif
