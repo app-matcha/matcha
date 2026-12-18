@@ -5,14 +5,16 @@
 
 import SwiftUI
 
-/// The pull-up sheet over the Explore map. It rests at three heights: lowered to just its search field, halfway
-/// with the lists peeking over the map, or expanded over the whole map. It follows the finger and settles on the
-/// stop nearest to where a drag or flick would land.
+/// The pull-up sheet over the Explore map. It rests at three heights: lowered with the top of its content still
+/// peeking over the tab bar, halfway over the map, or expanded over the whole map. It follows the finger and
+/// settles on the stop nearest to where a drag or flick would land.
 struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     /// True when the sheet covers the map; setting it false brings the sheet back halfway.
     @Binding var isExpanded: Bool
     /// How much of the sheet shows above the bottom safe area at its current stop, for the map to keep clear.
     @Binding var visibleHeight: Double
+    /// Extra room under the content, such as for the keyboard, which the sheet itself ignores.
+    let contentBottomInset: Double
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
     /// Rides on the map just above the sheet's top-right corner, such as the location button.
@@ -35,8 +37,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     private let halfwayTop = 0.5
     private let pullToCollapse = 70.0
     private let spacing = 12.0
-    /// Room left under the search field when lowered, so it sits clear of the floating tab bar.
-    private let loweredGap = 16.0
+    /// How much content still shows under the header when lowered, so the lists never hide behind the map.
+    @ScaledMetric(relativeTo: .body) private var loweredPeek = 120.0
 
     var body: some View {
         VStack(spacing: spacing) {
@@ -78,13 +80,11 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                     .scrollDisabled(false)
                     .padding(.bottom, 24)
             }
+            .contentMargins(.bottom, contentBottomInset, for: .scrollContent)
             // NOTE: VoiceOver and Switch Control can't drag the sheet, so below expanded the list scrolls within the
             // part that shows; otherwise focus would land on rows off the bottom of the screen.
-            .frame(maxHeight: usesAssistiveScrolling && stop == .halfway ? visibleContentHeight : .infinity)
+            .frame(maxHeight: usesAssistiveScrolling && stop != .expanded ? visibleContentHeight : .infinity)
             .scrollDisabled(stop != .expanded && !usesAssistiveScrolling)
-            .accessibilityHidden(stop == .lowered)
-            // Lowered, only the search field shows; the lists would otherwise peek through the tab bar.
-            .opacity(stop == .lowered && dragOffset == 0 ? 0 : 1)
             .scrollIndicators(.hidden)
             // Pulling the expanded list down past its top brings the sheet back halfway, like the system sheets do.
             .onScrollGeometryChange(for: Bool.self) {
@@ -139,13 +139,13 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     }
 
     private var visibleContentHeight: Double {
-        max(0, height - position(of: .halfway) - headerHeight - spacing)
+        max(0, height - position(of: stop) - headerHeight - spacing)
     }
 
     private var stopName: Text {
         switch stop {
         case .lowered:
-            Text("Lowered", comment: "Explore: VoiceOver value of the sheet handle when only search shows")
+            Text("Lowered", comment: "Explore: VoiceOver value of the sheet handle when the list is lowered")
         case .halfway:
             Text("Halfway", comment: "Explore: VoiceOver value of the sheet handle when the list is halfway up")
         case .expanded:
@@ -157,7 +157,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         switch stop {
         case .expanded: 0
         case .halfway: height * halfwayTop
-        case .lowered: max(height * halfwayTop, height - headerHeight - loweredGap)
+        case .lowered: max(height * halfwayTop, height - headerHeight - spacing - loweredPeek)
         }
     }
 
