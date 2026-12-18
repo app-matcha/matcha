@@ -73,6 +73,32 @@ struct SavedViewModelTests {
         #expect(viewModel.isEmpty)
     }
 
+    @Test func removeUnsavesAndDropsThePlaceAtOnce() async {
+        let viewModel = makeViewModel()
+        let store = makeStore()
+        await viewModel.load(from: store)
+        let id = SampleData.savedRestaurantIDs[0]
+
+        viewModel.remove(id, from: store)
+
+        #expect(!store.isSaved(id))
+        #expect(!viewModel.restaurants.map(\.id).contains(id))
+    }
+
+    @Test func removingTheLastPlaceClearsSearchAndShowsEmpty() async {
+        let id = SampleData.savedRestaurantIDs[0]
+        let viewModel = makeViewModel()
+        let store = makeStore([id])
+        await viewModel.load(from: store)
+        viewModel.searchText = "a"
+
+        viewModel.remove(id, from: store)
+
+        #expect(viewModel.isEmpty)
+        #expect(viewModel.searchText.isEmpty)
+        #expect(!viewModel.showsSearch)
+    }
+
     @Test func searchIsCaseAndDiacriticInsensitive() async {
         let viewModel = makeViewModel()
         await viewModel.load(from: makeStore())

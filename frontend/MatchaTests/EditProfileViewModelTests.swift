@@ -16,11 +16,21 @@ struct EditProfileViewModelTests {
         defaults = try #require(UserDefaults(suiteName: "EditProfileViewModelTests-\(UUID().uuidString)"))
     }
 
-    @Test func emptyNameDisablesSave() {
+    @Test func emptyNameShowsErrorOnSave() async {
         let viewModel = EditProfileViewModel(service: service, defaults: defaults)
-        #expect(viewModel.canSave)
         viewModel.name = "   "
-        #expect(!viewModel.canSave)
+        #expect(await !viewModel.save())
+        #expect(viewModel.nameError != nil)
+        #expect(viewModel.usernameError == nil)
+    }
+
+    @Test func invalidUsernameShowsErrorOnSave() async {
+        let viewModel = EditProfileViewModel(service: service, defaults: defaults)
+        for invalid in ["@jo", "joana eats", "joana-eats"] {
+            viewModel.username = invalid
+            #expect(await !viewModel.save())
+            #expect(viewModel.usernameError != nil)
+        }
     }
 
     @Test func saveUpdatesProfile() async throws {

@@ -457,7 +457,27 @@
       "comment" : "Restaurant detail: opens every dish, e.g. See all 14"
     },
     "See all %lld photos" : {
-      "comment" : "Restaurant detail: opens every photo full screen, e.g. See all 23 photos"
+      "comment" : "Restaurant detail: opens every photo full screen, e.g. See all 23 photos",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "See %lld photo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "See all %lld photos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "See saved places" : {
       "comment" : "Home empty state: button that opens the Saved tab"
@@ -622,7 +642,37 @@
       "comment" : "Home: banner shown over the deck when offline"
     },
     "You liked %lld %@ spots" : {
-      "comment" : "Why this match: reason, a count of liked places and a cuisine"
+      "comment" : "Why this match: reason, a count of liked places and a cuisine",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You liked %1$lld %2$@ %#@spots@"
+          },
+          "substitutions" : {
+            "spots" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "spot"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "spots"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld m from you" : {
       "comment" : "Why this match: reason, distance in metres"
@@ -652,10 +702,83 @@
       "comment" : "List badge progress: places visited out of the list's total"
     },
     "%lld of %lld visited · %lld days left" : {
-      "comment" : "Ranked list: places visited out of the total, then days until the list ends"
+      "comment" : "Ranked list: places visited out of the total, then days until the list ends",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld visited · %#@arg3@"
+          },
+          "substitutions" : {
+            "arg3" : {
+              "argNum" : 3,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg day left"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg days left"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld places" : {
-      "comment" : "Explore search: how many places a search found\nList card: how many places the list has"
+      "comment" : "Explore search: how many places a search found\nList card: how many places the list has",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld place"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld places"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld reviews" : {
+      "comment" : "VoiceOver: a restaurant's review count",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld review"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reviews"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld to go" : {
       "comment" : "Ranked list: end title; the value is how many places are left"
@@ -703,7 +826,27 @@
       "comment" : "List page: title above other lists to read next"
     },
     "List · %lld places" : {
-      "comment" : "Explore search: under a matching list; the value is its number of places"
+      "comment" : "Explore search: under a matching list; the value is its number of places",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "List · %lld place"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "List · %lld places"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Lists" : {
       "comment" : "Explore search: title above matching lists"
@@ -724,7 +867,27 @@
       "comment" : "Explore: title of the new places shelf"
     },
     "Picked by Matcha · %lld places" : {
-      "comment" : "List page: kicker above the intro; the value is the number of places"
+      "comment" : "List page: kicker above the intro; the value is the number of places",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Picked by Matcha · %lld place"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Picked by Matcha · %lld places"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Places" : {
       "comment" : "Explore search: title above matching places"
@@ -736,7 +899,27 @@
       "comment" : "Explore search: label under a recent search"
     },
     "Save all %lld places" : {
-      "comment" : "Tagged list: button that saves every place on it"
+      "comment" : "Tagged list: button that saves every place on it",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Save %lld place"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Save all %lld places"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Search restaurants" : {
       "comment" : "Explore: placeholder of the search field"

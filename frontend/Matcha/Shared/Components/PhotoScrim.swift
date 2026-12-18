@@ -5,14 +5,19 @@
 
 import SwiftUI
 
-/// Darkens the bottom of a photo so white text on it stays readable.
+/// Goes behind white text on a photo: dark under the whole text, fading out above it, so the text stays readable
+/// however tall it grows.
 struct PhotoScrim: View {
+    private let shade = Color.black.opacity(0.6)
+    private let fade = 48.0
+
     var body: some View {
-        LinearGradient(
-            stops: [.init(color: .clear, location: 0.35), .init(color: .black.opacity(0.7), location: 1)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, shade], startPoint: .top, endPoint: .bottom)
+                .frame(height: fade)
+            shade
+        }
+        .padding(.top, -fade)
         .allowsHitTesting(false)
     }
 }

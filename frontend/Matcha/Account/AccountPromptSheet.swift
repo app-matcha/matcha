@@ -19,9 +19,6 @@ struct AccountPromptSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(gate.title)
-                        .font(.matchaTitle)
-                        .foregroundStyle(.v2Text)
                     Text(gate.message)
                         .font(.matchaBody)
                         .foregroundStyle(.v2Text2)
@@ -34,7 +31,7 @@ struct AccountPromptSheet: View {
             .scrollBounceBehavior(.basedOnSize)
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 12) {
-                    Button("Continue with email") { isEmailShown = true }
+                    Button("Continue with Email") { isEmailShown = true }
                         .buttonStyle(.matchaPrimary)
                     AppleSignInButton(onSignedIn: onAccount)
                     LegalNotice()
@@ -54,9 +51,15 @@ struct AccountPromptSheet: View {
                 .background(.v2Bg)
             }
             .background(.v2Bg)
-            .toolbarVisibility(.hidden, for: .navigationBar)
+            .navigationTitle(Text(gate.title))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                }
+            }
             .navigationDestination(isPresented: $isEmailShown) {
-                ContinueWithEmailView(onDone: onAccount)
+                ContinueWithEmailView(onClose: { dismiss() }, onDone: onAccount)
             }
         }
         // NOTE: .medium clipped the last benefit row on a 6.3-inch iPhone; larger text scrolls.

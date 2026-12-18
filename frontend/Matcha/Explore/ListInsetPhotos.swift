@@ -27,6 +27,5 @@ struct ListInsetPhotos: View {
         .overlay(alignment: .topTrailing) {
             if isVisited { VisitedChip() }
         }
-        .accessibilityHidden(!isVisited)
     }
 }

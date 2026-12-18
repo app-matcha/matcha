@@ -9,15 +9,7 @@ struct AreaPickerSheet: View {
     let viewModel: DiscoverViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SheetHeader(
-                title: LocalizedStringResource("Where are you eating?", comment: "Area picker sheet: title"),
-                actionTitle: LocalizedStringResource("Done", comment: "Area picker sheet: closes it"),
-                action: { viewModel.isAreaPickerPresented = false }
-            )
-            .padding(.horizontal, .screenMargin)
-            .padding(.top, 24)
-
+        NavigationStack {
             List {
                 Button {
                     Task { await viewModel.useMyLocation() }
@@ -25,7 +17,7 @@ struct AreaPickerSheet: View {
                     HStack {
                         Label {
                             Text(
-                                "Use my location",
+                                "Use My Location",
                                 comment: "Area picker sheet: row that picks the area nearest the user"
                             )
                         } icon: {
@@ -41,7 +33,7 @@ struct AreaPickerSheet: View {
                     .contentShape(.rect)
                 }
                 .accessibilityAddTraits(viewModel.isNearby ? .isSelected : [])
-                .listRowBackground(Color.v2Surface)
+                .listRowBackground(Color.clear)
 
                 Section {
                     ForEach(viewModel.areas) { area in
@@ -61,7 +53,7 @@ struct AreaPickerSheet: View {
                             .contentShape(.rect)
                         }
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
-                        .listRowBackground(Color.v2Surface)
+                        .listRowBackground(Color.clear)
                     }
                 } header: {
                     Text(
@@ -73,9 +65,16 @@ struct AreaPickerSheet: View {
                 }
             }
             .listStyle(.plain)
+            // NOTE: the list and its rows are clear so the sheet's Liquid Glass shows through; a fill hides it.
             .scrollContentBackground(.hidden)
+            .navigationTitle(Text("Where Are You Eating?", comment: "Area picker sheet: title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { viewModel.isAreaPickerPresented = false }
+                }
+            }
         }
-        .presentationBackground(.v2Surface)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }

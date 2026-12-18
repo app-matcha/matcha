@@ -14,72 +14,75 @@ struct BookingDrawer: View {
     @State private var isCallUnavailable = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            Title(option: restaurant.bookingOption)
-                .font(.matchaHeadline)
-                .foregroundStyle(.v2Text)
-                .accessibilityAddTraits(.isHeader)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Title(option: restaurant.bookingOption)
+                    .font(.matchaHeadline)
+                    .foregroundStyle(.v2Text)
+                    .accessibilityAddTraits(.isHeader)
 
-            VStack(spacing: 12) {
-                switch restaurant.bookingOption {
-                case .online(let provider, let url):
-                    Button {
-                        open(url)
-                    } label: {
-                        if provider.contains(".") {
-                            Text(
-                                "Book on their website",
-                                comment: "Booking drawer: opens the restaurant's own booking page"
-                            )
-                        } else {
-                            Text(
-                                "Book on \(provider)",
-                                comment: "Booking drawer: opens the booking site; the value is its name, e.g. TheFork"
-                            )
+                VStack(spacing: 12) {
+                    switch restaurant.bookingOption {
+                    case .online(let provider, let url):
+                        Button {
+                            open(url)
+                        } label: {
+                            if provider.contains(".") {
+                                Text(
+                                    "Book on their website",
+                                    comment: "Booking drawer: opens the restaurant's own booking page"
+                                )
+                            } else {
+                                Text(
+                                    "Book on \(provider)",
+                                    comment: """
+                                    Booking drawer: opens the booking site; the value is its name, e.g. TheFork
+                                    """
+                                )
+                            }
                         }
-                    }
-                    .buttonStyle(.matchaPrimary)
-                    DirectionsButton(restaurant: restaurant, open: open)
-                case .call(let url):
-                    Button {
-                        open(url)
-                    } label: {
-                        Label {
-                            Text("Call to book", comment: "Booking drawer: calls the restaurant to book a table")
-                        } icon: {
-                            Image(systemName: "phone.fill")
-                        }
-                    }
-                    .buttonStyle(.matchaPrimary)
-                    DirectionsButton(restaurant: restaurant, open: open)
-                case .walkIn:
-                    if let url = restaurant.mapsURL {
+                        .buttonStyle(.matchaPrimary)
+                        DirectionsButton(restaurant: restaurant, open: open)
+                    case .call(let url):
                         Button {
                             open(url)
                         } label: {
                             Label {
-                                Text(
-                                    "Get directions",
-                                    comment: "Booking drawer: opens directions when the place takes no bookings"
-                                )
+                                Text("Call to book", comment: "Booking drawer: calls the restaurant to book a table")
                             } icon: {
-                                Image(systemName: "location.fill")
+                                Image(systemName: "phone.fill")
                             }
                         }
                         .buttonStyle(.matchaPrimary)
+                        DirectionsButton(restaurant: restaurant, open: open)
+                    case .walkIn:
+                        if let url = restaurant.directionsURL {
+                            Button {
+                                open(url)
+                            } label: {
+                                Label {
+                                    Text(
+                                        "Get directions",
+                                        comment: "Booking drawer: opens directions when the place takes no bookings"
+                                    )
+                                } icon: {
+                                    Image(systemName: "location.fill")
+                                }
+                            }
+                            .buttonStyle(.matchaPrimary)
+                        }
                     }
                 }
             }
+            .padding(.horizontal, .screenMargin)
+            .padding(.top, 32)
+            .padding(.bottom)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
         }
-        .padding(.horizontal, .screenMargin)
-        .padding(.top, 32)
-        .padding(.bottom, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+        .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
-        .presentationBackground(.v2Surface)
         .callUnavailableAlert(phone: restaurant.phone, isPresented: $isCallUnavailable)
     }
 
@@ -113,7 +116,7 @@ struct BookingDrawer: View {
         let open: (URL) -> Void
 
         var body: some View {
-            if let url = restaurant.mapsURL {
+            if let url = restaurant.directionsURL {
                 Button {
                     open(url)
                 } label: {

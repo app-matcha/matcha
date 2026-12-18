@@ -12,7 +12,8 @@ final class SettingsViewModel {
     private(set) var useLocationOn: Bool
     /// The user turned the toggle on but iOS has the permission off, so only iOS Settings can change it.
     private(set) var isLocationBlocked = false
-    var isDeleteDialogPresented = false
+    var isSignOutConfirmationPresented = false
+    var isDeleteConfirmationPresented = false
     private(set) var isDeleting = false
     private(set) var deleteError: LocalizedStringResource?
 
@@ -40,8 +41,14 @@ final class SettingsViewModel {
         if isOn {
             location.requestPermission()
         }
-        isLocationBlocked = isOn && location.isDeniedBySystem
+        refreshPermissions()
         await profiles.sync(useLocation: useLocationOn)
+    }
+
+    /// Reads what iOS allows now. Call it when Settings opens and whenever the app becomes active,
+    /// since the person answers the iOS alert, or changes it in iOS Settings, outside this screen.
+    func refreshPermissions() {
+        isLocationBlocked = useLocationOn && location.isDeniedBySystem
     }
 
     func signOut() async {
@@ -49,7 +56,7 @@ final class SettingsViewModel {
         try? await auth.signOut()
     }
 
-    /// Closes the dialog and returns true once the account is gone; leaves it open on failure.
+    /// Returns true once the account is gone; on failure sets `deleteError`.
     /// `authorizeWithApple` returns a fresh Sign in with Apple code, asked only for an account linked to Apple.
     func deleteAccount(authorizeWithApple: () async throws -> String) async -> Bool {
         isDeleting = true
@@ -62,11 +69,10 @@ final class SettingsViewModel {
         } catch {
             deleteError = LocalizedStringResource(
                 "Couldn’t delete your account. Check your connection and try again.",
-                comment: "Delete account dialog: error when deleting fails"
+                comment: "Settings: error under Delete Account when deleting fails"
             )
             return false
         }
-        isDeleteDialogPresented = false
         return true
     }
 }

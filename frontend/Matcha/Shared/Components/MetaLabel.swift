@@ -53,10 +53,19 @@ struct MetaLabel: View {
         var body: some View {
             switch kind {
             case .rating(let value, let reviews):
+                let rated = String(
+                    localized: "Rated \(value.formatted(.number.precision(.fractionLength(1))))",
+                    comment: "VoiceOver: a restaurant's star rating, such as Rated 4.7"
+                )
                 if let reviews {
                     Text("\(value, format: .number.precision(.fractionLength(1))) (\(reviews, format: .number))")
+                        .accessibilityLabel(Text(verbatim: [
+                            rated,
+                            String(localized: "\(reviews) reviews", comment: "VoiceOver: a restaurant's review count")
+                        ].joined(separator: ", ")))
                 } else {
                     Text(value, format: .number.precision(.fractionLength(1)))
+                        .accessibilityLabel(Text(verbatim: rated))
                 }
             case .distance(let distance):
                 Text(distance, format: .measurement(width: .abbreviated, usage: .asProvided))

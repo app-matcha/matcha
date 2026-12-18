@@ -20,7 +20,7 @@ nonisolated struct ListPlace: Identifiable, Sendable {
     let name: String
     /// Most specific first, e.g. "Noodles · Chinese".
     let cuisine: String
-    /// 1...3, shown as that many € signs.
+    /// 1...4, shown as that many € signs.
     let priceLevel: Int?
     let latitude: Double?
     let longitude: Double?
@@ -42,5 +42,15 @@ nonisolated struct ListPlace: Identifiable, Sendable {
     var metaLine: String {
         guard let priceLevel, priceLevel > 0 else { return cuisine }
         return "\(cuisine) · \(String(repeating: "€", count: priceLevel))"
+    }
+
+    /// `metaLine` for VoiceOver, which would read the € signs as "euro euro".
+    var spokenMetaLine: String {
+        guard let priceLevel, priceLevel > 0 else { return cuisine }
+        let price = String(
+            localized: "Price level \(priceLevel) of 4",
+            comment: "VoiceOver: a place's price level, read instead of its € signs"
+        )
+        return "\(cuisine) · \(price)"
     }
 }

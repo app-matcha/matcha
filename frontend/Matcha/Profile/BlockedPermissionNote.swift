@@ -10,6 +10,7 @@ struct BlockedPermissionNote: View {
     let text: Text
 
     @Environment(\.openURL) private var openURL
+    @ScaledMetric(relativeTo: .footnote) private var minHeight = 44.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -25,7 +26,10 @@ struct BlockedPermissionNote: View {
                 Text("Open iOS Settings", comment: "Settings: link that opens Matcha's page in the iOS Settings app")
                     .font(.matchaLabelSmall)
                     .foregroundStyle(.v2SkyText)
+                    .frame(minHeight: minHeight)
+                    .contentShape(.rect)
             }
+            .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

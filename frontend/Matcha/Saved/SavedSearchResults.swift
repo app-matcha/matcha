@@ -8,6 +8,7 @@ import SwiftUI
 struct SavedSearchResults: View {
     let restaurants: [Restaurant]
     let searchText: String
+    let onRemove: (Restaurant.ID) -> Void
 
     var body: some View {
         if restaurants.isEmpty {
@@ -23,6 +24,12 @@ struct SavedSearchResults: View {
                     NavigationLink(value: RestaurantRoute(restaurantID: restaurant.id)) {
                         RestaurantRow(restaurant: restaurant)
                     }
+                    .swipeActions {
+                        RemoveFromSavedButton { onRemove(restaurant.id) }
+                    }
+                    .contextMenu {
+                        RemoveFromSavedButton { onRemove(restaurant.id) }
+                    }
                 }
             }
             .listStyle(.plain)
@@ -32,6 +39,6 @@ struct SavedSearchResults: View {
 
 #Preview {
     NavigationStack {
-        SavedSearchResults(restaurants: Array(SampleData.restaurants.prefix(2)), searchText: "ramen")
+        SavedSearchResults(restaurants: Array(SampleData.restaurants.prefix(2)), searchText: "ramen") { _ in }
     }
 }

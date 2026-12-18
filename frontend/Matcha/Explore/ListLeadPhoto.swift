@@ -17,26 +17,28 @@ struct ListLeadPhoto: View {
         Color.v2Subtle
             .frame(height: height)
             .overlay { ListPhoto(url: place.photos.first) }
-            .overlay(PhotoScrim())
             .overlay(alignment: .bottomLeading) {
-                Group {
-                    if let rank {
-                        Text(rank, format: .number)
-                            .font(.matchaRank)
-                    } else if let tag = place.tag {
-                        Text(verbatim: tag)
-                            .font(.matchaDisplay)
+                if rank != nil || place.tag != nil {
+                    Group {
+                        if let rank {
+                            Text(rank, format: .number)
+                                .font(.matchaRank)
+                        } else if let tag = place.tag {
+                            Text(verbatim: tag)
+                                .font(.matchaDisplay)
+                        }
                     }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, .screenMargin)
+                    .padding(.bottom, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background { PhotoScrim() }
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, .screenMargin)
-                .padding(.bottom, 12)
             }
             .overlay(alignment: .topTrailing) {
                 if isVisited { VisitedChip() }
             }
             .clipped()
             .contentShape(.rect)
-            .accessibilityElement(children: .combine)
     }
 }

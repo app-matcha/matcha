@@ -31,4 +31,18 @@ struct RestaurantDetailViewModelTests {
         #expect(makeViewModel(RestaurantRoute(restaurantID: "nowhere")).restaurant == nil)
     }
 
+    @Test func failedLoadStopsLoadingAndCanRetry() async {
+        let failing = RestaurantService(api: APIClient(baseURL: ""), usesBackend: true)
+        let viewModel = RestaurantDetailViewModel(route: RestaurantRoute(restaurantID: "nowhere"), restaurants: failing)
+        #expect(viewModel.isLoading)
+
+        await viewModel.load()
+        #expect(viewModel.restaurant == nil)
+        #expect(!viewModel.isLoading)
+
+        await viewModel.retry()
+        #expect(viewModel.restaurant == nil)
+        #expect(!viewModel.isLoading)
+    }
+
 }

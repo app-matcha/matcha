@@ -24,6 +24,7 @@ struct ListResponseTests {
 
         #expect(place.restaurantID == "a1")
         #expect(place.metaLine == "Pizza · €€")
+        #expect(place.spokenMetaLine == "Pizza · Price level 2 of 4")
         #expect(place.latitude == 38.7)
         #expect(place.photos.map(\.absoluteString) == ["https://x.test/hero.jpg", "https://x.test/1.jpg"])
         #expect(shelves.new.isEmpty)

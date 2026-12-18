@@ -9,30 +9,39 @@ struct EditProfileView: View {
     let onSaved: () -> Void
 
     @State private var viewModel = EditProfileViewModel()
-    @State private var isSaving = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
                 Avatar(name: viewModel.name)
 
-                LabeledTextField(title: LocalizedStringResource("Name", comment: "Edit profile: name field label")) {
+                LabeledTextField(
+                    title: LocalizedStringResource("Name", comment: "Edit profile: name field label"),
+                    error: viewModel.nameError
+                ) {
                     TextField(text: $viewModel.name) {
                         Text("Name", comment: "Edit profile: name field label")
                     }
                     .textContentType(.name)
                 }
 
-                LabeledTextField(title: LocalizedStringResource(
-                    "Username",
-                    comment: "Edit profile: username field label"
-                ), error: viewModel.usernameError) {
-                    TextField(text: $viewModel.username) {
-                        Text("Username", comment: "Edit profile: username field label")
+                VStack(alignment: .leading, spacing: 6) {
+                    LabeledTextField(title: LocalizedStringResource(
+                        "Username",
+                        comment: "Edit profile: username field label"
+                    ), error: viewModel.usernameError) {
+                        TextField(text: $viewModel.username) {
+                            Text("Username", comment: "Edit profile: username field label")
+                        }
+                        .textContentType(.username)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                     }
-                    .textContentType(.username)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                    if viewModel.usernameError == nil {
+                        Text(EditProfileViewModel.usernameRules)
+                            .font(.matchaCaption)
+                            .foregroundStyle(.v2Text2)
+                    }
                 }
             }
             .padding(.horizontal, .screenMargin)
@@ -40,30 +49,37 @@ struct EditProfileView: View {
         }
         .background(.v2Bg)
         .safeAreaInset(edge: .bottom) {
-            Button(action: save) {
-                Text("Save changes", comment: "Edit profile: primary button that saves the profile")
+            VStack(alignment: .leading, spacing: 12) {
+                if let error = viewModel.saveError {
+                    Label {
+                        Text(error)
+                    } icon: {
+                        Image(systemName: "exclamationmark.circle.fill")
+                    }
+                    .font(.matchaCaption)
+                    .foregroundStyle(.v2Error)
+                }
+                Button(action: save) {
+                    if viewModel.isSaving {
+                        Text("Saving…", comment: "Edit profile: Save Changes button while the profile saves")
+                    } else {
+                        Text("Save Changes", comment: "Edit profile: primary button that saves the profile")
+                    }
+                }
+                .buttonStyle(.matchaPrimary)
+                .disabled(viewModel.isSaving)
             }
-            .buttonStyle(.matchaPrimary)
-            .disabled(!viewModel.canSave || isSaving)
             .padding(.horizontal, .screenMargin)
             .padding(.bottom, 12)
             .background(.v2Bg)
         }
+        .navigationTitle(Text("Edit Profile", comment: "Edit profile: screen title"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarVisibility(.hidden, for: .tabBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("Edit profile", comment: "Edit profile: screen title")
-                    .font(.matchaTitleSmall)
-                    .foregroundStyle(.v2Text)
-            }
-        }
+        .announcesError(viewModel.nameError ?? viewModel.usernameError ?? viewModel.saveError)
     }
 
     private func save() {
-        isSaving = true
         Task {
-            defer { isSaving = false }
             if await viewModel.save() {
                 onSaved()
             }

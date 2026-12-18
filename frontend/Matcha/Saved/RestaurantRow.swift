@@ -11,8 +11,15 @@ struct RestaurantRow: View {
     @ScaledMetric(relativeTo: .body) private var photoSize = 64.0
 
     private var subtitle: String {
-        let price = String(repeating: "€", count: restaurant.priceLevel)
-        return [String(localized: restaurant.cuisine), price, restaurant.neighbourhood]
+        subtitle(price: String(repeating: "€", count: restaurant.priceLevel))
+    }
+
+    private var spokenSubtitle: String {
+        subtitle(price: restaurant.spokenPriceLevel ?? "")
+    }
+
+    private func subtitle(price: String) -> String {
+        [String(localized: restaurant.cuisine), price, restaurant.neighbourhood]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
     }
@@ -31,6 +38,7 @@ struct RestaurantRow: View {
                 Text(verbatim: subtitle)
                     .font(.matchaLabelSmall)
                     .foregroundStyle(.v2Text2)
+                    .accessibilityLabel(Text(verbatim: spokenSubtitle))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

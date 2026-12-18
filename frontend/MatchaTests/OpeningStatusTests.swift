@@ -32,7 +32,15 @@ struct OpeningStatusTests {
         let hours = [OpeningInterval(weekday: 5, opens: 1200, closes: 120)]
         #expect(OpeningStatus(hours: hours, weekday: 5, minute: 1300) == .open(closes: 1560, reopens: nil))
         #expect(OpeningStatus(hours: hours, weekday: 6, minute: 60) == .closingSoon(closes: 120))
-        #expect(OpeningStatus.clock(1560) == "02:00")
+        #expect(OpeningStatus.clock(1560, locale: Locale(identifier: "en_GB")) == "02:00")
+    }
+
+    @Test func timesFollowTheLocaleClock() {
+        #expect(OpeningStatus.clock(1110, locale: Locale(identifier: "en_GB")) == "18:30")
+        #expect(OpeningStatus.clock(1110, locale: Locale(identifier: "en_US")).hasSuffix("PM"))
+        #expect(OpeningStatus.clock(1440) == OpeningStatus.clock(0))
+        let dinner = OpeningInterval(weekday: 1, opens: 1110, closes: 1380)
+        #expect(OpeningStatus.range(dinner, locale: Locale(identifier: "en_GB")) == "18:30–23:00")
     }
 
     @Test func noHoursShowsNothing() {
@@ -46,5 +54,18 @@ struct OpeningStatusTests {
         restaurant.booking = nil
         guard case .call(let url) = restaurant.bookingOption else { Issue.record("expected call"); return }
         #expect(url.absoluteString == "tel:+351210000000")
+    }
+
+    @MainActor @Test func mapsOpenInAppleMapsWithGoogleAsAnOption() {
+        let restaurant = SampleData.restaurants[0]
+        #expect(restaurant.appleMapsURL?.host() == "maps.apple.com")
+        #expect(restaurant.directionsURL?.query()?.contains("daddr=") == true)
+        #expect(restaurant.googleMapsURL?.host() == "www.google.com")
+    }
+
+    @MainActor @Test func priceLevelIsSpokenAsWords() {
+        let priced = SampleData.restaurants.filter { $0.priceLevel > 0 }
+        #expect(!priced.isEmpty)
+        #expect(priced.allSatisfy { $0.spokenPriceLevel.map { !$0.contains("€") } ?? false })
     }
 }

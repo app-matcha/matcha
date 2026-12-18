@@ -12,35 +12,34 @@ struct ListHeader: View {
     @ScaledMetric(relativeTo: .largeTitle) private var height = 360.0
 
     var body: some View {
-        Color.clear
-            .frame(height: height)
-            .overlay { ListPhoto(url: progress.list.cover) }
-            .overlay(PhotoScrim())
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 6) {
-                    if progress.list.kind == .ranked {
-                        BadgeProgressRing(
-                            badge: progress.list.badge,
-                            total: progress.total,
-                            visited: progress.visitedCount
-                        )
-                    }
-                    Text(verbatim: progress.list.title)
-                        .font(.matchaTitle)
-                        .accessibilityAddTraits(.isHeader)
-                    Group {
-                        if progress.list.kind == .ranked {
-                            ListProgressLine(progress: progress)
-                        } else {
-                            Text("\(progress.total) places", comment: "List card: how many places the list has")
-                        }
-                    }
-                    .font(.matchaLabel)
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, .screenMargin)
-                .padding(.bottom, 20)
+        VStack(alignment: .leading, spacing: 6) {
+            if progress.list.kind == .ranked {
+                BadgeProgressRing(
+                    badge: progress.list.badge,
+                    total: progress.total,
+                    visited: progress.visitedCount
+                )
+                .accessibilityHidden(true)
             }
-            .clipped()
+            Text(verbatim: progress.list.title)
+                .font(.matchaTitle)
+                .accessibilityAddTraits(.isHeader)
+            Group {
+                if progress.list.kind == .ranked {
+                    ListProgressLine(progress: progress)
+                } else {
+                    Text("\(progress.total) places", comment: "List card: how many places the list has")
+                }
+            }
+            .font(.matchaLabel)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, .screenMargin)
+        .padding(.bottom, 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { PhotoScrim() }
+        .frame(minHeight: height, alignment: .bottom)
+        .background { ListPhoto(url: progress.list.cover) }
+        .clipped()
     }
 }

@@ -9,8 +9,8 @@ import Testing
 
 @MainActor
 struct BadgesViewModelTests {
-    private func makeViewModel() async -> BadgesViewModel {
-        let viewModel = BadgesViewModel(service: ListsService(usesBackend: false))
+    private func makeViewModel(defaults: UserDefaults = .standard) async -> BadgesViewModel {
+        let viewModel = BadgesViewModel(service: ListsService(usesBackend: false), defaults: defaults)
         await viewModel.load()
         return viewModel
     }
@@ -41,5 +41,28 @@ struct BadgesViewModelTests {
 
         #expect(viewModel.isNew(progress, now: earnedAt.addingTimeInterval(60)))
         #expect(viewModel.isNew(progress, now: earnedAt.addingTimeInterval(8 * 24 * 60 * 60)) == false)
+    }
+
+    @Test func celebratesANewBadgeOnlyOnItsFirstOpening() async throws {
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let viewModel = await makeViewModel(defaults: defaults)
+        let progress = try #require(viewModel.earned.first)
+        let earnedAt = try #require(progress.earnedAt)
+        let now = earnedAt.addingTimeInterval(60)
+
+        #expect(viewModel.opensCelebration(progress, now: now))
+        #expect(viewModel.opensCelebration(progress, now: now) == false)
+
+        let relaunched = await makeViewModel(defaults: defaults)
+        #expect(relaunched.opensCelebration(progress, now: now) == false)
+    }
+
+    @Test func neverCelebratesAnOldBadge() async throws {
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        let viewModel = await makeViewModel(defaults: defaults)
+        let progress = try #require(viewModel.earned.first)
+        let earnedAt = try #require(progress.earnedAt)
+
+        #expect(viewModel.opensCelebration(progress, now: earnedAt.addingTimeInterval(8 * 24 * 60 * 60)) == false)
     }
 }

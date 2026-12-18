@@ -12,31 +12,29 @@ struct SavedEatsView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            VStack(alignment: .leading, spacing: 0) {
-                if viewModel.showsSearch {
-                    SavedSearchField(text: $viewModel.searchText)
-                        .padding([.horizontal, .bottom], .screenMargin)
-                }
-
+            Group {
                 if viewModel.state == .failed {
                     SavedErrorState {
                         Task { await viewModel.retry(savedStore: savedStore) }
                     }
-                    .frame(maxHeight: .infinity)
                 } else if viewModel.isEmpty {
                     SavedEmptyState()
-                        .frame(maxHeight: .infinity)
                 } else if viewModel.searchText.isEmpty {
                     ScrollView {
-                        SavedGrid(isLoading: viewModel.state == .loading, restaurants: viewModel.restaurants)
-                            .padding([.horizontal, .bottom], .screenMargin)
+                        SavedGrid(isLoading: viewModel.state == .loading, restaurants: viewModel.restaurants) {
+                            viewModel.remove($0, from: savedStore)
+                        }
+                        .padding([.horizontal, .bottom], .screenMargin)
                     }
                 } else {
-                    SavedSearchResults(restaurants: viewModel.searchResults, searchText: viewModel.searchText)
+                    SavedSearchResults(restaurants: viewModel.searchResults, searchText: viewModel.searchText) {
+                        viewModel.remove($0, from: savedStore)
+                    }
                 }
             }
-            .frame(maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.v2Bg)
+            .modifier(SavedSearch(isEnabled: viewModel.showsSearch, text: $viewModel.searchText))
             .navigationTitle(Text("Saved", comment: "Saved tab: screen title"))
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
         }
@@ -48,6 +46,22 @@ struct SavedEatsView: View {
     private struct LoadID: Equatable {
         let savedIDs: [Restaurant.ID]
         let hasRefreshFailed: Bool
+    }
+
+    private struct SavedSearch: ViewModifier {
+        let isEnabled: Bool
+        @Binding var text: String
+
+        func body(content: Content) -> some View {
+            if isEnabled {
+                content.searchable(
+                    text: $text,
+                    prompt: Text("Search saved places", comment: "Saved tab: search field prompt")
+                )
+            } else {
+                content
+            }
+        }
     }
 }
 

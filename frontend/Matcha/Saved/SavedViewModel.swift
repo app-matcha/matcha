@@ -56,6 +56,12 @@ final class SavedViewModel {
         }
     }
 
+    func remove(_ id: Restaurant.ID, from savedStore: SavedStore) {
+        savedStore.unsave(id)
+        restaurants.removeAll { $0.id == id }
+        if restaurants.isEmpty { searchText = "" }
+    }
+
     func retry(savedStore: SavedStore) async {
         state = .loading
         await load(from: savedStore)

@@ -29,9 +29,16 @@ final class RestaurantDetailViewModel {
         guard !hasLoaded else { return }
         hasLoaded = true
         isLoading = true
-        if let loaded = try? await service.detail(id: restaurantID) {
-            restaurant = loaded
+        do {
+            if let loaded = try await service.detail(id: restaurantID) { restaurant = loaded }
+        } catch {
+            hasLoaded = false
         }
         isLoading = false
+    }
+
+    func retry() async {
+        hasLoaded = false
+        await load()
     }
 }

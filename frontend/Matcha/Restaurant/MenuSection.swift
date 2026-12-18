@@ -7,6 +7,7 @@ import SwiftUI
 
 struct MenuSection: View {
     let photoURLs: [URL]
+    let transition: Namespace.ID
     let onOpen: (Int) -> Void
 
     @ScaledMetric(relativeTo: .body) private var width = 120.0
@@ -24,9 +25,14 @@ struct MenuSection: View {
                             .clipShape(.rect(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
+                    .matchedTransitionSource(id: PhotoViewerItem.menu(index), in: transition)
                     .accessibilityLabel(Text(
-                        "Menu photo",
-                        comment: "Restaurant detail: VoiceOver label for a photo of the menu"
+                        "Menu page \(index + 1) of \(photoURLs.count)",
+                        comment: "Restaurant detail: VoiceOver label of a photo of the menu, e.g. Menu page 1 of 4"
+                    ))
+                    .accessibilityHint(Text(
+                        "Opens full screen",
+                        comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
                     ))
                 }
             }
@@ -37,5 +43,6 @@ struct MenuSection: View {
 }
 
 #Preview {
-    MenuSection(photoURLs: []) { _ in }
+    @Previewable @Namespace var transition
+    MenuSection(photoURLs: [], transition: transition) { _ in }
 }

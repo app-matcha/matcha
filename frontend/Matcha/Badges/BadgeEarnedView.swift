@@ -6,13 +6,18 @@
 import SwiftUI
 
 /// The moment a list is finished: each place flies into the ring, the coin unlocks with confetti, then spins.
+/// Without `celebrates`, it opens on the finished badge, with no "New badge" banner or success haptic.
 struct BadgeEarnedView: View {
     let progress: ListProgress
-    var viewBadges: () -> Void = {}
+    let celebrates: Bool
+    /// Where "View badges" goes once the coin has flown off; without it, the button just closes the screen.
+    var viewBadges: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @AccessibilityFocusState private var isTitleFocused: Bool
     @State private var share: BadgeShare?
     @State private var coinShown = false
     @State private var isEarned = false
@@ -34,7 +39,10 @@ struct BadgeEarnedView: View {
     @State private var dragStart: Double?
     @State private var flips = 0
     @State private var isLeaving = false
+    @State private var isSkipped = false
+    @State private var coinFrame: CGRect?
 
+    private nonisolated static let screenSpace = "BadgeEarnedScreen"
     private let coinSize = 196.0
     private let orbit = 156.0
     private let storyDrop = 252.0
@@ -47,26 +55,72 @@ struct BadgeEarnedView: View {
                         Button(role: .close) { dismiss() }
                             .tint(.v2Text)
                     }
+                    if !isSettled {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button {
+                                isSkipped = true
+                            } label: {
+                                Text("Skip", comment: "Badge earned: button that skips the animation")
+                            }
+                            .tint(.v2Text)
+                        }
+                    }
                 }
                 .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
     }
 
     private var screen: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+        .opacity(isLeaving ? 0 : 1)
+        .animation(.easeIn(duration: 0.25), value: isLeaving)
+        .overlay(alignment: .topLeading) {
+            if isLeaving, let coinFrame {
+                BadgeFlight(badge: progress.list.badge, engraving: engraving, angle: angle)
+                    .frame(width: coinFrame.width, height: coinFrame.height)
+                    .position(x: coinFrame.midX, y: coinFrame.midY)
+            }
+        }
+        .coordinateSpace(.named(Self.screenSpace))
+        .padding(.bottom, 12)
+        .background(.v2Bg)
+        .sensoryFeedback(.impact(weight: .light), trigger: filled) { old, new in new == old + 1 }
+        .sensoryFeedback(.impact(weight: .light), trigger: flips)
+        .sensoryFeedback(.success, trigger: isEarned) { _, new in new && celebrates }
+        .onAppear {
+            if !playsCelebration { showFinal() }
+        }
+        .task {
+            isTitleFocused = true
+            await makeShare()
+        }
+        .task(id: isSkipped) {
+            if isSkipped {
+                withAnimation(.smooth) { showFinal() }
+            } else if playsCelebration {
+                await play()
+            }
+        }
+        .task(id: isLeaving) {
+            guard isLeaving, await pause(1200) else { return }
+            dismiss()
+            viewBadges?()
+        }
+    }
+
+    private var playsCelebration: Bool {
+        celebrates && !reduceMotion && !voiceOverEnabled
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
-            NewBadgeRibbon()
-                .keyframeAnimator(initialValue: 1.0, trigger: !reduceMotion && isSettled) { view, scale in
-                    view.scaleEffect(scale)
-                } keyframes: { _ in
-                    KeyframeTrack {
-                        MoveKeyframe(0.6)
-                        LinearKeyframe(0.6, duration: 0.12)
-                        CubicKeyframe(1.08, duration: 0.23)
-                        CubicKeyframe(1, duration: 0.15)
-                    }
-                }
-                .opacity(isSettled ? 1 : 0)
-                .animation(.easeOut(duration: 0.2).delay(0.12), value: isSettled)
+            if celebrates {
+                NewBadgeRibbon(isShown: isSettled)
+            }
 
             stage
                 .padding(.top, 9)
@@ -74,79 +128,29 @@ struct BadgeEarnedView: View {
 
             Spacer(minLength: 16)
 
-            StickerTitle(title: progress.list.title)
+            StickerTitle(title: progress.list.title, isShown: isSettled, pops: celebrates)
                 .rotationEffect(.degrees(-3))
-                .keyframeAnimator(initialValue: TitlePose(), trigger: !reduceMotion && isSettled) { view, pose in
-                    view.scaleEffect(pose.scale).rotationEffect(.degrees(pose.rotation))
-                } keyframes: { _ in
-                    KeyframeTrack(\.scale) {
-                        MoveKeyframe(1.9)
-                        LinearKeyframe(1.9, duration: 0.26)
-                        CubicKeyframe(0.94, duration: 0.25)
-                        CubicKeyframe(1, duration: 0.21)
-                    }
-                    KeyframeTrack(\.rotation) {
-                        MoveKeyframe(6)
-                        LinearKeyframe(6, duration: 0.26)
-                        CubicKeyframe(-1, duration: 0.25)
-                        CubicKeyframe(0, duration: 0.21)
-                    }
-                }
-                .opacity(isSettled ? 1 : 0)
-                .animation(.easeOut(duration: 0.15).delay(0.26), value: isSettled)
                 .padding(.horizontal, 26)
+                .accessibilityFocused($isTitleFocused)
+
+            if !celebrates {
+                Text(
+                    "Earned \(earnedAt, format: .dateTime.month(.abbreviated).year())",
+                    comment: "Badges: under an earned badge; the value is the month it was earned"
+                )
+                .font(.matchaLabel)
+                .foregroundStyle(.v2Text2)
+                .padding(.top, 8)
+            }
 
             Spacer(minLength: 24)
 
-            VStack(spacing: 4) {
-                if let share {
-                    ShareLink(
-                        item: share.image,
-                        message: Text(verbatim: share.message),
-                        preview: SharePreview(share.title, image: share.image)
-                    ) {
-                        Text("Share", comment: "Badge earned: button that opens the share sheet with the badge card")
-                    }
-                    .buttonStyle(.matchaPrimary)
-                }
-                Button {
-                    leave()
-                } label: {
-                    Text("View badges", comment: "Badge earned: button that closes the screen and opens all badges")
-                        .font(.matchaBodyStrong)
-                        .foregroundStyle(.v2Text2)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 24)
-            .offset(y: isSettled || reduceMotion ? 0 : 40)
-            .opacity(isSettled ? 1 : 0)
-            .animation(.easeOut(duration: 0.5).delay(0.5), value: isSettled)
+            BadgeEarnedActions(share: share, viewBadges: leave)
+                .padding(.horizontal, 24)
+                .offset(y: isSettled || reduceMotion ? 0 : 40)
+                .opacity(isSettled ? 1 : 0)
+                .animation(.easeOut(duration: 0.5).delay(0.5), value: isSettled)
         }
-        .opacity(isLeaving ? 0 : 1)
-        .animation(.easeIn(duration: 0.25), value: isLeaving)
-        .overlay(alignment: .top) {
-            if isLeaving, !reduceMotion {
-                BadgeFlight(badge: progress.list.badge, engraving: engraving, angle: angle)
-                    .frame(width: coinSize, height: coinSize)
-                    .padding(.top, 340 - coinSize / 2 - 12)
-            }
-        }
-        .padding(.bottom, 12)
-        .background(.v2Bg)
-        .sensoryFeedback(.impact(weight: .light), trigger: filled)
-        .sensoryFeedback(.impact(weight: .light), trigger: flips)
-        .sensoryFeedback(.success, trigger: isEarned)
-        .task {
-            share = BadgeShare(progress: progress, scale: displayScale)
-            await play()
-        }
-    }
-
-    private struct TitlePose {
-        var scale = 1.0
-        var rotation = 0.0
     }
 }
 
@@ -205,11 +209,7 @@ private extension BadgeEarnedView {
                     .allowsHitTesting(false)
             }
         }
-        .accessibilityElement()
-        .accessibilityLabel(Text(
-            "Badge earned: \(progress.list.title)",
-            comment: "Badge earned: spoken description of the badge; the value is the list's title"
-        ))
+        .accessibilityHidden(true)
     }
 
     var coin: some View {
@@ -221,6 +221,11 @@ private extension BadgeEarnedView {
             shine: shine
         )
         .frame(width: coinSize, height: coinSize)
+        .onGeometryChange(for: CGRect.self) { proxy in
+            proxy.frame(in: .named(Self.screenSpace))
+        } action: { frame in
+            coinFrame = frame
+        }
         .earnPop(trigger: earnTrigger)
         .keyframeAnimator(initialValue: 1.0, trigger: pulse) { view, scale in
             view.scaleEffect(scale)
@@ -279,8 +284,10 @@ private extension BadgeEarnedView {
 
     var places: [ListPlace] { progress.list.places }
 
+    var earnedAt: Date { progress.earnedAt ?? .now }
+
     var engraving: String {
-        let month = (progress.earnedAt ?? .now).formatted(.dateTime.month(.abbreviated).year())
+        let month = earnedAt.formatted(.dateTime.month(.abbreviated).year())
         return String(
             localized: "Matcha · \(progress.list.title) · \(month) ·",
             comment: "Badge back: text engraved around the coin; the values are the list's title and the month earned"
@@ -289,7 +296,6 @@ private extension BadgeEarnedView {
     }
 
     func play() async {
-        guard !reduceMotion else { return showFinal() }
         withAnimation(.spring(duration: 0.45, bounce: 0.4)) { coinShown = true }
         guard await pause(400), await playPlaces() else { return }
         flying = nil
@@ -313,6 +319,9 @@ private extension BadgeEarnedView {
     }
 
     func showFinal() {
+        story = nil
+        flying = nil
+        confettiStart = nil
         coinShown = true
         isEarned = true
         filled = places.count
@@ -345,6 +354,8 @@ private extension BadgeEarnedView {
         withAnimation(.timingCurve(0.45, 0, 0.25, 1, duration: 1.4)) { angle = 380 }
         guard await pause(1400) else { return }
         withAnimation(.spring(duration: 0.3)) { angle = 360 }
+        guard await pause(200) else { return }
+        confettiStart = nil
     }
 
     /// Waits, and says whether the screen is still showing.
@@ -354,30 +365,35 @@ private extension BadgeEarnedView {
 
     func leave() {
         guard !isLeaving else { return }
-        isLeaving = true
-        guard !reduceMotion else {
+        guard viewBadges != nil, !reduceMotion else {
             dismiss()
-            viewBadges()
+            viewBadges?()
             return
         }
-        Task {
-            guard await pause(1200) else { return }
-            dismiss()
-            viewBadges()
-        }
+        isLeaving = true
+    }
+
+    func makeShare() async {
+        share = BadgeShare(progress: progress, scale: displayScale)
+        guard await BadgeShare.loadPhotos(of: progress) else { return }
+        share = BadgeShare(progress: progress, scale: displayScale)
     }
 }
 
 #Preview("Light") {
-    BadgeEarnedView(progress: ListProgress(list: SampleData.lists[0], visits: [:]))
+    BadgeEarnedView(progress: ListProgress(list: SampleData.lists[0], visits: [:]), celebrates: true)
 }
 
 #Preview("Dark") {
-    BadgeEarnedView(progress: ListProgress(list: SampleData.lists[7], visits: [:]))
+    BadgeEarnedView(progress: ListProgress(list: SampleData.lists[7], visits: [:]), celebrates: true)
         .preferredColorScheme(.dark)
 }
 
+#Preview("Seen") {
+    BadgeEarnedView(progress: ListProgress(list: SampleData.lists[0], visits: [:]), celebrates: false)
+}
+
 #Preview("AX3") {
-    BadgeEarnedView(progress: ListProgress(list: SampleData.lists[5], visits: [:]))
+    BadgeEarnedView(progress: ListProgress(list: SampleData.lists[5], visits: [:]), celebrates: true)
         .dynamicTypeSize(.accessibility3)
 }

@@ -7,6 +7,7 @@ import SwiftUI
 
 struct RestaurantPhotoPager: View {
     let restaurant: Restaurant
+    let transition: Namespace.ID
     let onOpen: (Int) -> Void
 
     @State private var selection = 0
@@ -22,8 +23,16 @@ struct RestaurantPhotoPager: View {
                         .clipped()
                 }
                 .buttonStyle(.plain)
+                .matchedTransitionSource(id: PhotoViewerItem.photos(index), in: transition)
                 .disabled(restaurant.photoCount == 0)
-                .accessibilityLabel(Text("Photos", comment: "Restaurant detail: VoiceOver label of the top photo"))
+                .accessibilityLabel(Text(
+                    "Photo \(index + 1) of \(restaurant.photoCount)",
+                    comment: "Restaurant detail: VoiceOver label of a top photo, e.g. Photo 2 of 23"
+                ))
+                .accessibilityHint(Text(
+                    "Opens full screen",
+                    comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
+                ))
                 .tag(index)
             }
         }
@@ -39,11 +48,10 @@ struct RestaurantPhotoPager: View {
                         comment: "Restaurant detail: opens every photo full screen, e.g. See all 23 photos"
                     )
                     .font(.matchaBodyStrong)
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(.black.opacity(0.5), in: .capsule)
+                    .foregroundStyle(.v2Text)
                 }
+                .buttonStyle(.glass)
+                .controlSize(.large)
                 .padding(.bottom, 12)
             }
         }

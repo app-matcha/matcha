@@ -55,14 +55,14 @@ struct SettingsRow: View {
 #Preview("Light") {
     VStack {
         SettingsRow(
-            title: "Edit profile",
+            title: "Edit Profile",
             systemImage: "person.fill",
             iconColor: .v2Sky,
             tileColor: .v2SkyTint,
             showsChevron: true
         )
         SettingsRow(
-            title: "Delete account",
+            title: "Delete Account",
             systemImage: "trash.fill",
             iconColor: .v2Error,
             tileColor: .v2ErrorTint,
@@ -76,14 +76,14 @@ struct SettingsRow: View {
 #Preview("Dark") {
     VStack {
         SettingsRow(
-            title: "Edit profile",
+            title: "Edit Profile",
             systemImage: "person.fill",
             iconColor: .v2Sky,
             tileColor: .v2SkyTint,
             showsChevron: true
         )
         SettingsRow(
-            title: "Delete account",
+            title: "Delete Account",
             systemImage: "trash.fill",
             iconColor: .v2Error,
             tileColor: .v2ErrorTint,

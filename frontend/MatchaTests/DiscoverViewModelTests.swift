@@ -247,11 +247,33 @@ struct DiscoverViewModelTests {
         viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: SavedStore(savedIDs: []))
         let chiado = try #require(viewModel.areas.first { $0.id == "chiado" })
 
+        viewModel.pickAnotherArea()
         await viewModel.selectArea(chiado)
 
+        #expect(!viewModel.isAreaPickerPresented)
         #expect(viewModel.selectedArea == chiado)
         #expect(viewModel.state == .loaded)
         #expect(viewModel.cards.map(\.id) == SampleData.restaurants.map(\.id))
         #expect(!viewModel.canRewind)
+    }
+
+    @Test func locationDeniedAlertWaitsForTheAreaPickerToClose() async {
+        let viewModel = await loadedViewModel()
+        viewModel.pickAnotherArea()
+        viewModel.isAreaPickerPresented = false
+
+        viewModel.showLocationDenied()
+        #expect(!viewModel.isLocationDenied)
+
+        viewModel.areaPickerDidDismiss()
+        #expect(viewModel.isLocationDenied)
+    }
+
+    @Test func locationDeniedAlertShowsAtOnceWithNoPickerOpen() async {
+        let viewModel = await loadedViewModel()
+
+        viewModel.showLocationDenied()
+
+        #expect(viewModel.isLocationDenied)
     }
 }

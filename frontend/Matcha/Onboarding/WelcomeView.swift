@@ -13,9 +13,9 @@ struct WelcomeView: View {
 
     var body: some View {
         let actions = VStack(spacing: 12) {
-            Button("Get started", action: onGetStarted)
+            Button("Get Started", action: onGetStarted)
                 .buttonStyle(.matchaPrimary)
-            Button("I already have an account", action: onSignIn)
+            Button("I Already Have an Account", action: onSignIn)
                 .buttonStyle(.matchaSecondary)
         }
         .padding(.horizontal, .screenMargin)

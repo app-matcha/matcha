@@ -16,7 +16,7 @@ struct SwipeActionBar: View {
                 .buttonStyle(CircleStyle(diameter: 48, face: .v2Surface, lip: .v2Line, icon: .v2Butter))
                 .disabled(!canRewind)
             Button("Skip", systemImage: "xmark") { onSwipe(.skip) }
-                .buttonStyle(CircleStyle(diameter: 64, face: .v2Surface, lip: .v2Line, icon: .v2Disabled))
+                .buttonStyle(CircleStyle(diameter: 64, face: .v2Surface, lip: .v2Line, icon: .v2Text2))
             Button("Save", systemImage: "bookmark.fill") { onSwipe(.save) }
                 .buttonStyle(CircleStyle(diameter: 64, face: .v2Surface, lip: .v2Line, icon: .v2Sky))
             Button("Like", systemImage: "heart.fill") { onSwipe(.like) }

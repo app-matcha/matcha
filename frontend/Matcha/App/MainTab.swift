@@ -3,7 +3,7 @@
 //  Matcha
 //
 
-enum MainTab: Hashable {
+enum MainTab: String {
     case home
     case explore
     case saved

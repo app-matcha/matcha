@@ -20,6 +20,9 @@ struct SwipeDeck: View {
     @State private var screen: CGRect = .zero
     @State private var photoIndex = 0
     @State private var isFlyingOut = false
+    @AccessibilityFocusState private var focusedCardID: Restaurant.ID?
+    /// Set by a VoiceOver action, so focus follows to the card that comes up rather than getting lost.
+    @State private var focusesNextCard = false
 
     private let likeThreshold = 0.35
     private let saveThreshold = 0.25
@@ -65,7 +68,13 @@ struct SwipeDeck: View {
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen = $0 }
                 .ignoresSafeArea()
         }
-        .onChange(of: cards.first?.id) { photoIndex = 0 }
+        .onChange(of: cards.first?.id) {
+            photoIndex = 0
+            if focusesNextCard {
+                focusesNextCard = false
+                focusedCardID = cards.first?.id
+            }
+        }
         .onChange(of: pendingAction) {
             guard let pendingAction else { return }
             self.pendingAction = nil
@@ -109,38 +118,23 @@ struct SwipeDeck: View {
                 }
                 .visualEffect { [offset, tilt, nextCardScale, reduceMotion] content, _ in
                     content
-                        .offset(isTop && !reduceMotion ? offset : .zero)
+                        .offset(isTop ? offset : .zero)
                         .rotationEffect(.degrees(isTop && !reduceMotion ? tilt : 0), anchor: .bottom)
                         .scaleEffect(isTop || reduceMotion ? 1 : nextCardScale)
                 }
                 .highPriorityGesture(drag, including: isTop ? .all : .subviews)
                 .allowsHitTesting(isTop && !isFlyingOut)
                 .accessibilityHidden(!isTop)
-                .accessibilityLabel(Text(verbatim: accessibilityLabel(for: restaurant)))
-                .accessibilityAction(named: Text("Like", comment: "Home card: VoiceOver action")) { commit(.like) }
-                .accessibilityAction(named: Text("Skip", comment: "Home card: VoiceOver action")) { commit(.skip) }
-                .accessibilityAction(named: Text("Save", comment: "Home card: VoiceOver action")) { commit(.save) }
-                .accessibilityAction(named: Text("Open", comment: "Home card: VoiceOver action that shows details")) {
-                    onOpen(restaurant)
-                }
+                .modifier(DeckCardAccessibility(
+                    restaurant: restaurant,
+                    photoIndex: isTop ? $photoIndex : .constant(0),
+                    focusedCardID: $focusedCardID,
+                    onSwipe: commitFromAccessibility,
+                    onOpen: { onOpen(restaurant) }
+                ))
                 .transition(.opacity)
             }
         }
-    }
-
-    private func accessibilityLabel(for restaurant: Restaurant) -> String {
-        [
-            restaurant.name,
-            restaurant.cuisineTags.first,
-            restaurant.tasteFit.map {
-                String(
-                    localized: "\($0)% your taste",
-                    comment: "Taste match percent on Restaurant detail and in Home card VoiceOver"
-                )
-            }
-        ]
-        .compactMap(\.self)
-        .joined(separator: ", ")
     }
 
     private var tilt: Double {
@@ -175,11 +169,17 @@ struct SwipeDeck: View {
         min(max((progress - stampStart) / (threshold - stampStart), 0), 1)
     }
 
+    private func commitFromAccessibility(_ action: SwipeAction) {
+        focusesNextCard = true
+        commit(action)
+    }
+
     private func commit(_ action: SwipeAction) {
         guard let restaurantID = cards.first?.id, !isFlyingOut else { return }
+        announce(action)
         guard !reduceMotion else {
-            offset = .zero
             withAnimation(.easeInOut(duration: 0.2)) { onSwipe(action, restaurantID) }
+            offset = .zero
             return
         }
         let target = switch action {
@@ -199,6 +199,18 @@ struct SwipeDeck: View {
                 offset = .zero
                 isFlyingOut = false
             }
+        }
+    }
+
+    /// A save is announced by its toast.
+    private func announce(_ action: SwipeAction) {
+        let message: String? = switch action {
+        case .like: String(localized: "Liked", comment: "Home: VoiceOver announcement after liking the top card")
+        case .skip: String(localized: "Skipped", comment: "Home: VoiceOver announcement after skipping the top card")
+        case .save: nil
+        }
+        if let message {
+            AccessibilityNotification.Announcement(message).post()
         }
     }
 

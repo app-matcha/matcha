@@ -9,18 +9,20 @@ import SwiftUI
 struct ListPlaceHeadline: View {
     let place: ListPlace
     let rank: Int?
-    let showsTag: Bool
+    /// A lead place shows its rank or tag on the photo above instead, so here only VoiceOver reads them.
+    let isLead: Bool
+    let isVisited: Bool
 
     var body: some View {
         NavigationLink(value: RestaurantRoute(restaurantID: place.restaurantID)) {
             HStack(alignment: .center, spacing: 12) {
-                if let rank {
+                if !isLead, let rank {
                     Text(rank, format: .number)
                         .font(.matchaRank)
                         .foregroundStyle(.v2Primary)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    if showsTag, let tag = place.tag {
+                    if !isLead, let tag = place.tag {
                         Text(verbatim: tag)
                             .font(.matchaKicker)
                             .textCase(.uppercase)
@@ -31,6 +33,7 @@ struct ListPlaceHeadline: View {
                         .font(.matchaTitle)
                         .foregroundStyle(.v2Text)
                     Text(verbatim: place.metaLine)
+                        .accessibilityLabel(Text(verbatim: place.spokenMetaLine))
                         .font(.matchaCaption)
                         .foregroundStyle(.v2Text2)
                 }
@@ -44,6 +47,23 @@ struct ListPlaceHeadline: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(verbatim: spokenDetails))
         .accessibilityAddTraits(.isHeader)
+    }
+
+    private var spokenDetails: String {
+        var parts: [String] = []
+        if isLead, let rank {
+            parts.append(String(localized: "Number \(rank)", comment: "VoiceOver: a place's rank on a ranked list"))
+        } else if isLead, let tag = place.tag {
+            parts.append(tag)
+        }
+        if isVisited {
+            parts.append(String(
+                localized: "Visited",
+                comment: "VoiceOver: after a place on a list the user has been to"
+            ))
+        }
+        return parts.joined(separator: ", ")
     }
 }

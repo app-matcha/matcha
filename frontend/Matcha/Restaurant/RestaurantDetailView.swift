@@ -12,6 +12,7 @@ struct RestaurantDetailView: View {
     @State private var isDishGridShown = false
 
     @State private var isPastHero = false
+    @Namespace private var photoTransition
 
     private static let shelfLimit = 6
     static let heroHeight = 360.0
@@ -32,18 +33,15 @@ struct RestaurantDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if restaurant.photoCount > 0 {
-                        RestaurantPhotoPager(restaurant: restaurant) { viewer = .photos($0) }
+                        RestaurantPhotoPager(restaurant: restaurant, transition: photoTransition) {
+                            viewer = .photos($0)
+                        }
                     }
 
                     VStack(alignment: .leading, spacing: 24) {
                         Header(restaurant: restaurant)
 
-                        Button {
-                            viewModel.isBookingPresented = true
-                        } label: {
-                            Text("Book a table", comment: "Restaurant detail: opens the booking drawer")
-                        }
-                        .buttonStyle(.matchaPrimary)
+                        RestaurantBookingButton(restaurant: restaurant) { viewModel.isBookingPresented = true }
 
                         if !restaurant.dishes.isEmpty {
                             let hidden = restaurant.dishes.count > Self.shelfLimit
@@ -67,7 +65,7 @@ struct RestaurantDetailView: View {
                         ScrollView(.horizontal) {
                             HStack(alignment: .top, spacing: 16) {
                                 ForEach(restaurant.dishes.prefix(Self.shelfLimit)) { dish in
-                                    DishButton(dish: dish) { viewer = .dish($0.id) }
+                                    DishButton(dish: dish, transition: photoTransition) { viewer = .dish($0.id) }
                                         .frame(width: dishWidth)
                                 }
                             }
@@ -87,7 +85,9 @@ struct RestaurantDetailView: View {
                         )
                             .padding(.horizontal, .screenMargin)
                             .padding(.bottom, 16)
-                        MenuSection(photoURLs: restaurant.menuPhotoURLs) { viewer = .menu($0) }
+                        MenuSection(photoURLs: restaurant.menuPhotoURLs, transition: photoTransition) {
+                            viewer = .menu($0)
+                        }
                             .padding(.bottom, 24)
                     } else if let menuURL = restaurant.menuURL {
                         LinkRow(
@@ -119,10 +119,19 @@ struct RestaurantDetailView: View {
                 isPastHero = past
             }
             .ignoresSafeArea(edges: restaurant.photoCount > 0 ? .top : [])
-            .scrollEdgeEffectStyle(.hard, for: .top)
-            .navigationTitle(showsBar(restaurant) ? Text(verbatim: restaurant.name) : Text(verbatim: ""))
+            .navigationTitle(Text(verbatim: restaurant.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(showsBar(restaurant) ? .automatic : .hidden, for: .navigationBar)
+            .toolbar {
+                // NOTE: the title stays set for VoiceOver and the back menu; this only hides it over the photo.
+                ToolbarItem(placement: .principal) {
+                    Text(verbatim: restaurant.name)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .opacity(showsBar(restaurant) ? 1 : 0)
+                        .accessibilityHidden(true)
+                }
+            }
             .toolbar {
                 let isSaved = savedStore.isSaved(restaurant.id)
                 Button {
@@ -140,8 +149,12 @@ struct RestaurantDetailView: View {
                 }
                 .tint(isSaved ? .v2Primary : nil)
                 .accessibilityAddTraits(isSaved ? .isSelected : [])
-                if let url = restaurant.mapsURL {
-                    ShareLink(item: url, subject: Text(verbatim: restaurant.name)) {
+                if let url = restaurant.appleMapsURL {
+                    ShareLink(
+                        item: url,
+                        subject: Text(verbatim: restaurant.name),
+                        preview: SharePreview(restaurant.name)
+                    ) {
                         Label {
                             Text("Share", comment: "Restaurant detail: shares the place")
                         } icon: {
@@ -154,10 +167,11 @@ struct RestaurantDetailView: View {
                 BookingDrawer(restaurant: restaurant)
             }
             .navigationDestination(isPresented: $isDishGridShown) {
-                DishGridView(restaurant: restaurant) { viewer = .dish($0.id) }
+                DishGridView(restaurant: restaurant, transition: photoTransition) { viewer = .dish($0.id) }
             }
             .fullScreenCover(item: $viewer) { viewer in
                 PhotoViewerCover(restaurant: restaurant, item: viewer)
+                    .navigationTransition(.zoom(sourceID: viewer, in: photoTransition))
             }
             .task { await viewModel.load() }
         } else if viewModel.isLoading {
@@ -166,7 +180,7 @@ struct RestaurantDetailView: View {
         } else {
             ContentUnavailableView {
                 Label {
-                    Text("Couldn’t load places", comment: "Restaurant detail: title when the place can't be found")
+                    Text("Couldn’t load this place", comment: "Restaurant detail: title when the place fails to load")
                 } icon: {
                     Image(.spotError)
                         .resizable()
@@ -174,6 +188,22 @@ struct RestaurantDetailView: View {
                         .frame(maxHeight: 160)
                         .accessibilityHidden(true)
                 }
+            } description: {
+                Text(
+                    "Check your connection and try again.",
+                    comment: "Restaurant detail: message when the place fails to load"
+                )
+            } actions: {
+                Button {
+                    Task { await viewModel.retry() }
+                } label: {
+                    Text(
+                        "Try again",
+                        comment: "Restaurant detail: button that reloads the place after it failed to load"
+                    )
+                }
+                .buttonStyle(.matchaPrimary)
+                .containerRelativeFrame(.horizontal) { width, _ in width - 2 * .screenMargin }
             }
         }
     }
@@ -191,7 +221,7 @@ struct RestaurantDetailView: View {
 
                 if restaurant.rating != nil || restaurant.priceRange != nil || restaurant.priceLevel > 0
                     || !restaurant.cuisineTags.isEmpty {
-                    MetaLine(restaurant: restaurant)
+                    RestaurantMetaLine(restaurant: restaurant)
                 }
 
                 if !restaurant.neighbourhood.isEmpty {
@@ -209,37 +239,6 @@ struct RestaurantDetailView: View {
                     OpeningHoursRow(hours: restaurant.hours, status: status)
                 }
             }
-        }
-    }
-
-    private struct MetaLine: View {
-        let restaurant: Restaurant
-
-        var body: some View {
-            let price = restaurant.priceRange.map {
-                Text("\($0) per person", comment: "Restaurant detail: price range per person, e.g. €15–20")
-            } ?? (restaurant.priceLevel > 0
-                ? Text(verbatim: String(repeating: "€", count: restaurant.priceLevel))
-                : nil)
-            let cuisine = restaurant.cuisineTags.first.map { Text(verbatim: $0) }
-            let parts = [cuisine, price].compactMap(\.self)
-            HStack(spacing: 6) {
-                if let rating = restaurant.rating {
-                    Image(systemName: "star.fill")
-                        .foregroundStyle(.v2Butter)
-                        .accessibilityHidden(true)
-                    Text(rating, format: .number.precision(.fractionLength(1)))
-                        .foregroundStyle(.v2Text)
-                    if !parts.isEmpty { Text(verbatim: "·") }
-                }
-                ForEach(parts.indices, id: \.self) { index in
-                    if index > 0 { Text(verbatim: "·") }
-                    parts[index]
-                }
-            }
-            .font(.matchaBody)
-            .foregroundStyle(.v2Text2)
-            .accessibilityElement(children: .combine)
         }
     }
 }

@@ -10,6 +10,7 @@ struct ListEnding: View {
     let progress: ListProgress
 
     @Environment(SavedStore.self) private var savedStore
+    @State private var saveAllTaps = 0
 
     private var list: PlaceList { progress.list }
 
@@ -49,9 +50,7 @@ struct ListEnding: View {
                 }
             case .tagged:
                 title(Text(verbatim: list.closing))
-                Button {
-                    for id in unsavedIDs.reversed() { savedStore.save(id) }
-                } label: {
+                Button(action: saveAll) {
                     if unsavedIDs.isEmpty {
                         Text("All \(list.places.count) saved", comment: "Tagged list: button once every place is saved")
                     } else {
@@ -64,8 +63,19 @@ struct ListEnding: View {
                 .buttonStyle(.matchaPrimary)
                 .disabled(unsavedIDs.isEmpty)
                 .padding(.top, 8)
+                .sensoryFeedback(.success, trigger: saveAllTaps)
             }
         }
+    }
+
+    private func saveAll() {
+        let ids = unsavedIDs
+        for id in ids.reversed() { savedStore.save(id) }
+        saveAllTaps += 1
+        AccessibilityNotification.Announcement(String(
+            localized: "Saved \(ids.count) places",
+            comment: "VoiceOver: announced after Save all on a tagged list; the value is how many places were saved"
+        )).post()
     }
 
     private func title(_ text: Text) -> some View {
