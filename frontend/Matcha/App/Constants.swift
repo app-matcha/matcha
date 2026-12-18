@@ -16,7 +16,12 @@ enum Constants {
     static let supabaseURL = "https://vqyzwmojbtjvxuypengi.supabase.co"
     /// Publishable, so it is safe to ship in the app bundle.
     static let supabasePublishableKey = "sb_publishable_TmRbPGA3y0jaJneKAJoe8w_uzD_vXbv"
-    // NOTE: the local backend; point this at the deployed API once there is one.
-    static let backendURL = "http://localhost:3000"
-    static var usesBackend: Bool { UserDefaults.standard.bool(forKey: "useBackend") }
+    static let backendURL = UserDefaults.standard.string(forKey: "backendURL") ?? "https://78-47-207-167.sslip.io"
+    /// False in tests, SwiftUI previews and Debug launches with `-sampleScenario`, which run on SampleData.
+    static var usesBackend: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        return environment["XCTestConfigurationFilePath"] == nil
+            && environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1"
+            && UserDefaults.standard.string(forKey: SampleScenario.defaultsKey) == nil
+    }
 }
