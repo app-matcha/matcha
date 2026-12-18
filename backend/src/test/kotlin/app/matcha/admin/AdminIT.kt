@@ -273,7 +273,7 @@ class AdminIT(
         ) = """
             {
               "city": "lisbon", "kind": "ranked", "status": "live", "title": "Admin picks",
-              "lede": "Places to try.", "cover": "$placeSlug/2", "badge": "admin-picks", "ends_at": $endsAt,
+              "lede": "Places to try.", "cover": "$placeSlug/2", "badge": "cais", "ends_at": $endsAt,
               "places": [{"restaurant": "$placeSlug", "name": "Some place", "layout": "pair", "blurb": "Go.", "photos": $photos}]
             }
             """.trimIndent()

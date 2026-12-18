@@ -78,9 +78,17 @@ class ListRulesTest {
 
     @Test
     fun `a badge list needs an end date`() {
-        assertThat(ListRules.issues(list(item(), badge = "top-5-asian"), setOf(live))).containsExactly("a list with a badge needs ends_at")
-        assertThat(ListRules.issues(list(item(), badge = "top-5-asian", endsAt = Instant.parse("2027-01-31T00:00:00Z")), setOf(live)))
+        assertThat(ListRules.issues(list(item(), badge = "asian"), setOf(live))).containsExactly("a list with a badge needs ends_at")
+        assertThat(ListRules.issues(list(item(), badge = "asian", endsAt = Instant.parse("2027-01-31T00:00:00Z")), setOf(live)))
             .isEmpty()
+    }
+
+    @Test
+    fun `a badge must be a coin the app ships`() {
+        assertThat(ListRules.issues(list(item(), badge = "top-5-asian", endsAt = Instant.parse("2027-01-31T00:00:00Z")), setOf(live)))
+            .containsExactly(
+                "the badge top-5-asian is not one of asian, sushi, italian, old-school, petiscos, tasting, cais, principe",
+            )
     }
 
     @Test

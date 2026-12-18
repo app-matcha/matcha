@@ -188,8 +188,8 @@ class ListsIT(
         val city = city()
         val place = place("List Badge")
         run(
-            yaml("ended-$city", city, entry(place), extra = "badge: top-5-asian\nends_at: '2020-01-31'"),
-            yaml("running-$city", city, entry(place), extra = "badge: top-5-asian\nends_at: '2999-01-31'\nfeatured: true"),
+            yaml("ended-$city", city, entry(place), extra = "badge: asian\nends_at: '2020-01-31'"),
+            yaml("running-$city", city, entry(place), extra = "badge: asian\nends_at: '2999-01-31'\nfeatured: true"),
             yaml("other-$city", city, entry(place)),
         )
 
@@ -201,7 +201,7 @@ class ListsIT(
                 jsonPath("$.length()") { value(2) }
                 jsonPath("$[0].slug") { value("running-$city") }
                 jsonPath("$[0].featured") { value(true) }
-                jsonPath("$[0].badge") { value("top-5-asian") }
+                jsonPath("$[0].badge") { value("asian") }
                 jsonPath("$[0].ends_at") { exists() }
             }.matchesContract()
         mvc.get("/v1/lists/ended-$city") { header("Authorization", token) }.andExpect { status { isNotFound() } }

@@ -2983,6 +2983,17 @@ components:
           type:
           - string
           - 'null'
+          description: A coin the iOS app ships. Any other slug keeps the list from going live.
+          enum:
+          - asian
+          - sushi
+          - italian
+          - old-school
+          - petiscos
+          - tasting
+          - cais
+          - principe
+          - null
         featured:
           type: boolean
         position:
