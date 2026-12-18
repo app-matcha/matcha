@@ -15,6 +15,8 @@ import org.springframework.transaction.support.TransactionTemplate
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.kafka.KafkaContainer
 import java.time.Duration
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 import javax.sql.DataSource
 
@@ -74,7 +76,15 @@ class OutboxIT(
         }.isInstanceOf(RolledBack::class.java)
         assertThat(countWhere("event_publication", event.meta.id)).isZero()
         assertThat(countWhere("event_publication_archive", event.meta.id)).isZero()
-        assertThat(records.find(Topic.IDENTITY.address, Duration.ofSeconds(3)) { it.key() == userId.toString() }).isNull()
+
+        // Records with one key keep their order, so anything sent for the rolled back event would come before this one.
+        val committed = TestUserOnboarded(userId, isGuest = false, homeAreaId = "alfama")
+        tx.executeWithoutResult { events.publishEvent(committed) }
+        val sent = records.awaitUntil(Topic.IDENTITY.address) { it.value().contains(committed.meta.id.toString()) }
+        assertThat(sent.filter { it.key() == userId.toString() }.map { it.value() })
+            .singleElement()
+            .asString()
+            .contains(committed.meta.id.toString())
     }
 
     @Test
@@ -131,14 +141,16 @@ class OutboxIT(
         )
         val dropped = jdbc.queryForObject("select outbox_maintain_archive(interval '30 days')", Int::class.java)
 
-        assertThat(dropped).isGreaterThanOrEqualTo(1)
+        assertThat(dropped).isOne()
+        val thisMonth = YearMonth.parse(jdbc.queryForObject("select to_char(now(), 'YYYY-MM')", String::class.java))
+        val kept = (-1L..2L).map { "event_publication_archive_" + thisMonth.plusMonths(it).format(PARTITION_SUFFIX) }
         val partitions =
             jdbc.queryForList(
                 "select child.relname from pg_inherits join pg_class parent on parent.oid = inhparent " +
                     "join pg_class child on child.oid = inhrelid where parent.relname = 'event_publication_archive'",
                 String::class.java,
             )
-        assertThat(partitions).doesNotContain("event_publication_archive_2020_01").hasSizeGreaterThanOrEqualTo(3)
+        assertThat(partitions).containsExactlyInAnyOrderElementsOf(kept)
 
         val withoutRls =
             jdbc.queryForList(
@@ -164,6 +176,10 @@ class OutboxIT(
                 String::class.java,
                 "%$eventId%",
             ).firstOrNull()
+
+    private companion object {
+        val PARTITION_SUFFIX: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy_MM")
+    }
 
     private class RolledBack : RuntimeException("roll back")
 }

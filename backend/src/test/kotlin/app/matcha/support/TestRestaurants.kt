@@ -29,7 +29,7 @@ class TestRestaurants(
     ): UUID {
         val externalId = ScrapeRows.newId()
         import.run("google", "test", format.read(StringReader(ScrapeRows.csv(listOf(ScrapeRows.placeFormat(externalId, name, at))))))
-        val id = jdbc.queryForObject("select id from catalog_restaurant where external_id = ?", UUID::class.java, externalId)!!
+        val id = jdbc.single<UUID>("select id from catalog_restaurant where external_id = ?", externalId)
         curation.setInfo(id, RestaurantInfo("Avenida Brasília, 1400-038 Lisboa", "+351213620034", null, price))
         curation.setHours(id, hours)
         photos.setHeroPhoto(id, "https://photos.matcha.test/$id.jpg")

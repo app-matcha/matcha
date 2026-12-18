@@ -9,6 +9,7 @@ import app.matcha.discovery.application.TasteService
 import app.matcha.support.IntegrationTest
 import app.matcha.support.TestRestaurants
 import app.matcha.support.TestTokens
+import app.matcha.support.single
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
@@ -73,7 +74,7 @@ class DeckHighlightsIT(
         val near = restaurants.published("Highlight Near", at, hours = allDay)
         val hotFurther = restaurants.published("Highlight Hot Further", at.first - 0.027 to at.second, hours = allDay)
         val new = restaurants.published("Highlight New", at.first + 0.0045 to at.second, hours = allDay)
-        val slug = jdbc.queryForObject("select slug from catalog_restaurant where id = ?", String::class.java, new)!!
+        val slug = jdbc.single<String>("select slug from catalog_restaurant where id = ?", new)
 
         val report = highlights.run(listOf(HighlightRow(hotFurther.toString(), "hot"), HighlightRow(slug, "NEW")))
         assertThat(report.hot).isEqualTo(1)
@@ -121,7 +122,7 @@ class DeckHighlightsIT(
         val at = 38.7300 to -9.1600
         val first = restaurants.published("Mark First", at, hours = allDay)
         val second = restaurants.published("Mark Second", at, hours = allDay)
-        val externalId = jdbc.queryForObject("select external_id from catalog_restaurant where id = ?", String::class.java, first)!!
+        val externalId = jdbc.single<String>("select external_id from catalog_restaurant where id = ?", first)
         val good = dir.resolve("good.csv").also { Files.writeString(it, "restaurant,kind,name\n$externalId,hot,Mark First\n") }
         assertThat(highlights.run(Files.newBufferedReader(good).use(HighlightsCsv::read)).hot).isEqualTo(1)
 

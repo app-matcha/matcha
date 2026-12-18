@@ -20,6 +20,7 @@ import app.matcha.support.Contracts
 import app.matcha.support.IntegrationTest
 import app.matcha.support.KafkaRecords
 import app.matcha.support.TestTokens
+import app.matcha.support.single
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -30,7 +31,6 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import java.io.StringReader
-import java.time.Duration
 import java.util.UUID
 
 @IntegrationTest
@@ -53,7 +53,7 @@ class CatalogIT(
         import.run("google", "test", format.read(StringReader(ScrapeRows.csv(rows.toList()))))
 
     private fun restaurantId(externalId: String): UUID =
-        jdbc.queryForObject("select id from catalog_restaurant where external_id = ?", UUID::class.java, externalId)!!
+        jdbc.single<UUID>("select id from catalog_restaurant where external_id = ?", externalId)
 
     private fun status(id: UUID) = jdbc.queryForObject("select status from catalog_restaurant where id = ?", String::class.java, id)
 
@@ -243,7 +243,7 @@ class CatalogIT(
         val row = jdbc.queryForMap("select address, phone, website, price_level from catalog_restaurant where id = ?", id)
         assertThat(row.values).containsOnlyNulls()
         assertThat(jdbc.queryForObject("select count(*) from catalog_opening_hours where restaurant_id = ?", Int::class.java, id)).isZero
-        val place = jdbc.queryForObject("select place::text from ingestion_place where external_id = ?", String::class.java, externalId)!!
+        val place = jdbc.single<String>("select place::text from ingestion_place where external_id = ?", externalId)
         assertThat(place).doesNotContain("address", "phone", "website", "price", "rating", "review", "hours", "Praça")
         assertThat(
             jdbc.queryForObject(
@@ -405,7 +405,7 @@ class CatalogIT(
     fun `a TheFork link is served as the booking option and announced`() {
         val (_, id) = importDraft("Com Reserva")
         publishReady(id)
-        val slug = jdbc.queryForObject("select slug from catalog_restaurant where id = ?", String::class.java, id)!!
+        val slug = jdbc.single<String>("select slug from catalog_restaurant where id = ?", id)
 
         val report =
             bookingLinks.run(
@@ -497,10 +497,9 @@ class CatalogIT(
     fun `areas list Lisbon's parishes with place counts, nearest first`() {
         val (_, id) = importDraft("Contagem", ScrapeRows.BELEM_TOWER)
         val before =
-            jdbc.queryForObject(
+            jdbc.single<Int>(
                 "select count(*) from catalog_restaurant where area_id = 'belem' and status = 'live'",
-                Int::class.java,
-            )!!
+            )
         publishReady(id)
 
         mvc
@@ -616,12 +615,7 @@ class CatalogIT(
         val (_, id) = importDraft()
         publishReady(id)
         curation.pause(id)
-        assertThat(
-            records.find(Topic.CATALOG.address, Duration.ofSeconds(30)) {
-                it.key() == id.toString() &&
-                    it.value().contains("restaurant.updated")
-            },
-        ).isNotNull
+        records.awaitEvent(Topic.CATALOG.address, id.toString(), "restaurant.updated")
         assertThat(status(id)).isEqualTo("paused")
     }
 }

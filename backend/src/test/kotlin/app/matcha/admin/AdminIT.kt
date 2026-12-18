@@ -8,6 +8,7 @@ import app.matcha.support.IntegrationTest
 import app.matcha.support.RecordingPhotoStore
 import app.matcha.support.TestRestaurants
 import app.matcha.support.TestTokens
+import app.matcha.support.single
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -51,8 +52,7 @@ class AdminIT(
 
     private fun JsonNode.elements(): List<JsonNode> = (0 until size()).map { get(it) }
 
-    private fun cuisine(): String =
-        jdbc.queryForObject("select slug from catalog_tag where kind = 'cuisine' order by slug limit 1", String::class.java)!!
+    private fun cuisine(): String = jdbc.single<String>("select slug from catalog_tag where kind = 'cuisine' order by slug limit 1")
 
     @Test
     fun `the admin page and its sign-in settings are public`() {
@@ -233,7 +233,7 @@ class AdminIT(
     fun `a curator writes a list, picks its photos and puts it live`() {
         val id = restaurants.published("Admin List Place ${UUID.randomUUID().toString().take(8)}")
         photos.setPhotos(id, listOf("https://photos.matcha.test/$id-2.jpg"))
-        val placeSlug = jdbc.queryForObject("select slug from catalog_restaurant where id = ?", String::class.java, id)!!
+        val placeSlug = jdbc.single<String>("select slug from catalog_restaurant where id = ?", id)
         val slug = "admin-list-${UUID.randomUUID().toString().take(8)}"
 
         fun body(

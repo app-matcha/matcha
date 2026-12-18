@@ -41,6 +41,19 @@ class KafkaRecords(
         return null
     }
 
+    /** Every record on [topic] up to and including the first that matches [last]; fails if none does within 30 s. */
+    fun awaitUntil(
+        topic: String,
+        last: (ConsumerRecord<String, String>) -> Boolean,
+    ): List<ConsumerRecord<String, String>> {
+        val seen = mutableListOf<ConsumerRecord<String, String>>()
+        await(topic) { record ->
+            seen += record
+            last(record)
+        }
+        return seen
+    }
+
     fun awaitEvent(
         topic: String,
         key: String,
