@@ -26,6 +26,8 @@ final class DiscoverViewModel {
     /// Changes with every load, so a refill that started before it is thrown away.
     private var loadID = UUID()
     private(set) var refill: Task<Void, Never>?
+    private var loadedAt: Date?
+    private var isFetching = false
     private var lastSwipe: (restaurant: Restaurant, action: SwipeAction)?
     private var lastSwipeID = UUID()
     private var likeCount = 0
@@ -65,6 +67,8 @@ final class DiscoverViewModel {
         self.loadID = loadID
         refill?.cancel()
         refill = nil
+        isFetching = true
+        defer { if loadID == self.loadID { isFetching = false } }
         do {
             if selectedArea == nil {
                 areas = try await service.areas()
@@ -83,6 +87,7 @@ final class DiscoverViewModel {
             cards = []
             deal(deck)
             isOffline = deck.isOffline
+            loadedAt = .now
             lastSwipe = nil
             undoRestaurant = nil
             state = cards.isEmpty ? .empty : .loaded
@@ -95,6 +100,24 @@ final class DiscoverViewModel {
 
     func retry() async {
         await load()
+    }
+
+    /// Home calls this when it appears and when the app comes back, so places published since show up.
+    func refreshIfNeeded(now: Date = .now) async {
+        switch state {
+        case .loading:
+            if !isFetching, refill == nil {
+                await load()
+            }
+        case .empty:
+            await load()
+        case .loaded:
+            if let loadedAt, now.timeIntervalSince(loadedAt) > Self.staleAfter {
+                await load()
+            }
+        case .failed:
+            break
+        }
     }
 
     /// A like shows the match when the place fits at least 90 %, an earlier like
@@ -129,7 +152,7 @@ final class DiscoverViewModel {
             undoRestaurant = restaurant
         }
         if cards.isEmpty {
-            state = hasMore ? .loading : .empty
+            state = .loading
         }
         refillIfLow()
     }
@@ -199,7 +222,8 @@ final class DiscoverViewModel {
     }
 
     private func refillIfLow() {
-        guard hasMore, refill == nil, cards.count <= Self.refillBelow, let selectedArea else { return }
+        let isLow = hasMore && cards.count <= Self.refillBelow
+        guard isLow || cards.isEmpty, refill == nil, let selectedArea else { return }
         let loadID = self.loadID
         refill = Task {
             let near = isNearby ? await location.current() : nil
@@ -230,4 +254,5 @@ final class DiscoverViewModel {
 
     /// FR-017 of the Discover spec: the next batch is fetched when this many cards or fewer are left.
     private static let refillBelow = 5
+    private static let staleAfter: TimeInterval = 10 * 60
 }
