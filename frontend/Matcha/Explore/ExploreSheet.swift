@@ -12,8 +12,9 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @Binding var isExpanded: Bool
     /// How much of the sheet shows above the bottom of the screen at its current stop, for the map to keep clear.
     @Binding var visibleHeight: Double
-    /// How far the keyboard reaches up the screen; the sheet keeps still and makes room for it under its content.
-    let keyboardHeight: Double
+    /// Where the keyboard's top edge sits on screen, or infinity without one; the sheet keeps still and makes room
+    /// for it under its content.
+    let keyboardTop: Double
     /// The status bar's height. The sheet is laid out from the top of the screen, so expanded it covers the status
     /// bar with its own surface as it rises, and keeps its header below it.
     let topInset: Double
@@ -31,6 +32,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @State private var headerHeight = 0.0
     /// The tab bar and home indicator under the sheet, which its background runs behind.
     @State private var bottomInset = 0.0
+    /// Where the list's bottom edge sits on screen.
+    @State private var listBottom = 0.0
     @GestureState private var dragOffset = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
@@ -68,7 +71,9 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                     .scrollDisabled(false)
                     .padding(.bottom, 24)
             }
-            .contentMargins(.bottom, max(0, keyboardHeight - bottomInset), for: .scrollContent)
+            // Measured against the list's own edge, so the last row clears the keyboard wherever the list ends.
+            .contentMargins(.bottom, max(0, listBottom - keyboardTop), for: .scrollContent)
+            .onGeometryChange(for: Double.self) { $0.frame(in: .global).maxY } action: { listBottom = $0 }
             // NOTE: VoiceOver and Switch Control can't drag the sheet, so below expanded the list scrolls within the
             // part that shows; otherwise focus would land on rows off the bottom of the screen.
             .frame(maxHeight: usesAssistiveScrolling && stop != .expanded ? visibleContentHeight : .infinity)
@@ -203,7 +208,9 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     }
 
     private var drag: some Gesture {
-        DragGesture(minimumDistance: 12)
+        // NOTE: measured on screen; in the sheet's own space the drag moves the very thing it's measured against,
+        // which makes the sheet jump as a drag starts.
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .updating($dragOffset) { value, state, _ in
                 state = value.translation.height
             }

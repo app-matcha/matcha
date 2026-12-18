@@ -15,8 +15,8 @@ struct SystemSearchBar: UIViewRepresentable {
     @Binding var text: String
     /// True while the field is being typed in; setting it false lowers the keyboard.
     @Binding var isFocused: Bool
-    /// How far the keyboard reaches up the window, or 0 while it's closed.
-    @Binding var keyboardHeight: Double
+    /// Where the keyboard's top edge sits in the window, or infinity while it's closed.
+    @Binding var keyboardTop: Double
     let prompt: String
     let onSubmit: () -> Void
     /// Called when the close button beside the field is tapped.
@@ -73,7 +73,7 @@ struct SystemSearchBar: UIViewRepresentable {
                   let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
             else { return }
             let keyboard = window.convert(frame, from: nil)
-            parent.keyboardHeight = max(0, window.bounds.maxY - keyboard.minY)
+            parent.keyboardTop = keyboard.minY < window.bounds.maxY ? keyboard.minY : .infinity
         }
 
         func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
@@ -105,11 +105,11 @@ struct SystemSearchBar: UIViewRepresentable {
 #Preview("Light") {
     @Previewable @State var text = ""
     @Previewable @State var isFocused = false
-    @Previewable @State var keyboardHeight = 0.0
+    @Previewable @State var keyboardTop = Double.infinity
     SystemSearchBar(
         text: $text,
         isFocused: $isFocused,
-        keyboardHeight: $keyboardHeight,
+        keyboardTop: $keyboardTop,
         prompt: "Search restaurants",
         onSubmit: {},
         onCancel: {}
@@ -121,11 +121,11 @@ struct SystemSearchBar: UIViewRepresentable {
 #Preview("Dark") {
     @Previewable @State var text = "Seafood"
     @Previewable @State var isFocused = false
-    @Previewable @State var keyboardHeight = 0.0
+    @Previewable @State var keyboardTop = Double.infinity
     SystemSearchBar(
         text: $text,
         isFocused: $isFocused,
-        keyboardHeight: $keyboardHeight,
+        keyboardTop: $keyboardTop,
         prompt: "Search restaurants",
         onSubmit: {},
         onCancel: {}

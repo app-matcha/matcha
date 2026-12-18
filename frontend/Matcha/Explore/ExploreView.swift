@@ -13,7 +13,7 @@ struct ExploreView: View {
     @State private var isExpanded = false
     @State private var isSearching = false
     @State private var sheetHeight = 0.0
-    @State private var keyboardHeight = 0.0
+    @State private var keyboardTop = Double.infinity
     @State private var topInset = 0.0
     /// Half a map pin, with room for its ring and shadow.
     @ScaledMetric(relativeTo: .body) private var pinMargin = 28.0
@@ -39,13 +39,13 @@ struct ExploreView: View {
                 ExploreSheet(
                     isExpanded: $isExpanded,
                     visibleHeight: $sheetHeight,
-                    keyboardHeight: isSearching ? keyboardHeight : 0,
+                    keyboardTop: isSearching ? keyboardTop : .infinity,
                     topInset: topInset
                 ) {
                     SystemSearchBar(
                         text: $viewModel.query,
                         isFocused: $isSearching,
-                        keyboardHeight: $keyboardHeight,
+                        keyboardTop: $keyboardTop,
                         prompt: String(
                             localized: "Search restaurants",
                             comment: "Explore: placeholder of the search field"
