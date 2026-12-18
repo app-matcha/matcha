@@ -20,37 +20,29 @@ struct ExploreSearchView: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 field
-                Button(role: .close, action: cancel) {
-                    Label {
-                        Text("Cancel", comment: "Explore search: button that closes search")
-                    } icon: {
-                        Image(systemName: "xmark")
-                    }
-                    .labelStyle(.iconOnly)
+                Button(action: cancel) {
+                    Text("Cancel", comment: "Explore search: button that closes search")
+                        .font(.matchaBodyStrong)
+                        .foregroundStyle(.v2PrimaryText)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
                 }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .tint(.v2Text)
             }
             .padding(.horizontal, .screenMargin)
             .padding(.vertical, 8)
 
-            List {
-                if isQueryEmpty {
-                    recent
-                } else {
-                    matches
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    if viewModel.query.trimmingCharacters(in: .whitespaces).isEmpty {
+                        recent
+                    } else {
+                        matches
+                    }
                 }
+                .padding(.horizontal, .screenMargin)
+                .padding(.vertical, 8)
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            .overlay {
-                if hasNoMatches {
-                    ContentUnavailableView.search(text: viewModel.query)
-                }
-            }
         }
         .background(.v2Bg)
         .accessibilityElement(children: .contain)
@@ -65,19 +57,6 @@ struct ExploreSearchView: View {
             }
             await viewModel.search()
         }
-    }
-
-    private var trimmedQuery: String {
-        viewModel.query.trimmingCharacters(in: .whitespaces)
-    }
-
-    private var isQueryEmpty: Bool {
-        trimmedQuery.isEmpty
-    }
-
-    private var hasNoMatches: Bool {
-        trimmedQuery.count >= 2 && viewModel.suggestedCuisine == nil
-            && viewModel.matchingPlaces.isEmpty && viewModel.matchingLists.isEmpty
     }
 
     private func cancel() {
@@ -132,26 +111,23 @@ struct ExploreSearchView: View {
 
     @ViewBuilder private var recent: some View {
         if !viewModel.recentSearches.isEmpty {
-            Section {
-                ForEach(viewModel.recentSearches, id: \.self) { text in
-                    Button {
-                        Task {
-                            await viewModel.runRecent(text)
-                            onClose()
-                        }
-                    } label: {
-                        SearchResultRow(
-                            title: Text(verbatim: text),
-                            subtitle: Text("Recent search", comment: "Explore search: label under a recent search")
-                        ) {
-                            Image(systemName: "clock.fill")
-                                .foregroundStyle(.v2Text)
-                        }
+            sectionTitle(Text("Recent", comment: "Explore search: title above the user's recent searches"))
+            ForEach(viewModel.recentSearches, id: \.self) { text in
+                Button {
+                    Task {
+                        await viewModel.runRecent(text)
+                        onClose()
                     }
-                    .listRowBackground(Color.clear)
+                } label: {
+                    SearchResultRow(
+                        title: Text(verbatim: text),
+                        subtitle: Text("Recent search", comment: "Explore search: label under a recent search")
+                    ) {
+                        Image(systemName: "clock.fill")
+                            .foregroundStyle(.v2Text)
+                    }
                 }
-            } header: {
-                Text("Recent", comment: "Explore search: title above the user's recent searches")
+                .buttonStyle(.plain)
             }
         }
     }
@@ -175,51 +151,57 @@ struct ExploreSearchView: View {
                         .foregroundStyle(.v2Text)
                 }
             }
-            .listRowBackground(Color.clear)
+            .buttonStyle(.plain)
         }
         if !viewModel.matchingPlaces.isEmpty {
-            Section {
-                ForEach(viewModel.matchingPlaces) { place in
-                    Button {
-                        viewModel.remember(place.name)
-                        onOpenPlace(place)
-                    } label: {
-                        SearchResultRow(
-                            title: Text(verbatim: place.name),
-                            subtitle: Text(verbatim: place.metaLine)
-                                .accessibilityLabel(Text(verbatim: place.spokenMetaLine))
-                        ) {
-                            ListPhoto(url: place.photos.first, showsIcon: false)
-                        }
+            sectionTitle(Text("Places", comment: "Explore search: title above matching places"))
+            ForEach(viewModel.matchingPlaces) { place in
+                Button {
+                    viewModel.remember(place.name)
+                    onOpenPlace(place)
+                } label: {
+                    SearchResultRow(
+                        title: Text(verbatim: place.name),
+                        subtitle: Text(verbatim: place.metaLine)
+                            .accessibilityLabel(Text(verbatim: place.spokenMetaLine))
+                    ) {
+                        ListPhoto(url: place.photos.first, showsIcon: false)
                     }
-                    .listRowBackground(Color.clear)
                 }
-            } header: {
-                Text("Places", comment: "Explore search: title above matching places")
+                .buttonStyle(.plain)
             }
         }
         if !viewModel.matchingLists.isEmpty {
-            Section {
-                ForEach(viewModel.matchingLists) { list in
-                    Button {
-                        onOpenList(list)
-                    } label: {
-                        SearchResultRow(
-                            title: Text(verbatim: list.title),
-                            subtitle: Text(
-                                "List · \(list.places.count) places",
-                                comment: "Explore search: under a matching list; the value is its number of places"
-                            )
-                        ) {
-                            ListPhoto(url: list.cover, showsIcon: false)
-                        }
+            sectionTitle(Text("Lists", comment: "Explore search: title above matching lists"))
+            ForEach(viewModel.matchingLists) { list in
+                Button {
+                    onOpenList(list)
+                } label: {
+                    SearchResultRow(
+                        title: Text(verbatim: list.title),
+                        subtitle: Text(
+                            "List · \(list.places.count) places",
+                            comment: "Explore search: under a matching list; the value is its number of places"
+                        )
+                    ) {
+                        ListPhoto(url: list.cover, showsIcon: false)
                     }
-                    .listRowBackground(Color.clear)
                 }
-            } header: {
-                Text("Lists", comment: "Explore search: title above matching lists")
+                .buttonStyle(.plain)
             }
         }
+        if viewModel.query.trimmingCharacters(in: .whitespaces).count >= 2, viewModel.suggestedCuisine == nil,
+           viewModel.matchingPlaces.isEmpty, viewModel.matchingLists.isEmpty {
+            ContentUnavailableView.search(text: viewModel.query)
+        }
+    }
+
+    private func sectionTitle(_ text: Text) -> some View {
+        text
+            .font(.matchaSection)
+            .foregroundStyle(.v2Text)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, 8)
     }
 }
 

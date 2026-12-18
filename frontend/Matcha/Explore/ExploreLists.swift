@@ -19,21 +19,19 @@ struct ExploreLists: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 24)
         case .failed:
-            ContentUnavailableView {
-                Label {
-                    Text("Couldn’t load Explore", comment: "Explore: message when the places fail to load")
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle")
-                }
-            } actions: {
+            VStack(spacing: 12) {
+                Text("Couldn’t load Explore", comment: "Explore: message when the places fail to load")
+                    .font(.matchaBodyStrong)
+                    .foregroundStyle(.v2Text2)
                 Button {
                     Task { await onRetry() }
                 } label: {
                     Text("Try again", comment: "Explore: button that loads the places again")
                 }
                 .buttonStyle(.matchaPrimary)
-                .containerRelativeFrame(.horizontal) { width, _ in width - 2 * .screenMargin }
             }
+            .padding(.horizontal, .screenMargin)
+            .padding(.top, 16)
         case .loaded:
             shelves
         }
@@ -64,13 +62,11 @@ struct ExploreLists: View {
                 ListShelf(lists: viewModel.otherLists)
             }
             if viewModel.hot.isEmpty && viewModel.new.isEmpty && viewModel.lists.isEmpty {
-                ContentUnavailableView {
-                    Label {
-                        Text("Lists are coming soon", comment: "Explore: shown when there are no shelves or lists yet")
-                    } icon: {
-                        Image(systemName: "list.bullet")
-                    }
-                }
+                Text("Lists are coming soon", comment: "Explore: shown when there are no shelves or lists yet")
+                    .font(.matchaBodyStrong)
+                    .foregroundStyle(.v2Text2)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 16)
             }
         }
     }
