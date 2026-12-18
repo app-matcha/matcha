@@ -14,7 +14,13 @@ RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon -q bootJar \
  && java -Djarmode=tools -jar build/libs/matcha.jar extract --layers --launcher --destination /app
 
 FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
-RUN useradd --system --uid 10001 matcha
+# NOTE: the newest base image still ships OS packages with fixed CVEs, so the image takes the
+# Ubuntu security updates at build time. Pebble (a service manager the JVM never uses) is
+# removed because its Go runtime has known vulnerabilities.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* /usr/bin/pebble \
+ && useradd --system --uid 10001 matcha
 WORKDIR /app
 COPY --from=build /app/dependencies/ ./
 COPY --from=build /app/spring-boot-loader/ ./

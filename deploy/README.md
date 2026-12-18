@@ -297,13 +297,11 @@ the settings. Use a ruleset (Settings, Rules, Rulesets, New branch ruleset):
 | Require status checks to pass | on |
 | Require branches to be up to date before merging | on |
 | Status checks that are required | `CI gate` (source: GitHub Actions) |
-| Require code scanning results | tool `CodeQL`, security alerts "High or higher", alerts "Errors" |
 
 `CI gate` is the only check to require. CI runs on every pull request, and
 the gate passes when every other job passed or was skipped because nothing it
 checks changed; requiring the other jobs by name would block every pull
-request that skips them. CodeQL runs on every pull request so its results
-always exist. When the iOS workflow gets its own always-running gate, add
+request that skips them. When the iOS workflow gets its own always-running gate, add
 that check too.
 
 `CODEOWNERS` names @joaodibba for `.github/`, `contracts/` and `deploy/`.
@@ -320,7 +318,6 @@ Also in the settings:
 | Actions, General, Actions permissions | "Require actions to be pinned to a full-length commit SHA" on (once `ios.yaml` is pinned too; CI's `Workflows` job already fails on an unpinned action) |
 | Actions, General, Workflow permissions | "Read repository contents and packages permissions"; "Allow GitHub Actions to create and approve pull requests" off |
 | Issues, Labels | create `breaking-api-change` |
-| Code security, Code scanning | leave default setup off; CI uploads the CodeQL analysis itself |
 
 ### What CI checks
 
@@ -328,7 +325,6 @@ Also in the settings:
 | --- | --- | --- |
 | Backend (lint + test) | `backend/`, `contracts/` | ktlint, detekt, every test |
 | Backend (Docker image builds) | `backend/`, `contracts/` | Gradle wrapper against Gradle's checksums, the image builds, Trivy finds no fixable HIGH or CRITICAL vulnerability |
-| CodeQL (Kotlin) | anything | `security-extended` queries; results go to code scanning |
 | Contracts (lint + breaking changes) | `contracts/` | Redocly lint of `openapi.yaml`, AsyncAPI CLI validation of `asyncapi.yaml` (warnings fail), `oasdiff breaking` against the base branch |
 | Flyway migrations | `backend/`, `contracts/` | no migration from the base branch is modified or deleted; new ones are named `V<n>__<lower_snake>.sql` and sort after the latest |
 | Dependencies (osv-scanner) | `backend/`, `contracts/`, `frontend/` | the resolved Gradle dependencies and the iOS `Package.resolved` |
@@ -344,7 +340,10 @@ app is ready for it, add the `breaking-api-change` label to the pull request
 and re-run the failed jobs; the job then lists the breaking changes without
 failing.
 
-Swift has no CodeQL job. CodeQL for Swift has to build the app on macOS,
+There is no CodeQL job yet. CodeQL for Kotlin supports compilers below 2.4.30,
+and the backend builds with Kotlin 2.5, so its extractor fails; add the job
+(and the "Require code scanning results" rule) once CodeQL supports 2.5.
+CodeQL for Swift has to build the app on macOS,
 which costs ten times the Linux minutes, and every Mac job belongs in the iOS
 workflow, which this setup leaves to its own owner. The iOS app's
 dependencies are still checked: osv-scanner reads `Package.resolved`. The

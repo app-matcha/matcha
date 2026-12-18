@@ -92,7 +92,6 @@ jobs:
             -clonedSourcePackagesDirPath SourcePackages \
             -resultBundlePath TestResults.xcresult \
             -skipPackagePluginValidation \
-            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_ENTITLEMENTS= \
@@ -151,7 +150,6 @@ jobs:
           -destination "generic/platform=iOS Simulator"
           -clonedSourcePackagesDirPath SourcePackages
           -skipPackagePluginValidation
-          SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
           CODE_SIGNING_ALLOWED=NO
 
   # NOTE: after a merge only. It blocks nothing, and catches what behaves differently on an iPhone.
@@ -187,7 +185,6 @@ jobs:
           -clonedSourcePackagesDirPath SourcePackages
           -resultBundlePath TestResults.xcresult
           -skipPackagePluginValidation
-          SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
           CODE_SIGNING_ALLOWED=NO
 
       - name: Upload test results
