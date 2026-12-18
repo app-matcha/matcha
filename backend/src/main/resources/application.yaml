@@ -20,9 +20,6 @@ spring:
     hikari:
       maximum-pool-size: ${DATABASE_POOL_SIZE:10}
       minimum-idle: ${DATABASE_POOL_SIZE:10}
-  flyway:
-    baseline-on-migrate: true
-    baseline-version: 0
   jackson:
     property-naming-strategy: SNAKE_CASE
     default-property-inclusion: non_null
