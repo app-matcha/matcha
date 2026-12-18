@@ -6,6 +6,7 @@ import app.matcha.catalog.RestaurantUpdated
 import app.matcha.catalog.domain.BookingLinks
 import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.Dish
+import app.matcha.catalog.domain.GeoPoint
 import app.matcha.catalog.domain.InvalidTransitionException
 import app.matcha.catalog.domain.NotPublishableException
 import app.matcha.catalog.domain.OpeningInterval
@@ -57,6 +58,29 @@ class Curation(
         if (restaurant.status == RestaurantStatus.CLOSED) return
         catalog.setStatus(id, RestaurantStatus.CLOSED, reason)
         if (restaurant.isAnnounced) events.publishEvent(RestaurantClosed(id, reason))
+    }
+
+    /** Renames a place or moves it; a move finds its area again. */
+    fun setPlace(
+        id: UUID,
+        name: String,
+        location: GeoPoint?,
+    ) {
+        val restaurant = locked(id)
+        val clean = name.trim()
+        require(clean.isNotEmpty()) { "A place needs a name" }
+        require(location == null || (location.lat in -MAX_LATITUDE..MAX_LATITUDE && location.lng in -MAX_LONGITUDE..MAX_LONGITUDE)) {
+            "Latitude must be between -90 and 90 and longitude between -180 and 180"
+        }
+        val changed =
+            buildList {
+                if (clean != restaurant.name) add("name")
+                if (location != restaurant.location) add("location")
+            }
+        if (changed.isEmpty()) return
+        catalog.save(restaurant.copy(name = clean, location = location))
+        if ("location" in changed) catalog.assignArea(id)
+        announce(restaurant, changed)
     }
 
     fun setTags(
@@ -221,6 +245,8 @@ class Curation(
 
     private companion object {
         const val MAX_PRICE_LEVEL = 4
+        const val MAX_LATITUDE = 90.0
+        const val MAX_LONGITUDE = 180.0
         val PRICE_RANGE = Regex("""^€\d+(–\d+|\+)$""")
     }
 }

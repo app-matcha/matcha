@@ -20,6 +20,8 @@ open class ProblemException(
     val status: HttpStatus,
     val code: String,
     message: String,
+    /** Extra members of the problem body, such as what is missing. */
+    val properties: Map<String, Any> = emptyMap(),
     cause: Throwable? = null,
 ) : RuntimeException(message, cause)
 
@@ -35,8 +37,9 @@ class BadRequestException(
 class ConflictException(
     code: String,
     message: String,
+    properties: Map<String, Any> = emptyMap(),
     cause: Throwable? = null,
-) : ProblemException(HttpStatus.CONFLICT, code, message, cause)
+) : ProblemException(HttpStatus.CONFLICT, code, message, properties, cause)
 
 @RestControllerAdvice
 class Problems : ResponseEntityExceptionHandler() {
@@ -51,7 +54,7 @@ class Problems : ResponseEntityExceptionHandler() {
             .body(problem(HttpStatus.UNAUTHORIZED, "account_closed", e.message))
 
     @ExceptionHandler(ProblemException::class)
-    fun problem(e: ProblemException) = problem(e.status, e.code, e.message)
+    fun problem(e: ProblemException) = problem(e.status, e.code, e.message).apply { e.properties.forEach(::setProperty) }
 
     override fun handleExceptionInternal(
         ex: Exception,

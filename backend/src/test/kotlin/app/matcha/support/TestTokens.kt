@@ -21,10 +21,16 @@ import java.util.UUID
 object TestTokens {
     val key = RSAKeyGenerator(2048).keyID("test").generate()
     const val SUPABASE_URL = "http://supabase.test"
+    const val ADMIN_EMAIL = "admin@matcha.test"
 
     fun guest(id: UUID = UUID.randomUUID()) = sign(id, anonymous = true)
 
     fun account(id: UUID = UUID.randomUUID()) = sign(id, anonymous = false)
+
+    fun admin(
+        id: UUID = UUID.randomUUID(),
+        email: String = ADMIN_EMAIL,
+    ) = sign(id, anonymous = false, email = email)
 
     fun sign(
         id: UUID,
@@ -33,6 +39,7 @@ object TestTokens {
         issuer: String = "$SUPABASE_URL/auth/v1",
         expiresAt: Instant = Instant.now().plusSeconds(3600),
         providers: List<String> = listOf(if (anonymous) "anonymous" else "email"),
+        email: String? = null,
     ): String {
         val claims =
             JWTClaimsSet
@@ -45,6 +52,7 @@ object TestTokens {
                 .claim("role", "authenticated")
                 .claim("is_anonymous", anonymous)
                 .claim("app_metadata", mapOf("provider" to providers.first(), "providers" to providers))
+                .apply { if (email != null) claim("email", email) }
                 .build()
         return SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.keyID).build(), claims)
             .apply { sign(RSASSASigner(key)) }

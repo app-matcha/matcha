@@ -55,8 +55,8 @@ object ListYaml {
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
 
-    // NOTE: A date means the whole day in Lisbon: starts_at at its first minute, ends_at after its last.
-    private fun instant(
+    /** A date means the whole day in Lisbon: starts_at at its first minute, ends_at after its last. */
+    fun instant(
         text: String,
         endOfDay: Boolean,
     ): Instant? =

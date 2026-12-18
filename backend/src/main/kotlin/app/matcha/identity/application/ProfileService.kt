@@ -212,7 +212,7 @@ class ProfileService(
         return profile.copy(onboardedAt = Instant.now())
     }
 
-    private fun usernameTaken(cause: Throwable? = null) = ConflictException("username_taken", "That username is taken", cause)
+    private fun usernameTaken(cause: Throwable? = null) = ConflictException("username_taken", "That username is taken", cause = cause)
 
     private fun invalid(
         field: String,

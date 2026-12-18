@@ -11,4 +11,9 @@ interface ListRepository {
     fun bySlug(slug: String): CuratedList?
 
     fun live(cityId: String): List<CuratedList>
+
+    /** Every list in any status, for curators, with its items. */
+    fun all(): List<CuratedList>
+
+    fun delete(slug: String): Boolean
 }

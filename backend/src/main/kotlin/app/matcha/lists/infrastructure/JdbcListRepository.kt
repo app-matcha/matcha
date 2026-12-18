@@ -109,6 +109,19 @@ class JdbcListRepository(
             .list()
             .map { it.copy(items = items(it.id)) }
 
+    override fun all(): List<CuratedList> =
+        jdbc
+            .sql("$SELECT_LIST order by city_id, status, featured desc, position, title")
+            .query { rs, _ -> list(rs) }
+            .list()
+            .map { it.copy(items = items(it.id)) }
+
+    override fun delete(slug: String): Boolean =
+        jdbc
+            .sql("delete from lists_list where slug = ?")
+            .param(slug)
+            .update() > 0
+
     private fun items(listId: UUID): List<ListItem> =
         jdbc
             .sql(

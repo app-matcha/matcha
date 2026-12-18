@@ -28,6 +28,8 @@ import tools.jackson.databind.json.JsonMapper
 data class SupabaseProperties(
     val url: String,
     val serviceRoleKey: String = "",
+    /** The publishable key; public by design, the admin page signs in with it. */
+    val anonKey: String = "",
 ) {
     val issuer: String get() = "${url.trimEnd('/')}/auth/v1"
     val jwksUri: String get() = "$issuer/.well-known/jwks.json"
@@ -39,6 +41,7 @@ class SecurityConfig {
     fun securityFilterChain(
         http: HttpSecurity,
         mapper: JsonMapper,
+        admins: AdminAccess,
     ): SecurityFilterChain {
         val unauthorized = Problems.writer(mapper, HttpStatus.UNAUTHORIZED, "unauthorized", "Missing or invalid token")
         val forbidden = Problems.writer(mapper, HttpStatus.FORBIDDEN, "forbidden", "Not allowed")
@@ -47,14 +50,16 @@ class SecurityConfig {
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
                 it
-                    .requestMatchers("/health", "/error")
+                    .requestMatchers("/health", "/error", "/admin", "/admin/**", "/v1/admin/config")
                     .permitAll()
+                    .requestMatchers("/v1/admin/**")
+                    .hasRole(AdminAccess.ROLE)
                     .requestMatchers(EndpointRequest.toAnyEndpoint())
                     .permitAll()
                     .anyRequest()
                     .authenticated()
             }.oauth2ResourceServer {
-                it.jwt { }
+                it.jwt { jwt -> jwt.jwtAuthenticationConverter { admins.authenticate(it) } }
                 it.authenticationEntryPoint { _, response, e ->
                     challenge(response, e)
                     unauthorized(response)

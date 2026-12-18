@@ -128,7 +128,7 @@ class JdbcCatalogRepository(
             .param("areaId", query.areaId, java.sql.Types.VARCHAR)
             .param("beyondArea", query.beyondArea)
             .param("radius", query.radiusM, java.sql.Types.DOUBLE)
-            .param("limit", query.limit)
+            .param(LIMIT, query.limit)
             .param("excluded", query.excluded.joinToString(",", "{", "}"))
             .param("only", query.only?.joinToString(",", "{", "}"), java.sql.Types.VARCHAR)
             .param("prices", query.prices.joinToString(",", "{", "}"))
@@ -276,14 +276,62 @@ class JdbcCatalogRepository(
                 """.trimIndent(),
             ).param("lat", near?.lat, java.sql.Types.DOUBLE)
             .param("lng", near?.lng, java.sql.Types.DOUBLE)
-            .param("pattern", "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
-            .param("limit", limit)
+            .param(PATTERN, likePattern(text))
+            .param(LIMIT, limit)
             .query { rs, _ -> DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject(DISTANCE_M) as Int?, null) }
             .list()
 
     override fun replaceHighlights(highlights: Map<UUID, Highlight>) {
         jdbc.sql("delete from catalog_highlight").update()
         highlights.forEach { (id, kind) ->
+            jdbc
+                .sql("insert into catalog_highlight (restaurant_id, kind) values (?, ?)")
+                .params(id, kind.value)
+                .update()
+        }
+    }
+
+    override fun browse(
+        text: String?,
+        status: RestaurantStatus?,
+        limit: Int,
+        offset: Int,
+    ): Pair<Int, List<UUID>> {
+        val where =
+            """
+            where (cast(:status as text) is null or r.status = cast(:status as text))
+              and (cast(:pattern as text) is null or r.name ilike cast(:pattern as text) or r.slug ilike cast(:pattern as text))
+            """.trimIndent()
+        val pattern =
+            text
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let(::likePattern)
+        val total =
+            jdbc
+                .sql("select count(*) from catalog_restaurant r $where")
+                .param(STATUS, status?.value, java.sql.Types.VARCHAR)
+                .param(PATTERN, pattern, java.sql.Types.VARCHAR)
+                .query(Int::class.java)
+                .single()
+        val ids =
+            jdbc
+                .sql("select r.id from catalog_restaurant r $where order by r.updated_at desc, r.name limit :limit offset :offset")
+                .param(STATUS, status?.value, java.sql.Types.VARCHAR)
+                .param(PATTERN, pattern, java.sql.Types.VARCHAR)
+                .param(LIMIT, limit)
+                .param("offset", offset)
+                .query { rs, _ -> rs.getObject("id", UUID::class.java) }
+                .list()
+        return total to ids
+    }
+
+    override fun setHighlight(
+        id: UUID,
+        kind: Highlight?,
+    ) {
+        jdbc.sql("delete from catalog_highlight where restaurant_id = ?").param(id).update()
+        if (kind != null) {
             jdbc
                 .sql("insert into catalog_highlight (restaurant_id, kind) values (?, ?)")
                 .params(id, kind.value)
@@ -619,9 +667,15 @@ class JdbcCatalogRepository(
 
     private companion object {
         const val DISTANCE_M = "distance_m"
+        const val LIMIT = "limit"
+        const val PATTERN = "pattern"
+        const val STATUS = "status"
         const val SELECT_RESTAURANT =
             "select id, slug, status, name, address, phone, website, " +
                 "ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng, area_id, price_level, " +
                 "hero_photo_url, booking_url, booking_provider, price_range, menu_url, source, external_id, verified_at, status_reason, published_at from catalog_restaurant"
     }
 }
+
+/** A LIKE pattern that matches [text] anywhere, with its wildcards escaped. */
+private fun likePattern(text: String) = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"

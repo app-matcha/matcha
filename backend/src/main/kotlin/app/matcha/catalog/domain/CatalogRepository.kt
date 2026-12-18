@@ -85,6 +85,20 @@ interface CatalogRepository {
 
     fun details(id: UUID): RestaurantDetails?
 
+    /** Places in any status whose name or slug contains [text], newest change first, and how many there are. */
+    fun browse(
+        text: String?,
+        status: RestaurantStatus?,
+        limit: Int,
+        offset: Int,
+    ): Pair<Int, List<UUID>>
+
+    /** Marks one place as hot or new, or clears its mark when [kind] is null. */
+    fun setHighlight(
+        id: UUID,
+        kind: Highlight?,
+    )
+
     /** The stored copy of the photo saved under [key], if it was copied from [sourceUrl]. */
     fun storedPhoto(
         key: String,
