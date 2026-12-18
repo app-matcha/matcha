@@ -51,6 +51,14 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             }
             .scrollDisabled(!isExpanded)
             .scrollIndicators(.hidden)
+            // Pulling the expanded list down past its top lowers the sheet, like the system sheets do.
+            .onScrollGeometryChange(for: Bool.self) {
+                $0.contentOffset.y + $0.contentInsets.top < -Self.pullToCollapse
+            } action: { _, pulled in
+                if pulled && isExpanded {
+                    withAnimation(animation) { isExpanded = false }
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {
@@ -59,6 +67,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 .shadow(color: .black.opacity(0.12), radius: 12, y: -2)
                 .ignoresSafeArea(edges: .bottom)
         }
+        // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
+        .contentShape(UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
         .overlay(alignment: .topTrailing) {
             if !isExpanded {
                 accessory
@@ -68,12 +78,26 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             }
         }
         .gesture(drag, isEnabled: !isExpanded)
-        .offset(y: max(0, restingOffset + dragOffset))
+        .offset(y: offset)
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
     }
 
+    private static let pullToCollapse = 70.0
+    /// How far a slow drag has to go to switch, as a share of the distance between the two stops.
+    private static let switchShare = 0.2
+
+    private var collapsedOffset: Double { height * collapsedTop }
+
     private var restingOffset: Double {
-        isExpanded ? 0 : height * collapsedTop
+        isExpanded ? 0 : collapsedOffset
+    }
+
+    /// Follows the finger between the two stops, and gives way only a little past them.
+    private var offset: Double {
+        let target = restingOffset + dragOffset
+        if target < 0 { return target / 4 }
+        if target > collapsedOffset { return collapsedOffset + (target - collapsedOffset) / 4 }
+        return target
     }
 
     private var animation: Animation? {
@@ -86,11 +110,14 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 state = value.translation.height
             }
             .onEnded { value in
-                let distance = value.predictedEndTranslation.height
+                // A flick goes by where it would land; a slow drag by how far it went.
+                let predicted = value.predictedEndTranslation.height
+                let travel = abs(predicted) > abs(value.translation.height) ? predicted : value.translation.height
+                let threshold = collapsedOffset * Self.switchShare
                 withAnimation(animation) {
-                    if distance < -80 {
+                    if travel < -threshold {
                         isExpanded = true
-                    } else if distance > 80 {
+                    } else if travel > threshold {
                         isExpanded = false
                     }
                 }
