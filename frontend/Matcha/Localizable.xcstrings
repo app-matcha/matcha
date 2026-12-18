@@ -102,9 +102,6 @@
     "Call to book" : {
       "comment" : "Booking drawer: calls the restaurant to book a table"
     },
-    "Cancel" : {
-      "comment" : "Explore search: button that closes search"
-    },
     "Can’t find it? Check spam or promotions. The code works for 10 minutes." : {
       "comment" : "Enter code: help text under the code boxes"
     },
@@ -735,7 +732,7 @@
       }
     },
     "%lld places" : {
-      "comment" : "Explore search: how many places a search found\nList card: how many places the list has",
+      "comment" : "List card: how many places the list has",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -794,12 +791,6 @@
     },
     "Badges" : {
       "comment" : "Badges: screen title\nProfile: title of the badges section"
-    },
-    "Clear" : {
-      "comment" : "Explore search: button that clears the typed search"
-    },
-    "Close search" : {
-      "comment" : "Explore: button that clears the search shown on the map"
     },
     "Couldn’t load Explore" : {
       "comment" : "Explore: message when the places fail to load"

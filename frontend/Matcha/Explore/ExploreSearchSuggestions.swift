@@ -1,54 +1,28 @@
 //
-//  ExploreSearchView.swift
+//  ExploreSearchSuggestions.swift
 //  Matcha
 //
 
 import SwiftUI
 
-/// Search over Explore's places and lists: recent searches until the user types, then matches as they type.
-struct ExploreSearchView: View {
+/// What shows in Explore's sheet while the search field is being typed in: recent searches until the user types,
+/// then matches as they type.
+struct ExploreSearchSuggestions: View {
     @Bindable var viewModel: ExploreViewModel
     let onOpenPlace: (ListPlace) -> Void
     let onOpenList: (PlaceList) -> Void
-    /// Called after a search runs or the user cancels.
-    let onClose: () -> Void
-
-    @FocusState private var isFocused: Bool
-    @ScaledMetric(relativeTo: .body) private var fieldHeight = 48.0
+    /// Called after a search runs from a suggestion.
+    let onSearch: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                field
-                Button(action: cancel) {
-                    Text("Cancel", comment: "Explore search: button that closes search")
-                        .font(.matchaBodyStrong)
-                        .foregroundStyle(.v2PrimaryText)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(.rect)
-                }
+        LazyVStack(alignment: .leading, spacing: 16) {
+            if viewModel.query.trimmingCharacters(in: .whitespaces).isEmpty {
+                recent
+            } else {
+                matches
             }
-            .padding(.horizontal, .screenMargin)
-            .padding(.vertical, 8)
-
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    if viewModel.query.trimmingCharacters(in: .whitespaces).isEmpty {
-                        recent
-                    } else {
-                        matches
-                    }
-                }
-                .padding(.horizontal, .screenMargin)
-                .padding(.vertical, 8)
-            }
-            .scrollDismissesKeyboard(.interactively)
         }
-        .background(.v2Bg)
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape, cancel)
-        .onAppear { isFocused = true }
+        .padding(.horizontal, .screenMargin)
         .task(id: viewModel.query) {
             do {
                 try await Task.sleep(for: .milliseconds(300))
@@ -59,56 +33,6 @@ struct ExploreSearchView: View {
         }
     }
 
-    private func cancel() {
-        viewModel.query = ""
-        onClose()
-    }
-
-    private var field: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.v2Text2)
-                .accessibilityHidden(true)
-            TextField(
-                text: $viewModel.query,
-                prompt: Text("Search restaurants", comment: "Explore: placeholder of the search field")
-            ) {
-                Text("Search restaurants", comment: "Explore: placeholder of the search field")
-            }
-            .font(.matchaBody)
-            .foregroundStyle(.v2Text)
-            .focused($isFocused)
-            .submitLabel(.search)
-            .autocorrectionDisabled()
-            .accessibilityAddTraits(.isSearchField)
-            .onSubmit {
-                Task {
-                    await viewModel.submit()
-                    onClose()
-                }
-            }
-            if !viewModel.query.isEmpty {
-                Button {
-                    viewModel.query = ""
-                } label: {
-                    Label {
-                        Text("Clear", comment: "Explore search: button that clears the typed search")
-                    } icon: {
-                        Image(systemName: "xmark.circle.fill")
-                    }
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(.v2Text3)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(.rect)
-                }
-            }
-        }
-        .padding(.horizontal, 14)
-        .frame(minHeight: fieldHeight)
-        .background(.v2Surface, in: .rect(cornerRadius: 14))
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.v2Line, lineWidth: 2) }
-    }
-
     @ViewBuilder private var recent: some View {
         if !viewModel.recentSearches.isEmpty {
             sectionTitle(Text("Recent", comment: "Explore search: title above the user's recent searches"))
@@ -116,7 +40,7 @@ struct ExploreSearchView: View {
                 Button {
                     Task {
                         await viewModel.runRecent(text)
-                        onClose()
+                        onSearch()
                     }
                 } label: {
                     SearchResultRow(
@@ -137,7 +61,7 @@ struct ExploreSearchView: View {
             Button {
                 Task {
                     await viewModel.showCuisine(cuisine)
-                    onClose()
+                    onSearch()
                 }
             } label: {
                 SearchResultRow(
@@ -207,13 +131,25 @@ struct ExploreSearchView: View {
 
 #Preview("Light") {
     @Previewable @State var viewModel = ExploreViewModel()
-    ExploreSearchView(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onClose: {})
-        .task { await viewModel.load() }
+    ScrollView {
+        ExploreSearchSuggestions(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: {})
+    }
+    .background(.v2Bg)
+    .task {
+        await viewModel.load()
+        viewModel.remember("Ramen")
+    }
 }
 
 #Preview("Dark") {
     @Previewable @State var viewModel = ExploreViewModel()
-    ExploreSearchView(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onClose: {})
-        .task { await viewModel.load() }
-        .preferredColorScheme(.dark)
+    ScrollView {
+        ExploreSearchSuggestions(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: {})
+    }
+    .background(.v2Bg)
+    .task {
+        await viewModel.load()
+        viewModel.query = "sea"
+    }
+    .preferredColorScheme(.dark)
 }

@@ -13,6 +13,8 @@ struct ExploreView: View {
     @State private var isExpanded = false
     @State private var isSearching = false
     @State private var sheetHeight = 0.0
+    @State private var keyboardBottom = 0.0
+    @State private var restingBottom = 0.0
     @State private var position = MapCameraPosition.region(ExploreMap.lisbon)
     @Namespace private var mapScope
 
@@ -25,18 +27,37 @@ struct ExploreView: View {
                 // Keeps the Apple Maps logo, Legal link and automatic framing above the sheet.
                 .safeAreaPadding(.bottom, sheetHeight)
                 .ignoresSafeArea()
-                .accessibilityHidden(isExpanded || isSearching)
+                .accessibilityHidden(isExpanded)
 
-                ExploreSheet(isExpanded: $isExpanded, visibleHeight: $sheetHeight) {
-                    if let result = viewModel.searchResult {
-                        ExploreSearchHeader(result: result) {
-                            withAnimation(animation) { viewModel.clearSearch() }
-                        }
-                    } else {
-                        ExploreSearchField { withAnimation(animation) { isSearching = true } }
-                    }
+                ExploreSheet(
+                    isExpanded: $isExpanded,
+                    visibleHeight: $sheetHeight,
+                    contentBottomInset: isSearching ? keyboardHeight : 0
+                ) {
+                    SystemSearchBar(
+                        text: $viewModel.query,
+                        isFocused: $isSearching,
+                        prompt: String(
+                            localized: "Search restaurants",
+                            comment: "Explore: placeholder of the search field"
+                        ),
+                        onSubmit: submit,
+                        onCancel: cancelSearch
+                    )
+                    // NOTE: the system bar insets its field by 8 points on each side; this lines the field up with
+                    // the sheet's content.
+                    .padding(.horizontal, -8)
                 } content: {
-                    if let result = viewModel.searchResult {
+                    if isSearching {
+                        ExploreSearchSuggestions(viewModel: viewModel) { place in
+                            path.append(RestaurantRoute(restaurantID: place.restaurantID))
+                        } onOpenList: { list in
+                            path.append(ListRoute(listID: list.id))
+                        } onSearch: {
+                            isSearching = false
+                            withAnimation(animation) { isExpanded = false }
+                        }
+                    } else if let result = viewModel.searchResult {
                         ExploreSearchResults(result: result)
                     } else {
                         ExploreLists(viewModel: viewModel, onShowOnMap: showOnMap) {
@@ -48,32 +69,30 @@ struct ExploreView: View {
                         .buttonBorderShape(.circle)
                         .tint(.v2Text)
                 }
-                .accessibilityHidden(isSearching)
-
-                if isSearching {
-                    ExploreSearchView(viewModel: viewModel) { place in
-                        path.append(RestaurantRoute(restaurantID: place.restaurantID))
-                    } onOpenList: { list in
-                        path.append(ListRoute(listID: list.id))
-                    } onClose: {
-                        withAnimation(animation) {
-                            isSearching = false
-                            if viewModel.searchResult != nil { isExpanded = false }
-                        }
-                    }
-                    .transition(.opacity)
-                }
+                .accessibilityAction(.escape) { if isSearching { cancelSearch() } }
+                // NOTE: the sheet keeps its stops when the keyboard opens, so it doesn't jump up and drop back down;
+                // the content gets room for the keyboard instead.
+                .ignoresSafeArea(.keyboard)
             }
-            // NOTE: the expanded sheet stops at the safe area, so this fills the status bar above it.
-            .overlay(alignment: .top) {
-                if isExpanded || isSearching {
-                    Color.v2Bg
-                        .frame(height: 0)
-                        .ignoresSafeArea(edges: .top)
-                }
+            // Two probes that differ only by the keyboard, giving how much of the screen it covers.
+            .background {
+                Color.clear
+                    .onGeometryChange(for: Double.self) { $0.safeAreaInsets.bottom } action: { keyboardBottom = $0 }
+                Color.clear
+                    .ignoresSafeArea(.keyboard)
+                    .onGeometryChange(for: Double.self) { $0.safeAreaInsets.bottom } action: { restingBottom = $0 }
             }
             .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)
+            .onChange(of: isSearching) { _, searching in
+                if searching { withAnimation(animation) { isExpanded = true } }
+            }
+            // Clearing the field of a search that ran takes its pins off the map too.
+            .onChange(of: viewModel.query) { _, query in
+                if query.isEmpty && !isSearching && viewModel.searchResult != nil {
+                    withAnimation(animation) { viewModel.clearSearch() }
+                }
+            }
             .onChange(of: pins.map(\.id)) {
                 withAnimation(animation) { position = .automatic }
             }
@@ -96,6 +115,25 @@ struct ExploreView: View {
 
     private var animation: Animation? {
         reduceMotion ? nil : .snappy
+    }
+
+    private var keyboardHeight: Double {
+        max(0, keyboardBottom - restingBottom)
+    }
+
+    private func submit() {
+        Task {
+            await viewModel.submit()
+            withAnimation(animation) { isExpanded = false }
+        }
+    }
+
+    private func cancelSearch() {
+        isSearching = false
+        withAnimation(animation) {
+            viewModel.clearSearch()
+            isExpanded = false
+        }
     }
 
     private func showOnMap(title: String, places: [ListPlace]) {
