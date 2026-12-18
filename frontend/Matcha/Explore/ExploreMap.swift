@@ -37,6 +37,14 @@ struct ExploreMap: View {
     )
 }
 
+// NOTE: compared by its pins alone, so the annotations aren't rebuilt each time the screen around the map changes.
+// The camera reaches the map through its binding, and `onOpen` only adds to the navigation path.
+extension ExploreMap: Equatable {
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.pins.map(\.id) == rhs.pins.map(\.id)
+    }
+}
+
 #if DEBUG
     #Preview("Light") {
         @Previewable @State var position = MapCameraPosition.region(ExploreMap.lisbon)

@@ -38,9 +38,12 @@ final class LiveListsService: ListsService {
         return Shelves(hot: response.hot.map(place), new: response.new.map(place))
     }
 
-    /// The server needs at least two characters, so a shorter query finds nothing without asking.
+    /// The server needs at least this many characters to search.
+    static let minimumSearchLength = 2
+
+    /// A query too short for the server finds nothing without asking.
     func search(_ text: String, near: CLLocationCoordinate2D?) async throws -> [ListPlace] {
-        guard text.count >= 2 else { return [] }
+        guard text.count >= Self.minimumSearchLength else { return [] }
         return try await api.fetch(API.search(text, near: near)).map(place)
     }
 

@@ -21,7 +21,7 @@ struct MenuSection: View {
                     } label: {
                         Color.v2Subtle
                             .frame(width: width, height: width * 4 / 3)
-                            .overlay { RemotePhoto(url: photoURLs[index]) }
+                            .overlay { RemotePhoto(url: photoURLs[index], size: .medium) }
                             .clipShape(.rect(cornerRadius: .radius300))
                     }
                     .buttonStyle(.plain)

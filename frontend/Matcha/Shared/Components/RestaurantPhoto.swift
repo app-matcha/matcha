@@ -8,6 +8,7 @@ import SwiftUI
 struct RestaurantPhoto: View {
     let restaurant: Restaurant
     var index = 0
+    var size = PhotoSize.large
 
     var body: some View {
         if let photo = restaurant.photos.dropFirst(index).first ?? restaurant.photos.first {
@@ -17,7 +18,7 @@ struct RestaurantPhoto: View {
                 .scaledToFill()
                 .accessibilityHidden(true)
         } else if let url = restaurant.photoURLs.dropFirst(index).first ?? restaurant.photoURLs.first {
-            RemotePhoto(url: url)
+            RemotePhoto(url: url, size: size)
         }
     }
 }

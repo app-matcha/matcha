@@ -15,8 +15,8 @@ struct SystemSearchBar: UIViewRepresentable {
     @Binding var text: String
     /// True while the field is being typed in; setting it false lowers the keyboard.
     @Binding var isFocused: Bool
-    /// How far the keyboard reaches up the window, or 0 while it's closed.
-    @Binding var keyboardHeight: Double
+    /// Where the keyboard's top edge sits in the window, or infinity while it's closed.
+    @Binding var keyboardTop: Double
     let prompt: String
     let onSubmit: () -> Void
     /// Called when the close button beside the field is tapped.
@@ -45,12 +45,13 @@ struct SystemSearchBar: UIViewRepresentable {
     func updateUIView(_ searchBar: UISearchBar, context: Context) {
         context.coordinator.parent = self
         if searchBar.text != text { searchBar.text = text }
-        searchBar.placeholder = prompt
-        if !isFocused, searchBar.isFirstResponder { searchBar.resignFirstResponder() }
+        if searchBar.placeholder != prompt { searchBar.placeholder = prompt }
+        if !isFocused, searchBar.isFirstResponder { context.coordinator.lowerKeyboard() }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISearchBar, context _: Context) -> CGSize? {
-        let width = proposal.width ?? uiView.intrinsicContentSize.width
+        // NOTE: the bar has no width of its own to offer.
+        guard let width = proposal.width, width.isFinite else { return nil }
         let fitting = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         return CGSize(width: width, height: fitting.height)
     }
@@ -68,12 +69,24 @@ struct SystemSearchBar: UIViewRepresentable {
             self.parent = parent
         }
 
+        /// Lowers the keyboard once SwiftUI has finished the update that asked for it.
+        func lowerKeyboard() {
+            // NOTE: resigning moves the keyboard at once; inside `updateUIView` that lands mid-update, which SwiftUI
+            // reports as a cycle and can hang on until the system kills the app.
+            Task {
+                guard let searchBar, !parent.isFocused, searchBar.isFirstResponder else { return }
+                searchBar.resignFirstResponder()
+            }
+        }
+
         @objc func keyboardWillChangeFrame(_ notification: Notification) {
             guard let window = searchBar?.window,
                 let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
             else { return }
             let keyboard = window.convert(frame, from: nil)
-            parent.keyboardHeight = max(0, window.bounds.maxY - keyboard.minY)
+            let top = keyboard.minY < window.bounds.maxY ? keyboard.minY : .infinity
+            // NOTE: the keyboard can move while SwiftUI is updating, and state can't be written then.
+            Task { parent.keyboardTop = top }
         }
 
         func searchBar(_: UISearchBar, textDidChange searchText: String) {
@@ -87,11 +100,14 @@ struct SystemSearchBar: UIViewRepresentable {
 
         func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
             searchBar.setShowsCancelButton(false, animated: true)
-            parent.isFocused = false
+            // NOTE: the bar also loses the keyboard when its tab is left, which happens during a SwiftUI update.
+            Task {
+                if parent.isFocused, !searchBar.isFirstResponder { parent.isFocused = false }
+            }
         }
 
-        func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
-            searchBar.resignFirstResponder()
+        func searchBarSearchButtonClicked(_: UISearchBar) {
+            // The keyboard stays until the search runs; one that can't, such as a single letter, leaves it up.
             parent.onSubmit()
         }
 
@@ -105,11 +121,11 @@ struct SystemSearchBar: UIViewRepresentable {
 #Preview("Light") {
     @Previewable @State var text = ""
     @Previewable @State var isFocused = false
-    @Previewable @State var keyboardHeight = 0.0
+    @Previewable @State var keyboardTop = Double.infinity
     SystemSearchBar(
         text: $text,
         isFocused: $isFocused,
-        keyboardHeight: $keyboardHeight,
+        keyboardTop: $keyboardTop,
         prompt: "Search restaurants",
         onSubmit: NoAction.run,
         onCancel: NoAction.run
@@ -121,11 +137,11 @@ struct SystemSearchBar: UIViewRepresentable {
 #Preview("Dark") {
     @Previewable @State var text = "Seafood"
     @Previewable @State var isFocused = false
-    @Previewable @State var keyboardHeight = 0.0
+    @Previewable @State var keyboardTop = Double.infinity
     SystemSearchBar(
         text: $text,
         isFocused: $isFocused,
-        keyboardHeight: $keyboardHeight,
+        keyboardTop: $keyboardTop,
         prompt: "Search restaurants",
         onSubmit: NoAction.run,
         onCancel: NoAction.run

@@ -28,11 +28,13 @@ struct BadgeShare {
     /// Loads the card's place photos into `PhotoLoader`, which `ImageRenderer` draws from, as it can't wait for them.
     /// Says whether any were missing, so a card drawn before is out of date.
     @MainActor static func loadPhotos(of progress: ListProgress, into photos: PhotoLoader) async -> Bool {
-        let missing = progress.list.places.compactMap(\.photos.first).filter { photos.cached($0) == nil }
+        // The same size the card draws them at, as the loader keeps each size apart.
+        let missing = progress.list.places.compactMap(\.photos.first)
+            .filter { photos.cached($0, size: .small) == nil }
         guard !missing.isEmpty else { return false }
-        photos.prefetch(missing)
+        photos.prefetch(missing, size: .small)
         for url in missing {
-            await photos.load(url)
+            await photos.load(url, size: .small)
         }
         return true
     }

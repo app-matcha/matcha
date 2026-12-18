@@ -15,7 +15,7 @@ struct PlaceSquareCard: View {
         VStack(alignment: .leading, spacing: .space200) {
             Color.v2Subtle
                 .aspectRatio(1, contentMode: .fit)
-                .overlay { ListPhoto(url: place.photos.first) }
+                .overlay { ListPhoto(url: place.photos.first, size: .medium) }
                 .clipShape(.rect(cornerRadius: .radius500))
                 .contentShape(.rect(cornerRadius: .radius500))
             VStack(alignment: .leading, spacing: .space050) {

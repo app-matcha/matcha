@@ -19,7 +19,7 @@ struct ListInsetPhotos: View {
                 Color.v2Subtle
                     .frame(maxWidth: .infinity)
                     .frame(height: height)
-                    .overlay { ListPhoto(url: photo) }
+                    .overlay { ListPhoto(url: photo, size: photos.count > 1 ? .medium : .large) }
                     .clipShape(.rect(cornerRadius: .radius500))
                     .contentShape(.rect(cornerRadius: .radius500))
             }

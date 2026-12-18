@@ -8,16 +8,16 @@ import SwiftUI
 /// A place's or a list's photo from the network, or a plain placeholder when there is none yet.
 struct ListPhoto: View {
     let url: URL?
-    /// Small spots like pins and rows leave the icon out.
-    var showsIcon = true
+    var size = PhotoSize.large
 
     var body: some View {
         if let url {
-            RemotePhoto(url: url)
+            RemotePhoto(url: url, size: size)
         } else {
             Color.v2Subtle
                 .overlay {
-                    if showsIcon {
+                    // Pins and rows are too small for the icon.
+                    if size != .small {
                         Image(systemName: "fork.knife")
                             .font(.title)
                             .foregroundStyle(.v2Line)

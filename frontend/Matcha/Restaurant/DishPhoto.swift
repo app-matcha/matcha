@@ -7,6 +7,7 @@ import SwiftUI
 
 struct DishPhoto: View {
     let dish: Dish
+    var size = PhotoSize.large
 
     var body: some View {
         if let photo = dish.photo {
@@ -16,7 +17,7 @@ struct DishPhoto: View {
                 .scaledToFill()
                 .accessibilityHidden(true)
         } else if let url = dish.photoURL {
-            RemotePhoto(url: url)
+            RemotePhoto(url: url, size: size)
         }
     }
 }

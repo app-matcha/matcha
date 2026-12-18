@@ -16,18 +16,26 @@ import OSLog
     private(set) var places: [ListPlace] = []
     private(set) var hot: [ListPlace] = []
     private(set) var new: [ListPlace] = []
-    private(set) var matchingPlaces: [ListPlace] = []
     private(set) var recentSearches: [String]
-    private(set) var searchResult: ExploreSearchResult?
 
-    /// True when the search for what is typed failed, as opposed to finding nothing.
-    private(set) var isSearchFailed = false
-    var query = ""
+    /// The search that ran, which the map and the lowered sheet show.
+    private(set) var searchResult: ExploreSearchResult?
+    var query = "" {
+        didSet {
+            if query.isEmpty {
+                searchResult = nil
+                matches = nil
+            }
+        }
+    }
 
     private let service: any ListsService
     private let defaults: UserDefaults
     private let logger = Logger(subsystem: Constants.logSubsystem, category: "explore")
     private var near: CLLocationCoordinate2D?
+
+    /// What was found for the query as it was typed, offered under the field.
+    private var matches: ExploreSearchResult?
 
     init(service: any ListsService, defaults: UserDefaults = .standard) {
         self.service = service
@@ -43,13 +51,36 @@ import OSLog
         lists.filter { $0.id != featuredList?.id }
     }
 
+    /// The pins on the map: the search result being shown, otherwise every place.
+    var pins: [ListPlace] {
+        (searchResult?.places ?? places).filter { $0.coordinate != nil }
+    }
+
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    var hasQuery: Bool {
+        !trimmedQuery.isEmpty
+    }
+
+    /// True while what is typed isn't the search that ran, which is when the suggestions show.
+    var hasUnrunQuery: Bool {
+        hasQuery && searchResult?.title != trimmedQuery
+    }
+
+    var matchingPlaces: [ListPlace] {
+        matches?.places ?? []
+    }
+
+    var matchingLists: [PlaceList] {
+        guard hasQuery else { return [] }
+        return lists.filter { $0.title.localizedStandardContains(trimmedQuery) }
+    }
+
     /// The cuisine word the query starts, such as "Seafood" for "sea", offered as "every place of that kind".
     var suggestedCuisine: String? {
-        guard !trimmedQuery.isEmpty else { return nil }
+        guard hasQuery else { return nil }
         let words = (places + matchingPlaces).flatMap { $0.cuisine.components(separatedBy: " · ") }
         var seen = Set<String>()
         let cuisines = words.filter { !$0.isEmpty && seen.insert($0).inserted }
@@ -58,9 +89,16 @@ import OSLog
         }
     }
 
-    var matchingLists: [PlaceList] {
-        guard !trimmedQuery.isEmpty else { return [] }
-        return lists.filter { $0.title.localizedStandardContains(trimmedQuery) }
+    /// True when the lookup for what is typed failed, as opposed to finding nothing.
+    var isSearchFailed: Bool {
+        matches?.title == trimmedQuery && matches?.isFailed == true
+    }
+
+    /// True once the lookup for what is typed has come back with nothing to suggest.
+    var findsNothing: Bool {
+        matches?.title == trimmedQuery && !isSearchFailed
+            && trimmedQuery.count >= LiveListsService.minimumSearchLength
+            && suggestedCuisine == nil && matchingPlaces.isEmpty && matchingLists.isEmpty
     }
 
     static let recentSearchesKey = "exploreRecentSearches"
@@ -98,63 +136,51 @@ import OSLog
         ListProgress(list: list, visits: visits)
     }
 
-    /// The pins on the map: the search result or shelf being shown, otherwise every place.
-    func pins() -> [ListPlace] {
-        (searchResult?.places ?? places).filter { $0.coordinate != nil }
+    func places(on shelf: ShelfRoute) -> [ListPlace] {
+        switch shelf {
+        case .hot: hot
+        case .new: new
+        }
     }
 
-    /// Shows a shelf's places on the map, like a search, after its See all.
-    func showShelf(title: String, places: [ListPlace]) {
-        searchResult = ExploreSearchResult(title: title, outcome: .success(places))
-    }
-
-    /// Finds the places for what is typed so far.
-    func search() async {
+    /// Finds the places to suggest for what is typed so far.
+    func findMatches() async {
         let text = trimmedQuery
         guard !text.isEmpty else {
-            matchingPlaces = []
-            isSearchFailed = false
+            matches = nil
             return
         }
-        let found = await matches(for: text)
-        guard text == trimmedQuery else { return }
-        switch found {
-        case .success(let places):
-            matchingPlaces = places
-            isSearchFailed = false
-        case .failure:
-            matchingPlaces = []
-            isSearchFailed = true
-        }
+        // The suggestions come back on screen with what they already found.
+        if let matches, matches.title == text, !matches.isFailed { return }
+        let found = await found(for: text)
+        // A lookup cancelled by the next character isn't a failure.
+        guard text == trimmedQuery, !Task.isCancelled else { return }
+        matches = ExploreSearchResult(title: text, outcome: found)
     }
 
-    /// Shows every place of `cuisine` on the map.
-    func showCuisine(_ cuisine: String) async {
-        remember(cuisine)
-        searchResult = ExploreSearchResult(title: cuisine, outcome: await matches(for: cuisine))
+    /// Puts `text` in the field and shows every place whose name or cuisine matches it on the map. A search that
+    /// fails shows as failed; one that finds places is remembered.
+    ///
+    /// - Returns: False if `text` is too short to search for, or the field changed before the search came back.
+    func search(for text: String) async -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= LiveListsService.minimumSearchLength else { return false }
+        query = text
+        let found = await found(for: text)
+        guard text == trimmedQuery else { return false }
+        let result = ExploreSearchResult(title: text, outcome: found)
+        if !result.isFailed { remember(text) }
+        searchResult = result
+        return true
     }
 
-    /// Runs the typed query: every place whose name or cuisine matches.
-    func submit() async {
-        let text = trimmedQuery
-        guard !text.isEmpty else { return }
-        remember(text)
-        searchResult = ExploreSearchResult(title: text, outcome: await matches(for: text))
-    }
-
-    private func matches(for text: String) async -> Result<[ListPlace], any Error> {
+    private func found(for text: String) async -> Result<[ListPlace], any Error> {
         do {
             return .success(try await service.search(text, near: near))
         } catch {
             logger.error("Couldn’t search Explore: \(error.localizedDescription)")
             return .failure(error)
         }
-    }
-
-    /// A recent search runs again as it was typed.
-    func runRecent(_ text: String) async {
-        query = text
-        await submit()
     }
 
     func remember(_ text: String) {
@@ -165,10 +191,7 @@ import OSLog
     }
 
     func clearSearch() {
-        searchResult = nil
         query = ""
-        matchingPlaces = []
-        isSearchFailed = false
     }
 
     enum Phase {
