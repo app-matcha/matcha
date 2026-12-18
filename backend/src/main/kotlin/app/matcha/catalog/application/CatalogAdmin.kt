@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-/** The admin page's view of the catalog: any place in any status, edited through [Curation] and [CuratedPhotos]. */
+/** The admin app's view of the catalog: any place in any status, edited through [Curation] and [CuratedPhotos]. */
 @Service
 @Transactional
 class CatalogAdmin(

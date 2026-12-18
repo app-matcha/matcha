@@ -7,21 +7,17 @@ import MapKit
 import SwiftUI
 
 struct ExploreView: View {
-    let services: AppServices
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var viewModel: ExploreViewModel
+    @State private var viewModel = ExploreViewModel()
     @State private var path = NavigationPath()
     @State private var isExpanded = false
     @State private var isSearching = false
     @State private var sheetHeight = 0.0
+    @State private var keyboardHeight = 0.0
+    /// Half a map pin, with room for its ring and shadow.
+    @ScaledMetric(relativeTo: .body) private var pinMargin = 28.0
     @State private var position = MapCameraPosition.region(ExploreMap.lisbon)
     @Namespace private var mapScope
-
-    init(services: AppServices) {
-        self.services = services
-        _viewModel = State(initialValue: ExploreViewModel(service: services.lists))
-    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -31,44 +27,87 @@ struct ExploreView: View {
                 }
                 // Keeps the Apple Maps logo, Legal link and automatic framing above the sheet.
                 .safeAreaPadding(.bottom, sheetHeight)
+                // NOTE: automatic framing fits the pins' points, not their photos, so without this margin the pins
+                // nearest an edge show only half, cut off by the sheet or the status bar.
+                .safeAreaPadding(pinMargin)
                 .ignoresSafeArea()
-                .accessibilityHidden(isExpanded || isSearching)
+                .accessibilityHidden(isExpanded)
 
-                sheet
-
-                if isSearching {
-                    ExploreSearchView(viewModel: viewModel) { place in
-                        path.append(RestaurantRoute(restaurantID: place.restaurantID))
-                    } onOpenList: { list in
-                        path.append(ListRoute(listID: list.id))
-                    } onClose: {
-                        withAnimation(animation) {
+                ExploreSheet(
+                    isExpanded: $isExpanded,
+                    visibleHeight: $sheetHeight,
+                    keyboardHeight: isSearching ? keyboardHeight : 0,
+                    showsHandle: !isSearching
+                ) {
+                    SystemSearchBar(
+                        text: $viewModel.query,
+                        isFocused: $isSearching,
+                        keyboardHeight: $keyboardHeight,
+                        prompt: String(
+                            localized: "Search restaurants",
+                            comment: "Explore: placeholder of the search field"
+                        ),
+                        onSubmit: submit,
+                        onCancel: cancelSearch
+                    )
+                    // NOTE: the system bar insets its field by 8 points on each side; this lines the field up with
+                    // the sheet's content.
+                    .padding(.horizontal, -8)
+                } content: {
+                    if isSearching {
+                        ExploreSearchSuggestions(viewModel: viewModel) { place in
+                            path.append(RestaurantRoute(restaurantID: place.restaurantID))
+                        } onOpenList: { list in
+                            path.append(ListRoute(listID: list.id))
+                        } onSearch: {
                             isSearching = false
-                            if viewModel.searchResult != nil { isExpanded = false }
+                            withAnimation(animation) { isExpanded = false }
+                        }
+                    } else if let result = viewModel.searchResult {
+                        ExploreSearchResults(result: result)
+                    } else {
+                        ExploreLists(viewModel: viewModel, onShowOnMap: showOnMap) {
+                            await viewModel.load(near: await LocationService.shared.current())
                         }
                     }
-                    .transition(.opacity)
+                } accessory: {
+                    MapUserLocationButton(scope: mapScope)
+                        .buttonBorderShape(.circle)
+                        .tint(.v2Text)
                 }
-            }
-            // NOTE: the expanded sheet stops at the safe area, so this fills the status bar above it.
-            .overlay(alignment: .top) {
-                if isExpanded || isSearching {
-                    Color.v2Bg
-                        .frame(height: 0)
-                        .ignoresSafeArea(edges: .top)
-                }
+                .accessibilityAction(.escape) { if isSearching { cancelSearch() } }
+                // NOTE: the sheet keeps its stops when the keyboard opens, so it doesn't jump up and drop back down;
+                // the content gets room for the keyboard instead.
+                .ignoresSafeArea(.keyboard)
             }
             .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)
+            .onChange(of: isSearching) { _, searching in
+                if searching { withAnimation(animation) { isExpanded = true } }
+            }
+            // Pulling the sheet down from the top while typing closes search, as the close button does, rather
+            // than leaving the keyboard over everything under the field.
+            .onChange(of: isExpanded) { _, expanded in
+                if !expanded && isSearching { cancelSearch() }
+            }
+            // Clearing the field of a search that ran takes its pins off the map too.
+            .onChange(of: viewModel.query) { _, query in
+                if query.isEmpty && viewModel.searchResult != nil {
+                    withAnimation(animation) { viewModel.clearSearch() }
+                }
+            }
             .onChange(of: pins.map(\.id)) {
                 withAnimation(animation) { position = .automatic }
             }
-            .task { await load() }
-            .navigationDestination(for: RestaurantRoute.self) { route in
-                RestaurantDetailView(route: route, restaurants: services.restaurants)
-            }
+            .task { await viewModel.load(near: await LocationService.shared.current()) }
+            .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
             .navigationDestination(for: ListRoute.self) { route in
-                listPage(route)
+                if let list = viewModel.list(id: route.listID) {
+                    ListPageView(
+                        progress: viewModel.progress(of: list),
+                        keepReading: Array(viewModel.lists.filter { $0.id != list.id }.prefix(2))
+                    )
+                }
             }
         }
     }
@@ -81,41 +120,19 @@ struct ExploreView: View {
         reduceMotion ? nil : .snappy
     }
 
-    private var sheet: some View {
-        ExploreSheet(isExpanded: $isExpanded, visibleHeight: $sheetHeight) {
-            if let result = viewModel.searchResult {
-                ExploreSearchHeader(result: result) {
-                    withAnimation(animation) { viewModel.clearSearch() }
-                }
-            } else {
-                ExploreSearchField { withAnimation(animation) { isSearching = true } }
-            }
-        } content: {
-            if let result = viewModel.searchResult {
-                ExploreSearchResults(result: result)
-            } else {
-                ExploreLists(viewModel: viewModel, onShowOnMap: showOnMap, onRetry: load)
-            }
-        } accessory: {
-            MapUserLocationButton(scope: mapScope)
-                .buttonBorderShape(.circle)
-                .tint(.v2Text)
-        }
-        .accessibilityHidden(isSearching)
-    }
-
-    @ViewBuilder
-    private func listPage(_ route: ListRoute) -> some View {
-        if let list = viewModel.list(id: route.listID) {
-            ListPageView(
-                progress: viewModel.progress(of: list),
-                keepReading: Array(viewModel.lists.filter { $0.id != list.id }.prefix(2))
-            )
+    private func submit() {
+        Task {
+            await viewModel.submit()
+            withAnimation(animation) { isExpanded = false }
         }
     }
 
-    private func load() async {
-        await viewModel.load(near: await services.location.current())
+    private func cancelSearch() {
+        isSearching = false
+        withAnimation(animation) {
+            viewModel.clearSearch()
+            isExpanded = false
+        }
     }
 
     private func showOnMap(title: String, places: [ListPlace]) {
@@ -126,17 +143,15 @@ struct ExploreView: View {
     }
 }
 
-#if DEBUG
-    #Preview("Light") {
-        let services = AppServices.sample()
-        ExploreView(services: services)
-            .sampleEnvironment(services)
-    }
+#Preview("Light") {
+    ExploreView()
+        .environment(SavedStore())
+        .environment(AccountStore())
+}
 
-    #Preview("Dark") {
-        let services = AppServices.sample()
-        ExploreView(services: services)
-            .sampleEnvironment(services)
-            .preferredColorScheme(.dark)
-    }
-#endif
+#Preview("Dark") {
+    ExploreView()
+        .environment(SavedStore())
+        .environment(AccountStore())
+        .preferredColorScheme(.dark)
+}

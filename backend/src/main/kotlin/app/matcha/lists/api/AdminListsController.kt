@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.LocalDate
 
-/** The admin page's endpoints for curated lists. Only admins reach /v1/admin (see AdminAccess). */
+/** The admin app's endpoints for curated lists. Only admins reach /v1/admin (see AdminAccess). */
 @RestController
 class AdminListsController(
     private val admin: ListAdmin,

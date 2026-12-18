@@ -1,6 +1,6 @@
 package app.matcha.platform.web
 
-/** What the admin page needs to sign in with Supabase. */
+/** What the admin app needs to sign in with Supabase. */
 data class AdminConfigView(
     /** The project URL. */
     val supabaseUrl: String,

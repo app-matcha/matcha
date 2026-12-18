@@ -9,7 +9,7 @@ data class SupabaseProperties(
     val url: String,
     /** The secret key for the admin calls the API makes; empty where those calls are not needed. */
     val serviceRoleKey: String = "",
-    /** The publishable key; public by design, the admin page signs in with it. */
+    /** The publishable key; public by design, the admin app signs in with it. */
     val anonKey: String = "",
 ) {
     /** The issuer tokens from this project carry. */

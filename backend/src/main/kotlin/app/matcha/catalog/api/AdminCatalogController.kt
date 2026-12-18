@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 
-/** The admin page's endpoints for places. Only admins reach /v1/admin (see AdminAccess). */
+/** The admin app's endpoints for places. Only admins reach /v1/admin (see AdminAccess). */
 @RestController
 class AdminCatalogController(
     private val admin: CatalogAdmin,

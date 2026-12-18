@@ -25,6 +25,7 @@ jobs:
     name: iOS (lint)
     runs-on: ubuntu-latest
     container: ghcr.io/realm/swiftlint:0.65.1
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
@@ -41,6 +42,7 @@ jobs:
     name: iOS (format)
     runs-on: ubuntu-latest
     container: swift:6.2
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend

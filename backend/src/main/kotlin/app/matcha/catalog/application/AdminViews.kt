@@ -22,7 +22,7 @@ internal fun RestaurantDetails.adminRow(highlight: Highlight?): AdminRestaurantR
     )
 }
 
-/** Everything the admin page shows and edits for this place. */
+/** Everything the admin app shows and edits for this place. */
 internal fun RestaurantDetails.adminView(highlight: Highlight?): AdminRestaurantView {
     val r = restaurant
     return AdminRestaurantView(

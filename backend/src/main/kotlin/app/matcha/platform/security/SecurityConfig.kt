@@ -21,6 +21,9 @@ import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtValidators
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.CorsConfigurationSource
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 import tools.jackson.databind.json.JsonMapper
 
 /** Every endpoint needs a Supabase token unless it is public, and /v1/admin needs an admin. */
@@ -32,6 +35,7 @@ class SecurityConfig {
         http: HttpSecurity,
         mapper: JsonMapper,
         admins: AdminAccess,
+        admin: AdminProperties,
     ): SecurityFilterChain {
         val unauthorized =
             Problems.writer(
@@ -43,10 +47,11 @@ class SecurityConfig {
         val forbidden = Problems.writer(mapper = mapper, status = HttpStatus.FORBIDDEN, code = "forbidden", detail = "Not allowed")
         http
             .csrf { csrf -> csrf.disable() }
+            .cors { cors -> cors.configurationSource(adminAppOnlyCors(admin)) }
             .sessionManagement { sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { requests ->
                 requests
-                    .requestMatchers("/health", "/error", "/admin", "/admin/**", "/v1/admin/config")
+                    .requestMatchers("/health", "/error", "/v1/admin/config")
                     .permitAll()
                     .requestMatchers("/v1/admin/**")
                     .hasRole(AdminAccess.ROLE)
@@ -82,6 +87,19 @@ class SecurityConfig {
             }.build()
             .apply { setJwtValidator(supabaseTokenValidator(supabase)) }
 
+    private fun adminAppOnlyCors(admin: AdminProperties): CorsConfigurationSource {
+        // NOTE: only the admin app calls the API from a browser; the iOS app needs no CORS.
+        val origins = admin.origins.map { origin -> origin.trim().trimEnd('/') }.filter { origin -> origin.isNotEmpty() }
+        val config =
+            CorsConfiguration().apply {
+                allowedOrigins = origins
+                allowedMethods = listOf("GET", "POST", "PUT", "DELETE")
+                allowedHeaders = listOf(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE)
+                maxAge = CORS_PREFLIGHT_CACHE_SECONDS
+            }
+        return UrlBasedCorsConfigurationSource().apply { registerCorsConfiguration("/v1/**", config) }
+    }
+
     private fun challenge(
         response: HttpServletResponse,
         e: AuthenticationException,
@@ -97,6 +115,8 @@ class SecurityConfig {
 
     /** Builds the token checks. */
     companion object {
+        private const val CORS_PREFLIGHT_CACHE_SECONDS = 3600L
+
         /** Accepts a token only from this Supabase project, unexpired and for signed-in users. */
         fun supabaseTokenValidator(supabase: SupabaseProperties): OAuth2TokenValidator<Jwt> =
             DelegatingOAuth2TokenValidator(
