@@ -78,10 +78,10 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
                     .padding(.bottom, .space600)
             }
             .scrollPosition($scrollPosition)
-            // The list ends at the sheet's bottom edge, which the keyboard covers from `keyboardTop` down.
-            // NOTE: measured from where the sheet is going, not from `top`. The sheet's height shifts a little with
-            // this margin, so following `top` through an animation lays the sheet out again on every frame.
-            .contentMargins(.bottom, max(0, position.height + restingOrDraggedTop - keyboardTop), for: .scrollContent)
+            // Expanded, the list ends at the bottom of the screen, which the keyboard covers from `keyboardTop` down.
+            // NOTE: not worked out from `top`. The sheet's height shifts a little with this margin, so a margin that
+            // follows the sheet as it moves lays it out again on every frame and can leave it settled off its stop.
+            .contentMargins(.bottom, isExpanded ? max(0, position.height - keyboardTop) : 0, for: .scrollContent)
             // NOTE: VoiceOver and Switch Control can't drag the sheet, so while it rests the list scrolls within the
             // part that shows; otherwise focus would land on rows off the bottom of the screen.
             .frame(maxHeight: usesAssistiveScrolling && !isExpanded ? visibleContentHeight : .infinity)
@@ -153,11 +153,6 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
     /// 0 while the sheet is a card over the map, rising to 1 as its top edge reaches the top of the screen.
     private var fold: Double {
         1 - min(1, max(0, top / foldDistance))
-    }
-
-    /// The top edge without the animation: the stop the sheet is at or going to, or the finger's place in a drag.
-    private var restingOrDraggedTop: Double {
-        position.top(isExpanded: isExpanded)
     }
 
     private var handleHeight: Double {
