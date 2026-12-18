@@ -13,6 +13,9 @@ import tools.jackson.dataformat.csv.CsvMapper
 import java.io.Reader
 import java.time.Instant
 
+private const val MAX_LATITUDE = 90.0
+private const val MAX_LONGITUDE = 180.0
+
 @Component
 class GoogleMapsCsv(
     private val json: JsonMapper,
@@ -56,8 +59,16 @@ class GoogleMapsCsv(
         val node = f["location"]?.let { runCatching { json.readTree(it) }.getOrNull() }
         val lat = node?.get("lat")?.asDouble() ?: f["latitude"]?.toDoubleOrNull()
         val lng = node?.get("lng")?.asDouble() ?: f["longitude"]?.toDoubleOrNull()
-        if (lat == null || lng == null || lat !in -90.0..90.0 || lng !in -180.0..180.0 || (lat == 0.0 && lng == 0.0)) return null
-        return lat to lng
+        return if (lat != null && lng != null && isOnTheMap(lat, lng)) lat to lng else null
+    }
+
+    // NOTE: 0,0 is a placeholder for a missing location, not a real place.
+    private fun isOnTheMap(
+        lat: Double,
+        lng: Double,
+    ): Boolean {
+        val placeholder = lat == 0.0 && lng == 0.0
+        return lat in -MAX_LATITUDE..MAX_LATITUDE && lng in -MAX_LONGITUDE..MAX_LONGITUDE && !placeholder
     }
 
     private fun array(value: String?): List<JsonNode> {

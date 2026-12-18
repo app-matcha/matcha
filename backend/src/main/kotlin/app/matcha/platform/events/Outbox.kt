@@ -14,11 +14,15 @@ import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 
+private const val DEFAULT_RETRY_AFTER_SECONDS = 30L
+private const val DEFAULT_BATCH_SIZE = 100
+private const val DEFAULT_RETENTION_DAYS = 30L
+
 @ConfigurationProperties("matcha.outbox")
 data class OutboxProperties(
-    val retryAfter: Duration = Duration.ofSeconds(30),
-    val batchSize: Int = 100,
-    val retention: Duration = Duration.ofDays(30),
+    val retryAfter: Duration = Duration.ofSeconds(DEFAULT_RETRY_AFTER_SECONDS),
+    val batchSize: Int = DEFAULT_BATCH_SIZE,
+    val retention: Duration = Duration.ofDays(DEFAULT_RETENTION_DAYS),
 )
 
 @Component

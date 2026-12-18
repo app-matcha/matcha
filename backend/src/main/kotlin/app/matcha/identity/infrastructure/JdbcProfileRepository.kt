@@ -70,7 +70,7 @@ class JdbcProfileRepository(
                 .param("userId", profile.userId)
                 .update()
         } catch (e: DuplicateKeyException) {
-            throw UsernameTakenException()
+            throw UsernameTakenException(e)
         }
     }
 
@@ -92,7 +92,7 @@ class JdbcProfileRepository(
             .query { rs, _ ->
                 Preferences(
                     cravings = rs.strings("cravings"),
-                    dietary = rs.strings("dietary").mapNotNull(Dietary::of),
+                    dietary = rs.strings("dietary").mapNotNull(Dietary::fromValue),
                     priceLevels = (rs.getArray("price_levels").array as Array<*>).map { (it as Number).toInt() },
                     notificationsEnabled = rs.getBoolean("notifications_enabled"),
                     useLocation = rs.getBoolean("use_location"),

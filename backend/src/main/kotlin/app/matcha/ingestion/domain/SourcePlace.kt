@@ -15,13 +15,17 @@ data class SourcePlace(
     val temporarilyClosed: Boolean?,
     val scrapedAt: Instant?,
 ) {
+    private val isPermanentlyClosed get() = permanentlyClosed == true
+
+    private val isTemporarilyClosed get() = temporarilyClosed == true
+
     fun changedSince(previous: SourcePlace): Set<ImportedField> =
         buildSet {
             if (name != previous.name) add(ImportedField.NAME)
             if (lat != previous.lat || lng != previous.lng) add(ImportedField.LOCATION)
             if (tagSlugs.toSet() != previous.tagSlugs.toSet()) add(ImportedField.TAGS)
-            if ((permanentlyClosed == true) != (previous.permanentlyClosed == true)) add(ImportedField.PERMANENTLY_CLOSED)
-            if ((temporarilyClosed == true) != (previous.temporarilyClosed == true)) add(ImportedField.TEMPORARILY_CLOSED)
+            if (isPermanentlyClosed != previous.isPermanentlyClosed) add(ImportedField.PERMANENTLY_CLOSED)
+            if (isTemporarilyClosed != previous.isTemporarilyClosed) add(ImportedField.TEMPORARILY_CLOSED)
         }
 
     fun toImported(

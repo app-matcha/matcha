@@ -45,33 +45,38 @@ class PlaceDetailsCommand(
         source: String,
         file: Path,
         photos: Map<String, List<PlacePhoto>> = emptyMap(),
-    ): List<PlaceDetailsRow> =
-        rows(file)
-            .mapNotNull { row ->
-                val id =
-                    row["placeIdChIJ"]?.takeIf { it.isNotBlank() }
-                        ?: row["placeId"]?.takeIf { it.startsWith("ChIJ") }
-                        ?: return@mapNotNull null
-                val scraped = photos[id.trim()].orEmpty()
-                val gallery = scraped.filter { it.kind == "photo" }.map { it.url }
-                val booking = booking(row)
-                PlaceDetailsRow(
-                    source = source,
-                    externalId = id.trim(),
-                    address = row["address"].text(),
-                    phone = row["phone"].text(),
-                    price = row["price"].text(),
-                    heroPhotoUrl = gallery.firstOrNull() ?: row["imageUrl"].text()?.takeIf { it.startsWith("https://") },
-                    photoUrls = gallery.ifEmpty { urls(row["imageUrls"].text()) },
-                    hours = days(row["openingHours"].text()),
-                    priceRange = row["price"].text()?.takeIf(PRICE_RANGE::matches),
-                    menuUrl = row["menu"].text()?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
-                    bookingUrl = booking?.first,
-                    bookingProvider = booking?.second,
-                    menuPhotoUrls = scraped.filter { it.kind == "menu" }.map { it.url },
-                    dishes = scraped.filter { it.kind == "dish" && it.name != null }.map { DishPhoto(requireNotNull(it.name), it.url) },
-                )
-            }
+    ): List<PlaceDetailsRow> = rows(file).mapNotNull { row -> placeId(row)?.let { id -> detailsRow(source, id, row, photos) } }
+
+    private fun placeId(row: Map<String, String>): String? =
+        row["placeIdChIJ"]?.takeIf { it.isNotBlank() }
+            ?: row["placeId"]?.takeIf { it.startsWith("ChIJ") }
+
+    private fun detailsRow(
+        source: String,
+        id: String,
+        row: Map<String, String>,
+        photos: Map<String, List<PlacePhoto>>,
+    ): PlaceDetailsRow {
+        val scraped = photos[id.trim()].orEmpty()
+        val gallery = scraped.filter { it.kind == "photo" }.map { it.url }
+        val booking = booking(row)
+        return PlaceDetailsRow(
+            source = source,
+            externalId = id.trim(),
+            address = row["address"].text(),
+            phone = row["phone"].text(),
+            price = row["price"].text(),
+            heroPhotoUrl = gallery.firstOrNull() ?: row["imageUrl"].text()?.takeIf { it.startsWith(HTTPS) },
+            photoUrls = gallery.ifEmpty { urls(row["imageUrls"].text()) },
+            hours = days(row["openingHours"].text()),
+            priceRange = row["price"].text()?.takeIf(PRICE_RANGE::matches),
+            menuUrl = row["menu"].text()?.takeIf { it.startsWith(HTTPS) || it.startsWith("http://") },
+            bookingUrl = booking?.first,
+            bookingProvider = booking?.second,
+            menuPhotoUrls = scraped.filter { it.kind == "menu" }.map { it.url },
+            dishes = scraped.filter { it.kind == "dish" && it.name != null }.map { DishPhoto(requireNotNull(it.name), it.url) },
+        )
+    }
 
     data class PlacePhoto(
         val kind: String,
@@ -81,7 +86,7 @@ class PlaceDetailsCommand(
 
     fun photos(file: Path): Map<String, List<PlacePhoto>> =
         rows(file)
-            .filter { it["url"].text()?.startsWith("https://") == true }
+            .filter { it["url"].text()?.startsWith(HTTPS) == true }
             .groupBy({ it.getValue("place_id").trim() }) {
                 PlacePhoto(it.getValue("kind").trim(), it["name"].text(), it.getValue("url").trim())
             }
@@ -99,14 +104,13 @@ class PlaceDetailsCommand(
         val links = list(row["tableReservationLinks"].text())
         links
             .mapNotNull { it["url"]?.asString() }
-            .firstOrNull { it.startsWith("https://") && runCatching { URI(it).host }.getOrNull()?.endsWith("google.com") == false }
+            .firstOrNull { it.startsWith(HTTPS) && runCatching { URI(it).host }.getOrNull()?.endsWith("google.com") == false }
             ?.let { return it to null }
         return list(row["tableReservationProviders"].text())
             .firstNotNullOfOrNull { provider ->
-                val url =
-                    provider["reserveTableUrl"]?.asString()?.let { runCatching { URI(it) }.getOrNull() } ?: return@firstNotNullOfOrNull null
-                val name = provider["name"]?.asString() ?: return@firstNotNullOfOrNull null
-                "https://${url.host}${url.rawPath}" to name
+                val url = provider["reserveTableUrl"]?.asString()?.let { runCatching { URI(it) }.getOrNull() }
+                val name = provider["name"]?.asString()
+                if (url == null || name == null) null else "$HTTPS${url.host}${url.rawPath}" to name
             }
     }
 
@@ -119,7 +123,7 @@ class PlaceDetailsCommand(
     private fun urls(text: String?): List<String> =
         text
             ?.let { runCatching { json.readTree(it) }.getOrNull() }
-            ?.let { node -> (0 until node.size()).mapNotNull { node.get(it).asString().takeIf { url -> url.startsWith("https://") } } }
+            ?.let { node -> (0 until node.size()).mapNotNull { node.get(it).asString().takeIf { url -> url.startsWith(HTTPS) } } }
             .orEmpty()
 
     private fun days(text: String?): Map<String, String> =
@@ -133,6 +137,7 @@ class PlaceDetailsCommand(
     private fun String?.text() = this?.trim()?.takeIf { it.isNotEmpty() && it != "[]" }
 
     private companion object {
+        const val HTTPS = "https://"
         val PRICE_RANGE = Regex("""^€\d+(–\d+|\+)$""")
     }
 }

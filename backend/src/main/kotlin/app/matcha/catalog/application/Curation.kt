@@ -83,7 +83,7 @@ class Curation(
                 website = info.website?.trim()?.ifEmpty { null },
                 priceLevel = info.priceLevel,
             )
-        require(clean.priceLevel == null || clean.priceLevel in 1..4) { "Price level must be between 1 and 4" }
+        require(clean.priceLevel == null || clean.priceLevel in 1..MAX_PRICE_LEVEL) { "Price level must be between 1 and $MAX_PRICE_LEVEL" }
         clean.website?.let { requireWebUrl(it) }
         val changed =
             buildList {
@@ -185,7 +185,11 @@ class Curation(
         dishes: List<Dish>,
     ) {
         val restaurant = locked(id)
-        require(dishes.all { it.name.isNotBlank() && (it.priceCents ?: 0) >= 0 }) { "Dishes need a name and a price of 0 or more" }
+        require(
+            dishes.all {
+                it.name.isNotBlank() && (it.priceCents == null || it.priceCents >= 0)
+            },
+        ) { "Dishes need a name and a price of 0 or more" }
         dishes.mapNotNull { it.photoUrl }.forEach(::requireHttps)
         catalog.replaceDishes(id, dishes)
         announce(restaurant, listOf("dishes"))
@@ -216,6 +220,7 @@ class Curation(
     private fun locked(id: UUID) = catalog.lock(id) ?: throw NotFoundException("No such restaurant")
 
     private companion object {
+        const val MAX_PRICE_LEVEL = 4
         val PRICE_RANGE = Regex("""^€\d+(–\d+|\+)$""")
     }
 }

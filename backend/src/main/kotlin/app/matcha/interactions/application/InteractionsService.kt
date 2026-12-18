@@ -15,8 +15,9 @@ import app.matcha.interactions.SwipeUndone
 import app.matcha.interactions.domain.InteractionsRepository
 import app.matcha.interactions.domain.Swipe
 import app.matcha.interactions.domain.SwipeAction
-import app.matcha.platform.web.BadRequestException
 import app.matcha.platform.web.NotFoundException
+import app.matcha.platform.web.invalidRequest
+import app.matcha.platform.web.requireValidRequest
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.modulith.events.ApplicationModuleListener
 import org.springframework.stereotype.Service
@@ -60,18 +61,18 @@ class InteractionsService(
         userId: UUID,
         inputs: List<SwipeInput>,
     ): SwipeBatchView {
-        if (inputs.size > MAX_BATCH) throw BadRequestException("invalid_request", "Send at most $MAX_BATCH swipes at once")
+        requireValidRequest(inputs.size <= MAX_BATCH) { "Send at most $MAX_BATCH swipes at once" }
         val swipes =
             inputs.map { input ->
                 val action =
-                    SwipeAction.of(input.action) ?: throw BadRequestException("invalid_request", "action must be like, skip or save")
+                    SwipeAction.fromValue(input.action) ?: throw invalidRequest("action must be like, skip or save")
                 Swipe(input.id, userId, input.restaurantId, action, input.deckId, input.position, input.dwellMs, input.clientTs)
             }
         val accepted = swipes.filter { restaurants.exists(it.restaurantId) }
         val made = mutableListOf<MatchView>()
-        accepted.forEach { swipe ->
+        for (swipe in accepted) {
             val fit = if (swipe.action == SwipeAction.LIKE) matches.matchFit(userId, swipe.restaurantId) else null
-            if (!interactions.insert(swipe)) return@forEach
+            if (!interactions.insert(swipe)) continue
             events.publishEvent(
                 SwipeRecorded(userId, swipe.id, swipe.restaurantId, swipe.action.value, swipe.deckId, swipe.position, swipe.dwellMs),
             )
@@ -136,10 +137,10 @@ class InteractionsService(
     }
 
     @ApplicationModuleListener
-    fun on(event: UserDeleted) = interactions.deleteUser(event.userId)
+    fun onUserDeleted(event: UserDeleted) = interactions.deleteUser(event.userId)
 
     @ApplicationModuleListener
-    fun on(event: UserMerged) = interactions.mergeUser(from = event.fromUserId, into = event.userId)
+    fun onUserMerged(event: UserMerged) = interactions.mergeUser(from = event.fromUserId, into = event.userId)
 
     private fun saveIfNew(
         userId: UUID,

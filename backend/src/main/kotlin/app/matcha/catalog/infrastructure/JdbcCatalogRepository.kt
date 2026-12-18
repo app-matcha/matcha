@@ -93,7 +93,7 @@ class JdbcCatalogRepository(
                     name = rs.getString("name"),
                     city = rs.getString("city"),
                     placeCount = rs.getInt("place_count"),
-                    distanceM = rs.getObject("distance_m") as Int?,
+                    distanceM = rs.getObject(DISTANCE_M) as Int?,
                 )
             }.list()
 
@@ -134,7 +134,7 @@ class JdbcCatalogRepository(
             .param("prices", query.prices.joinToString(",", "{", "}"))
             .param("dietary", query.dietary.joinToString(",", "{", "}"))
             .query { rs, _ ->
-                DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject("distance_m") as Int?, rs.getObject("away_m") as Int?)
+                DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject(DISTANCE_M) as Int?, rs.getObject("away_m") as Int?)
             }.list()
 
     override fun hours(ids: Collection<UUID>): Map<UUID, LocalHours> {
@@ -241,7 +241,7 @@ class JdbcCatalogRepository(
         return jdbc
             .sql("select restaurant_id, kind from catalog_highlight where restaurant_id = any(cast(:ids as uuid[]))")
             .param("ids", ids.joinToString(",", "{", "}"))
-            .query { rs, _ -> rs.getObject("restaurant_id", UUID::class.java) to Highlight.of(rs.getString("kind")) }
+            .query { rs, _ -> rs.getObject("restaurant_id", UUID::class.java) to Highlight.fromValue(rs.getString("kind")) }
             .list()
             .mapNotNull { (id, kind) -> kind?.let { id to it } }
             .toMap()
@@ -278,7 +278,7 @@ class JdbcCatalogRepository(
             .param("lng", near?.lng, java.sql.Types.DOUBLE)
             .param("pattern", "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
             .param("limit", limit)
-            .query { rs, _ -> DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject("distance_m") as Int?, null) }
+            .query { rs, _ -> DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject(DISTANCE_M) as Int?, null) }
             .list()
 
     override fun replaceHighlights(highlights: Map<UUID, Highlight>) {
@@ -355,22 +355,6 @@ class JdbcCatalogRepository(
                 .query { rs, _ -> Triple(rs.toRestaurant(), rs.getString("area_name"), rs.getString("timezone")) }
                 .optional()
                 .orElse(null) ?: return null
-        val tags =
-            jdbc
-                .sql(
-                    "select t.id, t.kind, t.slug, t.label from catalog_restaurant_tag rt " +
-                        "join catalog_tag t on t.id = rt.tag_id where rt.restaurant_id = ? order by t.kind, t.label",
-                ).param(id)
-                .query { rs, _ -> rs.toTag() }
-                .list()
-        val hours =
-            jdbc
-                .sql(
-                    "select weekday, opens_minute, closes_minute from catalog_opening_hours " +
-                        "where restaurant_id = ? order by weekday, opens_minute",
-                ).param(id)
-                .query { rs, _ -> OpeningInterval(rs.getInt("weekday"), rs.getInt("opens_minute"), rs.getInt("closes_minute")) }
-                .list()
         val photos =
             jdbc
                 .sql("select url from catalog_photo where restaurant_id = ? order by position")
@@ -395,13 +379,31 @@ class JdbcCatalogRepository(
             restaurant = row.first,
             areaName = row.second,
             timezone = row.third,
-            tags = tags,
-            hours = OpeningHours(hours),
+            tags = restaurantTags(id),
+            hours = OpeningHours(openingIntervals(id)),
             photoUrls = photos,
             menuPhotoUrls = menuPhotos,
             dishes = dishes,
         )
     }
+
+    private fun restaurantTags(id: UUID): List<Tag> =
+        jdbc
+            .sql(
+                "select t.id, t.kind, t.slug, t.label from catalog_restaurant_tag rt " +
+                    "join catalog_tag t on t.id = rt.tag_id where rt.restaurant_id = ? order by t.kind, t.label",
+            ).param(id)
+            .query { rs, _ -> rs.toTag() }
+            .list()
+
+    private fun openingIntervals(id: UUID): List<OpeningInterval> =
+        jdbc
+            .sql(
+                "select weekday, opens_minute, closes_minute from catalog_opening_hours " +
+                    "where restaurant_id = ? order by weekday, opens_minute",
+            ).param(id)
+            .query { rs, _ -> OpeningInterval(rs.getInt("weekday"), rs.getInt("opens_minute"), rs.getInt("closes_minute")) }
+            .list()
 
     override fun slugTaken(slug: String) =
         jdbc
@@ -586,7 +588,7 @@ class JdbcCatalogRepository(
             .update()
 
     private fun ResultSet.toTag() =
-        Tag(getObject("id", UUID::class.java), TagKind.of(getString("kind")), getString("slug"), getString("label"))
+        Tag(getObject("id", UUID::class.java), TagKind.fromValue(getString("kind")), getString("slug"), getString("label"))
 
     private fun ResultSet.toRestaurant(): Restaurant {
         val lat = getObject("lat") as Double?
@@ -594,7 +596,7 @@ class JdbcCatalogRepository(
         return Restaurant(
             id = getObject("id", UUID::class.java),
             slug = getString("slug"),
-            status = RestaurantStatus.of(getString("status")),
+            status = RestaurantStatus.fromValue(getString("status")),
             name = getString("name"),
             address = getString("address"),
             phone = getString("phone"),
@@ -616,6 +618,7 @@ class JdbcCatalogRepository(
     }
 
     private companion object {
+        const val DISTANCE_M = "distance_m"
         const val SELECT_RESTAURANT =
             "select id, slug, status, name, address, phone, website, " +
                 "ST_Y(location::geometry) as lat, ST_X(location::geometry) as lng, area_id, price_level, " +

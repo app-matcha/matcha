@@ -20,7 +20,7 @@ data class EventEnvelope(
             event.javaClass.getAnnotation(EventType::class.java)
                 ?: error("${event.javaClass.name} implements DomainEvent but has no @EventType")
 
-        fun of(
+        fun wrap(
             event: DomainEvent,
             mapper: JsonMapper,
         ): EventEnvelope {

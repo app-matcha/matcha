@@ -79,17 +79,17 @@ class ListImport(
                     tag = place.tag?.trim()?.takeIf { it.isNotEmpty() },
                     blurb = place.blurb?.trim().orEmpty(),
                     orderLine = place.order?.trim()?.takeIf { it.isNotEmpty() },
-                    layout = requireNotNull(ItemLayout.of(place.layout)),
+                    layout = requireNotNull(ItemLayout.fromValue(place.layout)),
                     photos = place.photos,
                 )
             }
-        val requested = ListStatus.of(file.status) ?: ListStatus.DRAFT
+        val requested = ListStatus.fromValue(file.status) ?: ListStatus.DRAFT
         val draft =
             CuratedList(
                 id = lists.idBySlug(slug) ?: UUID.randomUUID(),
                 slug = slug,
                 cityId = requireNotNull(file.city).trim(),
-                kind = requireNotNull(ListKind.of(file.kind)),
+                kind = requireNotNull(ListKind.fromValue(file.kind)),
                 status = ListStatus.DRAFT,
                 title = requireNotNull(file.title).trim(),
                 lede = file.lede?.trim()?.takeIf { it.isNotEmpty() },
@@ -123,20 +123,26 @@ class ListImport(
         val errors = mutableListOf<String>()
         if (!SLUG.matches(slug)) errors += "slug must be lowercase words joined by hyphens"
         if (file.city.isNullOrBlank()) errors += "city is missing"
-        if (ListKind.of(file.kind) == null) errors += "kind must be ranked or tagged"
-        if (file.status != null && ListStatus.of(file.status) == null) errors += "status must be draft, live or archived"
+        if (ListKind.fromValue(file.kind) == null) errors += "kind must be ranked or tagged"
+        if (file.status != null && ListStatus.fromValue(file.status) == null) errors += "status must be draft, live or archived"
         if (file.title.isNullOrBlank()) errors += "title is missing"
         if (file.cover != null && PhotoRef.parse(file.cover) == null) errors += "cover must look like <restaurant>/<photo number>"
         if (file.startsAt != null && file.endsAt != null && !file.startsAt.isBefore(file.endsAt)) {
             errors += "starts_at must be before ends_at"
         }
-        file.places.forEachIndexed { i, place ->
-            if (place.restaurant.isNullOrBlank()) errors += "place ${i + 1}: restaurant is missing"
-            if (ItemLayout.of(place.layout) == null) errors += "place ${i + 1}: layout must be lead, inset or pair"
-            if (place.photos.any { it < 1 }) errors += "place ${i + 1}: photo numbers start at 1"
-        }
+        file.places.forEachIndexed { i, place -> errors += placeErrors("place ${i + 1}", place) }
         return errors
     }
+
+    private fun placeErrors(
+        label: String,
+        place: ListFilePlace,
+    ): List<String> =
+        buildList {
+            if (place.restaurant.isNullOrBlank()) add("$label: restaurant is missing")
+            if (ItemLayout.fromValue(place.layout) == null) add("$label: layout must be lead, inset or pair")
+            if (place.photos.any { it < 1 }) add("$label: photo numbers start at 1")
+        }
 
     private companion object {
         const val GOOGLE = "google"

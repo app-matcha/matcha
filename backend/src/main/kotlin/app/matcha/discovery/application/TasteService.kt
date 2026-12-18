@@ -32,7 +32,7 @@ class TasteService(
     fun taste(userId: UUID): Taste {
         val recorded = signals.signals(userId)
         val traits = restaurants.traits(recorded.map { it.restaurantId }.toSet())
-        return Taste.of(
+        return Taste.fromSignals(
             recorded.mapNotNull { signal ->
                 traits[signal.restaurantId]?.let { it to signal.signal }
             },
@@ -67,11 +67,11 @@ class TasteService(
     }
 
     @ApplicationModuleListener
-    fun on(event: PreferencesUpdated) = cravings.set(event.userId, event.cravings)
+    fun onPreferencesUpdated(event: PreferencesUpdated) = cravings.set(event.userId, event.cravings)
 
     @ApplicationModuleListener
-    fun on(event: UserDeleted) = cravings.deleteUser(event.userId)
+    fun onUserDeleted(event: UserDeleted) = cravings.deleteUser(event.userId)
 
     @ApplicationModuleListener
-    fun on(event: UserMerged) = cravings.mergeUser(from = event.fromUserId, into = event.userId)
+    fun onUserMerged(event: UserMerged) = cravings.mergeUser(from = event.fromUserId, into = event.userId)
 }

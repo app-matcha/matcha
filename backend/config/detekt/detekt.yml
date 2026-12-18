@@ -1,0 +1,59 @@
+# Detekt runs with every rule on (`allRules = true` in build.gradle.kts), on top of the default
+# thresholds. This file only lists the exceptions. Each one says why it is off or loosened.
+# A real exception in code uses @Suppress("RuleName") with a comment that gives the reason.
+#
+# Formatting (wrapping, indentation, line breaks) belongs to ktlint, so detekt rules that
+# check layout are off here: two tools must never disagree about where a line breaks.
+
+comments:
+  # An application, not a library: names and types document the code; KDoc is for the why.
+  UndocumentedPublicClass:
+    active: false
+  UndocumentedPublicFunction:
+    active: false
+  UndocumentedPublicProperty:
+    active: false
+
+naming:
+  # Test names are sentences in backticks.
+  FunctionNameMaxLength:
+    excludes: ["**/test/**"]
+  FunctionNameMinLength:
+    excludes: ["**/test/**"]
+  FunctionNaming:
+    excludes: ["**/test/**"]
+
+style:
+  # ktlint's mixed-condition-operators asks for parentheses around `a && b` inside `||`.
+  UnnecessaryParentheses:
+    allowForUnclearPrecedence: true
+  # An early return that rejects bad input keeps the happy path unindented, as in Swift's guard.
+  ReturnCount:
+    excludeGuardClauses: true
+  # ktlint owns line length (140, ktlint_official).
+  MaxLineLength:
+    active: false
+  # ktlint owns how a call chain wraps.
+  CascadingCallWrapping:
+    active: false
+  # Kotlin's coding conventions put a small sealed hierarchy, or a class and its helpers, in one file.
+  OneTopLevelClassOrObjectPerFile:
+    active: false
+  # A data class with a derived property or a small pure function is idiomatic Kotlin.
+  DataClassContainsFunctions:
+    active: false
+
+standard-library:
+  # ktlint owns the indentation inside a raw string (string-template-indent).
+  MultilineRawStringIndentation:
+    active: false
+
+complexity:
+  # A Spring service or a JDBC repository holds one function per use case or query.
+  # The implementation of an interface is measured on the interface.
+  TooManyFunctions:
+    allowedFunctionsPerClass: 20
+    allowedFunctionsPerInterface: 20
+    ignoreOverridden: true
+  ComplexInterface:
+    allowedDefinitions: 20

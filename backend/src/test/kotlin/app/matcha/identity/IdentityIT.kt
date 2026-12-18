@@ -81,7 +81,7 @@ class IdentityIT(
                 jsonPath("$.notifications_enabled") { value(false) }
                 jsonPath("$.use_location") { value(false) }
             }.matchesContract()
-        assertThat(event(id, "preferences.updated")).contains("\"cravings\":[\"ramen\",\"natural wine\"]", "\"dietary\":[\"vegetarian\"]")
+        assertThat(event(id, "preferences.updated")).contains(""""cravings":["ramen","natural wine"]""", """"dietary":["vegetarian"]""")
     }
 
     @Test
@@ -114,7 +114,7 @@ class IdentityIT(
                 jsonPath("$.is_guest") { value(false) }
                 jsonPath("$.name") { value("Joana") }
             }.matchesContract()
-        assertThat(event(id, "user.upgraded")).contains("\"method\":\"email\"")
+        assertThat(event(id, "user.upgraded")).contains(""""method":"email"""")
     }
 
     @Test
@@ -126,7 +126,7 @@ class IdentityIT(
                 "/v1/me",
             ) { header("Authorization", bearer(TestTokens.sign(id, anonymous = false, providers = listOf("anonymous", "apple")))) }
             .andExpect { status { isOk() } }
-        assertThat(event(id, "user.upgraded")).contains("\"method\":\"apple\"")
+        assertThat(event(id, "user.upgraded")).contains(""""method":"apple"""")
     }
 
     @Test
@@ -186,7 +186,7 @@ class IdentityIT(
             }.andExpect { status { isNoContent() } }
             .matchesContract()
 
-        assertThat(event(accountId, "user.merged")).contains("\"from_user_id\":\"$guestId\"")
+        assertThat(event(accountId, "user.merged")).contains(""""from_user_id":"$guestId"""")
         assertThat(jdbc.queryForObject("select count(*) from identity_profile where user_id = ?", Int::class.java, guestId)).isZero()
 
         mvc

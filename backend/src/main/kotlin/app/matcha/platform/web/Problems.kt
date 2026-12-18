@@ -20,7 +20,8 @@ open class ProblemException(
     val status: HttpStatus,
     val code: String,
     message: String,
-) : RuntimeException(message)
+    cause: Throwable? = null,
+) : RuntimeException(message, cause)
 
 class NotFoundException(
     message: String,
@@ -34,7 +35,8 @@ class BadRequestException(
 class ConflictException(
     code: String,
     message: String,
-) : ProblemException(HttpStatus.CONFLICT, code, message)
+    cause: Throwable? = null,
+) : ProblemException(HttpStatus.CONFLICT, code, message, cause)
 
 @RestControllerAdvice
 class Problems : ResponseEntityExceptionHandler() {
@@ -67,13 +69,10 @@ class Problems : ResponseEntityExceptionHandler() {
 
     companion object {
         private fun codeFor(status: HttpStatusCode) =
-            when (status.value()) {
-                400 -> "invalid_request"
-                404 -> "not_found"
-                405 -> "method_not_allowed"
-                406 -> "not_acceptable"
-                415 -> "unsupported_media_type"
-                else -> HttpStatus.resolve(status.value())?.name?.lowercase() ?: "error"
+            when (val known = HttpStatus.resolve(status.value())) {
+                HttpStatus.BAD_REQUEST -> "invalid_request"
+                null -> "error"
+                else -> known.name.lowercase()
             }
 
         fun problem(

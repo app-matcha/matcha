@@ -5,6 +5,8 @@ spring-modulith = "2.2.0"
 openapi-request-validator = "3.0.0"
 json-schema-validator = "2.0.8"
 ktlint-gradle = "15.0.1"
+ktlint-cli = "1.8.0"
+detekt = "2.0.0-alpha.8"
 
 [libraries]
 spring-modulith-bom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "spring-modulith" }
@@ -16,3 +18,4 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-gradle" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }

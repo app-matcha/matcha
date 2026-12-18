@@ -230,7 +230,16 @@ class ListsIT(
 
     @Test
     fun `a list file that cannot be read is reported and not saved`() {
-        val result = run("slug: Bad Slug\ncity: lisbon\nkind: listicle\ntitle: Bad\nplaces: []").single()
+        val result =
+            run(
+                """
+                slug: Bad Slug
+                city: lisbon
+                kind: listicle
+                title: Bad
+                places: []
+                """.trimIndent(),
+            ).single()
         assertThat(result.status).isNull()
         assertThat(result.issues).contains("slug must be lowercase words joined by hyphens", "kind must be ranked or tagged")
     }

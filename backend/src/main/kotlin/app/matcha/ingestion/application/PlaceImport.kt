@@ -84,42 +84,65 @@ class PlaceImport(
     ): ImportReport {
         val runId = UUID.randomUUID()
         tx.executeWithoutResult { places.startRun(runId, source, input) }
-        val outcomes = mutableListOf<Outcome>()
-        var failed = 0
         val parsed = records.map(format::parse)
-        val rejected = parsed.filterIsInstance<Parsed.Rejected>().groupingBy { it.reason }.eachCount()
-        val groups = parsed.filterIsInstance<Parsed.Place>().groupBy { it.place.externalId }
-        lateinit var report: ImportReport
+        val run =
+            Run(
+                id = runId,
+                rows = records.size,
+                rejected = parsed.filterIsInstance<Parsed.Rejected>().groupingBy { it.reason }.eachCount(),
+                groups = parsed.filterIsInstance<Parsed.Place>().groupBy { it.place.externalId },
+            )
         try {
-            groups.values.forEach { group ->
-                try {
-                    outcomes += tx.execute { importOne(source, group) }!!
-                } catch (e: RuntimeException) {
-                    failed++
-                    log.warn("Import of {}:{} failed", source, group.first().place.externalId, e)
-                }
+            for (group in run.groups.values) {
+                importGroup(source, group, run)
             }
         } finally {
-            report =
-                ImportReport(
-                    runId = runId,
-                    rows = records.size,
-                    rejected = rejected,
-                    failed = failed,
-                    duplicatesMerged = groups.values.sumOf { it.size - 1 },
-                    places = groups.size,
-                    newPlaces = outcomes.count { it.isNew },
-                    changedPlaces = outcomes.count { it.changed.isNotEmpty() },
-                    outsideCountries = outcomes.count { !it.inCountry },
-                    restaurantsCreated = outcomes.count { it.restaurant is ImportOutcome.Created },
-                    restaurantsUpdated = outcomes.count { it.restaurant is ImportOutcome.Updated },
-                    restaurantsPaused = outcomes.count { it.restaurant.paused },
-                    restaurantsClosed = outcomes.count { it.restaurant is ImportOutcome.Closed },
-                    skippedClosed = outcomes.count { it.restaurant == ImportOutcome.SkippedClosed },
-                )
-            tx.executeWithoutResult { places.finishRun(runId, report.asMap()) }
+            tx.executeWithoutResult { places.finishRun(runId, run.report().asMap()) }
         }
-        return report
+        return run.report()
+    }
+
+    // NOTE: one place that fails, for any reason, is logged and counted; the rest of the file still imports.
+    @Suppress("TooGenericExceptionCaught")
+    private fun importGroup(
+        source: String,
+        group: List<Parsed.Place>,
+        run: Run,
+    ) {
+        try {
+            run.outcomes += requireNotNull(tx.execute { importOne(source, group) })
+        } catch (e: RuntimeException) {
+            run.failed++
+            log.warn("Import of {}:{} failed", source, group.first().place.externalId, e)
+        }
+    }
+
+    private class Run(
+        val id: UUID,
+        val rows: Int,
+        val rejected: Map<String, Int>,
+        val groups: Map<String, List<Parsed.Place>>,
+    ) {
+        val outcomes = mutableListOf<Outcome>()
+        var failed = 0
+
+        fun report() =
+            ImportReport(
+                runId = id,
+                rows = rows,
+                rejected = rejected,
+                failed = failed,
+                duplicatesMerged = groups.values.sumOf { it.size - 1 },
+                places = groups.size,
+                newPlaces = outcomes.count { it.isNew },
+                changedPlaces = outcomes.count { it.changed.isNotEmpty() },
+                outsideCountries = outcomes.count { !it.inCountry },
+                restaurantsCreated = outcomes.count { it.restaurant is ImportOutcome.Created },
+                restaurantsUpdated = outcomes.count { it.restaurant is ImportOutcome.Updated },
+                restaurantsPaused = outcomes.count { it.restaurant.isPaused() },
+                restaurantsClosed = outcomes.count { it.restaurant is ImportOutcome.Closed },
+                skippedClosed = outcomes.count { it.restaurant == ImportOutcome.SkippedClosed },
+            )
     }
 
     private data class Outcome(
@@ -129,44 +152,30 @@ class PlaceImport(
         val restaurant: ImportOutcome?,
     )
 
-    private val ImportOutcome?.paused
-        get() =
-            when (this) {
-                is ImportOutcome.Created -> paused
-                is ImportOutcome.Updated -> paused
-                else -> false
-            }
-
     private fun importOne(
         source: String,
         group: List<Parsed.Place>,
     ): Outcome {
         val incoming = Merging.merge(group.map { it.place })
         places.lockKey(source, incoming.externalId)
-        val stored = places.lock(source, incoming.externalId)
-        val changed: Set<ImportedField>?
-        val place: SourcePlace
-        when {
-            stored == null -> {
-                place = incoming
-                places.insert(source, place)
-                events.publishEvent(PlaceImported(source, place.externalId))
-                changed = null
-            }
-            isOlder(incoming, stored.place) -> {
-                places.touch(source, incoming.externalId)
-                return Outcome(false, emptySet(), inCountry(stored.place), null)
-            }
-            else -> {
-                place = Merging.merge(listOf(incoming, stored.place)).copy(tagSlugs = incoming.tagSlugs)
-                changed = place.changedSince(stored.place)
-                places.update(source, place, changed.isNotEmpty())
-                if (changed.isNotEmpty()) events.publishEvent(PlaceChanged(source, place.externalId, changed.map { it.value }.sorted()))
-            }
+        val stored = places.lock(source, incoming.externalId)?.place
+        if (stored != null && isOlder(incoming, stored)) {
+            places.touch(source, incoming.externalId)
+            return Outcome(false, emptySet(), inCountry(stored), null)
         }
-        if (!inCountry(place)) return Outcome(changed == null, changed.orEmpty(), false, null)
-        val outcome = restaurants.apply(place.toImported(source, place.scrapedAt ?: clock.instant()), changed)
-        return Outcome(changed == null, changed.orEmpty(), true, outcome)
+        val place = if (stored == null) incoming else Merging.merge(listOf(incoming, stored)).copy(tagSlugs = incoming.tagSlugs)
+        // NOTE: null for a new place, which has every field.
+        val changed = stored?.let { place.changedSince(it) }
+        if (changed == null) {
+            places.insert(source, place)
+            events.publishEvent(PlaceImported(source, place.externalId))
+        } else {
+            places.update(source, place, changed.isNotEmpty())
+            if (changed.isNotEmpty()) events.publishEvent(PlaceChanged(source, place.externalId, changed.map { it.value }.sorted()))
+        }
+        val inCountry = inCountry(place)
+        val outcome = if (inCountry) restaurants.apply(place.toImported(source, place.scrapedAt ?: clock.instant()), changed) else null
+        return Outcome(changed == null, changed.orEmpty(), inCountry, outcome)
     }
 
     private fun isOlder(
@@ -180,3 +189,10 @@ class PlaceImport(
 
     private fun inCountry(place: SourcePlace) = place.countryCode in properties.countries
 }
+
+private fun ImportOutcome?.isPaused() =
+    when (this) {
+        is ImportOutcome.Created -> paused
+        is ImportOutcome.Updated -> paused
+        else -> false
+    }

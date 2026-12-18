@@ -66,7 +66,7 @@ class InteractionsIT(
                     param("limit", "50")
                 }.andReturn()
                 .response.contentAsString
-        return Regex("\"id\":\"([0-9a-f-]{36})\"").findAll(body).map { it.groupValues[1] }.toList()
+        return Regex(""""id":"([0-9a-f-]{36})"""").findAll(body).map { it.groupValues[1] }.toList()
     }
 
     private fun savedIds(): List<String> {
@@ -77,7 +77,7 @@ class InteractionsIT(
                 .matchesContract()
                 .andReturn()
                 .response.contentAsString
-        return Regex("\"id\":\"([0-9a-f-]{36})\"").findAll(body).map { it.groupValues[1] }.toList()
+        return Regex(""""id":"([0-9a-f-]{36})"""").findAll(body).map { it.groupValues[1] }.toList()
     }
 
     private fun event(type: String): String {
@@ -100,7 +100,7 @@ class InteractionsIT(
         }
         assertThat(jdbc.queryForObject("select count(*) from interactions_swipe where id = ?", Int::class.java, swipeId)).isEqualTo(1)
         assertThat(event("swipe.recorded"))
-            .contains("\"swipe_id\":\"$swipeId\"", "\"action\":\"like\"", "\"dwell_ms\":1200")
+            .contains(""""swipe_id":"$swipeId"""", """"action":"like"""", "\"dwell_ms\":1200")
             .doesNotContain("\"user_id\"")
     }
 
@@ -131,7 +131,7 @@ class InteractionsIT(
             .matchesContract()
 
         assertThat(deckIds()).doesNotContain(liked.toString(), skipped.toString()).contains(rewound.toString())
-        assertThat(event("swipe.undone")).contains("\"swipe_id\":\"$rewoundSwipe\"", "\"action\":\"skip\"")
+        assertThat(event("swipe.undone")).contains(""""swipe_id":"$rewoundSwipe"""", """"action":"skip"""")
     }
 
     @Test
@@ -142,14 +142,14 @@ class InteractionsIT(
 
         assertThat(savedIds()).containsExactly(place.toString())
         assertThat(deckIds()).doesNotContain(place.toString())
-        assertThat(event("restaurant.saved")).contains("\"restaurant_id\":\"$place\"")
+        assertThat(event("restaurant.saved")).contains(""""restaurant_id":"$place"""")
 
         repeat(2) {
             mvc.delete("/v1/swipes/$swipeId") { header("Authorization", token) }.andExpect { status { isNoContent() } }
         }
         assertThat(savedIds()).isEmpty()
         assertThat(deckIds()).contains(place.toString())
-        assertThat(event("restaurant.unsaved")).contains("\"restaurant_id\":\"$place\"")
+        assertThat(event("restaurant.unsaved")).contains(""""restaurant_id":"$place"""")
     }
 
     @Test

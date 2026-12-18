@@ -45,5 +45,5 @@ class KafkaRecords(
         topic: String,
         key: String,
         type: String,
-    ): String = await(topic) { it.key() == key && it.value().contains("\"type\":\"$type\"") }.value()
+    ): String = await(topic) { it.key() == key && it.value().contains(""""type":"$type"""") }.value()
 }

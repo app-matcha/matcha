@@ -39,9 +39,10 @@ class AppleSignInRevokerTest {
                         }
                 requests += exchange.requestURI.path to form
                 val (status, body) =
-                    when (exchange.requestURI.path) {
-                        "/auth/token" -> tokenStatus to """{"access_token":"access","refresh_token":"refresh-1","id_token":"id"}"""
-                        else -> 200 to ""
+                    if (exchange.requestURI.path == "/auth/token") {
+                        tokenStatus to """{"access_token":"access","refresh_token":"refresh-1","id_token":"id"}"""
+                    } else {
+                        200 to ""
                     }
                 val bytes = body.toByteArray()
                 exchange.responseHeaders.add("Content-Type", "application/json")

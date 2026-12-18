@@ -122,7 +122,7 @@ class CatalogIT(
 
         val tagIds = jdbc.queryForList("select tag_id from catalog_restaurant_tag where restaurant_id = ?", UUID::class.java, id)
         assertThat(event(id, "restaurant.published"))
-            .contains("\"area_id\":\"santa-maria-maior\"")
+            .contains(""""area_id":"santa-maria-maior"""")
             .contains(*tagIds.map { it.toString() }.toTypedArray())
             .doesNotContain("\"restaurant_id\"")
 
@@ -202,7 +202,7 @@ class CatalogIT(
             )
         assertThat(report.restaurantsClosed).isEqualTo(1)
         assertThat(status(id)).isEqualTo("closed")
-        assertThat(event(id, "restaurant.closed")).contains("\"reason\":\"closed_at_source\"")
+        assertThat(event(id, "restaurant.closed")).contains(""""reason":"closed_at_source"""")
         mvc.get("/v1/restaurants/$id") { header("Authorization", token) }.andExpect { status { isNotFound() } }
     }
 
@@ -221,7 +221,7 @@ class CatalogIT(
                 ),
             )
         assertThat(report.changedPlaces).isEqualTo(1)
-        assertThat(event(id, "restaurant.updated")).contains("\"changed\":[\"name\",\"location\"]")
+        assertThat(event(id, "restaurant.updated")).contains(""""changed":["name","location"]""")
         assertThat(
             jdbc.queryForObject("select name from catalog_restaurant where id = ?", String::class.java, id),
         ).isEqualTo("Forno do Rossio")
@@ -306,7 +306,7 @@ class CatalogIT(
         )
         assertThat(status(id)).isEqualTo("live")
         assertThat(changes(id).takeLast(2)).containsExactly("status", "status")
-        assertThat(event(id, "restaurant.updated")).contains("\"changed\":[\"status\"]")
+        assertThat(event(id, "restaurant.updated")).contains(""""changed":["status"]""")
     }
 
     @Test
@@ -320,7 +320,7 @@ class CatalogIT(
 
         publishReady(id)
         assertThat(status(id)).isEqualTo("live")
-        assertThat(event(id, "restaurant.published")).contains("\"area_id\":\"santa-maria-maior\"")
+        assertThat(event(id, "restaurant.published")).contains(""""area_id":"santa-maria-maior"""")
     }
 
     @Test
@@ -419,7 +419,7 @@ class CatalogIT(
         assertThat(report.invalid).containsExactly(id.toString())
         assertThat(bookingLinks.run(listOf(BookingLinkRow(id.toString(), "https://www.thefork.pt/restaurante/com-reserva-r1"))).unchanged)
             .isOne
-        assertThat(event(id, "restaurant.updated")).contains("\"changed\":[\"booking\"]")
+        assertThat(event(id, "restaurant.updated")).contains(""""changed":["booking"]""")
 
         mvc
             .get("/v1/restaurants/$id") { header("Authorization", token) }

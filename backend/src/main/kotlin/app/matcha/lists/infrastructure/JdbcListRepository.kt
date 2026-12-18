@@ -54,10 +54,14 @@ class JdbcListRepository(
             .param("endsAt", list.endsAt?.let(Timestamp::from))
             .param("badge", list.badgeSlug)
             .param("featured", list.featured)
-            .param("position", list.position)
+            .param(POSITION, list.position)
             .param("checkedOn", list.checkedOn?.let(Date::valueOf))
             .param("issues", list.issues.joinToString("\n") { it.replace('\n', ' ') })
             .update()
+        saveItems(list)
+    }
+
+    private fun saveItems(list: CuratedList) {
         jdbc
             .sql("delete from lists_item where list_id = ?")
             .param(list.id)
@@ -113,7 +117,7 @@ class JdbcListRepository(
             ).param(listId)
             .query { rs, _ ->
                 ListItem(
-                    position = rs.getInt("position"),
+                    position = rs.getInt(POSITION),
                     restaurantId = rs.getObject("restaurant_id", UUID::class.java),
                     restaurantRef = rs.getString("restaurant_ref"),
                     placeId = rs.getString("place_id"),
@@ -121,7 +125,7 @@ class JdbcListRepository(
                     tag = rs.getString("tag"),
                     blurb = rs.getString("blurb"),
                     orderLine = rs.getString("order_line"),
-                    layout = requireNotNull(ItemLayout.of(rs.getString("layout"))),
+                    layout = requireNotNull(ItemLayout.fromValue(rs.getString("layout"))),
                     photos =
                         rs
                             .getString("photos")
@@ -135,8 +139,8 @@ class JdbcListRepository(
             id = rs.getObject("id", UUID::class.java),
             slug = rs.getString("slug"),
             cityId = rs.getString("city_id"),
-            kind = requireNotNull(ListKind.of(rs.getString("kind"))),
-            status = requireNotNull(ListStatus.of(rs.getString("status"))),
+            kind = requireNotNull(ListKind.fromValue(rs.getString("kind"))),
+            status = requireNotNull(ListStatus.fromValue(rs.getString("status"))),
             title = rs.getString("title"),
             lede = rs.getString("lede"),
             closing = rs.getString("closing"),
@@ -145,13 +149,14 @@ class JdbcListRepository(
             endsAt = rs.getTimestamp("ends_at")?.toInstant(),
             badgeSlug = rs.getString("badge_slug"),
             featured = rs.getBoolean("featured"),
-            position = rs.getInt("position"),
+            position = rs.getInt(POSITION),
             checkedOn = rs.getDate("checked_on")?.toLocalDate(),
             issues = (rs.getArray("issues").array as Array<*>).map { it.toString() },
             items = emptyList(),
         )
 
     private companion object {
+        const val POSITION = "position"
         const val SELECT_LIST =
             "select id, slug, city_id, kind, status, title, lede, closing, cover, starts_at, ends_at, badge_slug, featured, " +
                 "position, checked_on, issues from lists_list"

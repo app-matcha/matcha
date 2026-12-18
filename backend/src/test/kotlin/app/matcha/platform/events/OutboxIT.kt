@@ -52,10 +52,10 @@ class OutboxIT(
         assertThat(String(record.headers().lastHeader("event_type").value())).isEqualTo("user.onboarded")
         assertThat(Contracts.validateEvent(record.value())).isEmpty()
         assertThat(record.value())
-            .contains("\"id\":\"${event.meta.id}\"")
-            .contains("\"actor_id\":\"$userId\"")
-            .contains("\"aggregate\":{\"type\":\"user\",\"id\":\"$userId\"}")
-            .contains("\"payload\":{\"user_id\":\"$userId\",\"is_guest\":true,\"home_area_id\":\"baixa\"}")
+            .contains(""""id":"${event.meta.id}"""")
+            .contains(""""actor_id":"$userId"""")
+            .contains(""""aggregate":{"type":"user","id":"$userId"}""")
+            .contains(""""payload":{"user_id":"$userId","is_guest":true,"home_area_id":"baixa"}""")
 
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             assertThat(countWhere("event_publication", event.meta.id)).isZero()
@@ -97,7 +97,7 @@ class OutboxIT(
         outbox.resubmit(Duration.ZERO)
 
         val record = records.await(Topic.IDENTITY.address) { it.key() == userId.toString() }
-        assertThat(record.value()).contains("\"id\":\"${event.meta.id}\"")
+        assertThat(record.value()).contains(""""id":"${event.meta.id}"""")
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             assertThat(countWhere("event_publication_archive", event.meta.id)).isOne()
         }

@@ -51,8 +51,7 @@ class HighlightsCommand(
             .readValues<Map<String, String>>(text)
             .readAll()
             .mapNotNull { row ->
-                val restaurant = row["restaurant"]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                HighlightRow(restaurant, row["kind"])
+                row["restaurant"]?.takeIf { it.isNotBlank() }?.let { HighlightRow(it, row["kind"]) }
             }
     }
 }

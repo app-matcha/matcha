@@ -10,12 +10,6 @@ import java.time.ZonedDateTime
 class OpeningHoursTest {
     private val lisbon = ZoneId.of("Europe/Lisbon")
 
-    private fun at(
-        day: Int,
-        hour: Int,
-        minute: Int = 0,
-    ) = ZonedDateTime.of(2026, 12, 6 + day, hour, minute, 0, 0, lisbon)
-
     private val hours =
         OpeningHours(
             listOf(
@@ -25,6 +19,12 @@ class OpeningHoursTest {
                 OpeningInterval(7, 0, 1440),
             ),
         )
+
+    private fun at(
+        day: Int,
+        hour: Int,
+        minute: Int = 0,
+    ) = ZonedDateTime.of(2026, 12, 6 + day, hour, minute, 0, 0, lisbon)
 
     @Test
     fun `open within an interval and closed between them`() {

@@ -7,11 +7,14 @@ import org.springframework.kafka.config.TopicBuilder
 import org.springframework.kafka.core.KafkaAdmin
 import java.time.Duration
 
+private const val DEFAULT_PARTITIONS = 6
+private const val DEFAULT_RETENTION_DAYS = 30L
+
 @ConfigurationProperties("matcha.kafka.topics")
 data class KafkaTopicProperties(
-    val partitions: Int = 6,
+    val partitions: Int = DEFAULT_PARTITIONS,
     val replicas: Int? = null,
-    val retention: Duration = Duration.ofDays(30),
+    val retention: Duration = Duration.ofDays(DEFAULT_RETENTION_DAYS),
 )
 
 @Configuration(proxyBeanMethods = false)

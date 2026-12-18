@@ -86,7 +86,7 @@ class SecurityConfig {
     ) {
         val header =
             if (e is OAuth2AuthenticationException) {
-                "Bearer error=\"invalid_token\", error_description=\"The access token is invalid or expired\""
+                """Bearer error="invalid_token", error_description="The access token is invalid or expired""""
             } else {
                 "Bearer"
             }

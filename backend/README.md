@@ -15,7 +15,7 @@ event contracts are in [`contracts/`](../contracts).
 | Events | Kafka, through Spring Modulith's event publication registry (the outbox) |
 | Auth | Supabase access tokens, verified locally against the project's JWKS |
 | Tests | JUnit 5, Testcontainers (real Postgres and Kafka), OpenAPI and AsyncAPI contract checks |
-| Lint | ktlint |
+| Lint | ktlint (`ktlint_official` style with the experimental rules) for formatting, detekt with every rule on for code quality |
 
 ## Setup
 
@@ -66,9 +66,10 @@ project has the IPv4 add-on.
 ## Commands
 
 ```bash
-./gradlew check        # ktlint, then every test; what CI runs
+./gradlew check        # ktlint, detekt, then every test; what CI runs
 ./gradlew test         # tests only
 ./gradlew ktlintFormat # fix formatting
+./gradlew detekt       # code quality only; the exceptions are in config/detekt/detekt.yml
 ./gradlew bootJar      # build/libs/matcha.jar
 docker build .         # production image
 ```

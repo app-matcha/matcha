@@ -13,7 +13,7 @@ enum class RestaurantStatus(
     ;
 
     companion object {
-        fun of(value: String) = entries.first { it.value == value }
+        fun fromValue(value: String) = entries.first { it.value == value }
     }
 }
 
@@ -34,7 +34,7 @@ enum class TagKind(
     ;
 
     companion object {
-        fun of(value: String) = entries.first { it.value == value }
+        fun fromValue(value: String) = entries.first { it.value == value }
     }
 }
 

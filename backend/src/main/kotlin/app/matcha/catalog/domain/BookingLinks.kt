@@ -3,6 +3,8 @@ package app.matcha.catalog.domain
 import java.net.URI
 
 object BookingLinks {
+    private const val SERVME = "servme"
+
     private val providers =
         mapOf(
             "thefork" to "TheFork",
@@ -13,8 +15,8 @@ object BookingLinks {
             "opentable" to "OpenTable",
             "sevenrooms" to "SevenRooms",
             "covermanager" to "CoverManager",
-            "servmeco" to "servme",
-            "servme" to "servme",
+            "servmeco" to SERVME,
+            "servme" to SERVME,
             "resdiary" to "ResDiary",
             "eveve" to "Eveve",
             "dig-in" to "DIG-IN",

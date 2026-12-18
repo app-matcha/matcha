@@ -152,7 +152,7 @@ class PlaceImportIT(
         val changed = records.awaitEvent(Topic.INGESTION.address, key, "place.changed")
         assertThat(Contracts.validateEvent(imported)).isEmpty()
         assertThat(Contracts.validateEvent(changed)).isEmpty()
-        assertThat(changed).contains("\"changed\":[\"name\"]", "\"external_id\":\"$id\"", "\"source\":\"google\"")
+        assertThat(changed).contains(""""changed":["name"]""", """"external_id":"$id"""", """"source":"google"""")
         assertThat(records.find(Topic.CATALOG.address, Duration.ofSeconds(2)) { it.value().contains(id) }).isNull()
     }
 }

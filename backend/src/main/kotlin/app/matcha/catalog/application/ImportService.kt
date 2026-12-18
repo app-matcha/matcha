@@ -33,21 +33,17 @@ class ImportService(
         changed: Set<ImportedField>?,
     ): ImportOutcome {
         val existing = catalog.findBySource(place.source, place.externalId)
-        val outcome =
-            when {
-                existing == null && place.permanentlyClosed -> return ImportOutcome.SkippedClosed
-                existing == null -> create(place)
-                else -> update(existing, place, changed ?: ImportedField.entries.toSet())
-            }
+        if (existing == null && place.permanentlyClosed) return ImportOutcome.SkippedClosed
+        val outcome = if (existing == null) create(place) else update(existing, place, changed ?: ImportedField.entries.toSet())
         val id =
             when (outcome) {
                 is ImportOutcome.Created -> outcome.restaurantId
                 is ImportOutcome.Updated -> outcome.restaurantId
                 is ImportOutcome.Closed -> outcome.restaurantId
                 is ImportOutcome.Unchanged -> outcome.restaurantId
-                ImportOutcome.SkippedClosed -> return outcome
+                ImportOutcome.SkippedClosed -> null
             }
-        catalog.markVerified(id, place.seenAt, clock.instant().minus(properties.reviewAfter))
+        id?.let { catalog.markVerified(it, place.seenAt, clock.instant().minus(properties.reviewAfter)) }
         return outcome
     }
 
@@ -90,17 +86,16 @@ class ImportService(
     private fun nextStatus(
         restaurant: Restaurant,
         temporarilyClosed: Boolean,
-    ): Pair<RestaurantStatus, String?>? =
-        when {
+    ): Pair<RestaurantStatus, String?>? {
+        val pausedBySource = restaurant.status == RestaurantStatus.PAUSED && restaurant.statusReason == TEMPORARILY_CLOSED_AT_SOURCE
+        return when {
             temporarilyClosed && restaurant.status != RestaurantStatus.PAUSED -> RestaurantStatus.PAUSED to TEMPORARILY_CLOSED_AT_SOURCE
-            !temporarilyClosed && restaurant.status == RestaurantStatus.PAUSED && restaurant.statusReason == TEMPORARILY_CLOSED_AT_SOURCE ->
-                when {
-                    restaurant.publishedAt == null -> RestaurantStatus.DRAFT to null
-                    PublishRules.missing(requireNotNull(catalog.details(restaurant.id))).isEmpty() -> RestaurantStatus.LIVE to null
-                    else -> RestaurantStatus.PAUSED to INCOMPLETE
-                }
-            else -> null
+            temporarilyClosed || !pausedBySource -> null
+            restaurant.publishedAt == null -> RestaurantStatus.DRAFT to null
+            PublishRules.missing(requireNotNull(catalog.details(restaurant.id))).isEmpty() -> RestaurantStatus.LIVE to null
+            else -> RestaurantStatus.PAUSED to INCOMPLETE
         }
+    }
 
     private fun apply(
         restaurant: Restaurant,
@@ -126,7 +121,7 @@ class ImportService(
         return applied
     }
 
-    /** Adds the scrape's tags that the place lacks. Tags are never removed, so a curator's tags stay. */
+    // NOTE: Adds the scrape's tags that the place lacks. Tags are never removed, so a curator's tags stay.
     private fun addTags(
         id: UUID,
         slugs: List<String>,
@@ -139,7 +134,7 @@ class ImportService(
     }
 
     private fun uniqueSlug(name: String): String {
-        val base = Slugs.of(name)
+        val base = Slugs.slugify(name)
         return generateSequence(1) { it + 1 }
             .map { if (it == 1) base else "$base-$it" }
             .first { !catalog.slugTaken(it) }

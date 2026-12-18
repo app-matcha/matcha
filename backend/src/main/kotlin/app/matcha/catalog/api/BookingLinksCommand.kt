@@ -47,8 +47,7 @@ class BookingLinksCommand(
             .readValues<Map<String, String>>(text)
             .readAll()
             .mapNotNull { row ->
-                val restaurant = row["restaurant"]?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                BookingLinkRow(restaurant, row["thefork_url"])
+                row["restaurant"]?.takeIf { it.isNotBlank() }?.let { BookingLinkRow(it, row["thefork_url"]) }
             }
     }
 }

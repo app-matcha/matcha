@@ -32,19 +32,15 @@ class HighlightImport(
         val unknown = mutableListOf<String>()
         val invalid = mutableListOf<String>()
         val marks = linkedMapOf<UUID, Highlight>()
-        rows.forEach { row ->
+        for (row in rows) {
             val key = row.restaurant.trim()
-            val kind = row.kind?.let(Highlight::of)
-            if (kind == null) {
-                invalid += key
-                return@forEach
+            val kind = row.kind?.let(Highlight::fromValue)
+            val id = kind?.let { restaurantIdFor(key) }
+            when {
+                kind == null -> invalid += key
+                id == null -> unknown += key
+                else -> marks[id] = kind
             }
-            val id = resolve(key)
-            if (id == null) {
-                unknown += key
-                return@forEach
-            }
-            marks[id] = kind
         }
         if (unknown.isEmpty() && invalid.isEmpty()) catalog.replaceHighlights(marks)
         return HighlightReport(
@@ -56,8 +52,7 @@ class HighlightImport(
         )
     }
 
-    /** A restaurant id, a Google place id or a slug. */
-    private fun resolve(key: String): UUID? =
+    private fun restaurantIdFor(key: String): UUID? =
         runCatching { UUID.fromString(key) }.getOrNull()?.takeIf(catalog::exists)
             ?: catalog.findBySource(GOOGLE, key)?.id
             ?: catalog.idBySlug(key)

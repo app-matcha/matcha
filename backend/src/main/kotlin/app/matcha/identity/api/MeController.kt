@@ -33,7 +33,7 @@ class MeController(
     private val accounts: AccountDeletion,
 ) {
     @GetMapping
-    fun me(user: CurrentUser): MeView = profiles.me(user)
+    fun getMe(user: CurrentUser): MeView = profiles.meView(user)
 
     @PatchMapping
     fun update(

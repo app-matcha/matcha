@@ -18,7 +18,7 @@ class SupabaseAuthAdmin(
     private val client = builder.baseUrl("${supabase.issuer}/admin").build()
 
     @ApplicationModuleListener
-    fun on(event: UserDeleted) = deleteAuthUser(event.userId)
+    fun onUserDeleted(event: UserDeleted) = deleteAuthUser(event.userId)
 
     fun deleteAuthUser(userId: UUID) {
         if (supabase.serviceRoleKey.isBlank()) {

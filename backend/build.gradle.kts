@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.spring)
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
 }
 
 group = "app.matcha"
@@ -16,6 +17,20 @@ java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
     }
+}
+
+ktlint {
+    version.set(
+        libs.versions.ktlint.cli
+            .get(),
+    )
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    allRules = true
+    parallel = true
+    config.setFrom(rootDir.resolve("config/detekt/detekt.yml"))
 }
 
 kotlin {

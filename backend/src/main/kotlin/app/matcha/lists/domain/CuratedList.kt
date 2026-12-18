@@ -12,7 +12,7 @@ enum class ListKind(
     ;
 
     companion object {
-        fun of(value: String?) = entries.firstOrNull { it.value == value }
+        fun fromValue(value: String?) = entries.firstOrNull { it.value == value }
     }
 }
 
@@ -25,7 +25,7 @@ enum class ListStatus(
     ;
 
     companion object {
-        fun of(value: String?) = entries.firstOrNull { it.value == value }
+        fun fromValue(value: String?) = entries.firstOrNull { it.value == value }
     }
 }
 
@@ -40,7 +40,7 @@ enum class ItemLayout(
     ;
 
     companion object {
-        fun of(value: String?) = entries.firstOrNull { it.value == value }
+        fun fromValue(value: String?) = entries.firstOrNull { it.value == value }
     }
 }
 

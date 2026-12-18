@@ -1,5 +1,7 @@
 package app.matcha.ingestion.domain
 
+// NOTE: a lookup table, where the same tag on many rows is the data.
+@Suppress("StringLiteralDuplication")
 object Tagging {
     private val byCategory =
         mapOf(

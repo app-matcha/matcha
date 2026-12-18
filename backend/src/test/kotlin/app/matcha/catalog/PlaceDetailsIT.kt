@@ -86,28 +86,7 @@ class PlaceDetailsIT(
     ) {
         val withLink = ScrapeRows.newId()
         val viaGoogle = ScrapeRows.newId()
-        val rows =
-            listOf(
-                ScrapeRows.placeFormat(
-                    withLink,
-                    "Booked Place",
-                    extra =
-                        mapOf(
-                            "menu" to "http://booked.example/menu",
-                            "tableReservationLinks" to
-                                """[{"name":"zenchef.com","url":"https://bookings.zenchef.com/results?rid=7&utm_source=google"}]""",
-                        ),
-                ),
-                ScrapeRows.placeFormat(
-                    viaGoogle,
-                    "Google Booked Place",
-                    extra =
-                        mapOf(
-                            "tableReservationProviders" to
-                                """[{"name":"UMAI Restaurant Solutions","reserveTableUrl":"https://www.google.com/maps/reserve/v/dine/c/abc?gei=x"}]""",
-                        ),
-                ),
-            )
+        val rows = rowsWithBookingLinks(withLink, viaGoogle)
         val csv = ScrapeRows.csv(rows)
         import.run("google", "test", format.read(StringReader(csv)))
         val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
@@ -202,4 +181,29 @@ class PlaceDetailsIT(
             jdbc.queryForObject("select hero_photo_url from catalog_restaurant where external_id = ?", String::class.java, id),
         ).isEqualTo("https://photos.test/google/$id")
     }
+
+    private fun rowsWithBookingLinks(
+        withLink: String,
+        viaGoogle: String,
+    ) = listOf(
+        ScrapeRows.placeFormat(
+            withLink,
+            "Booked Place",
+            extra =
+                mapOf(
+                    "menu" to "http://booked.example/menu",
+                    "tableReservationLinks" to
+                        """[{"name":"zenchef.com","url":"https://bookings.zenchef.com/results?rid=7&utm_source=google"}]""",
+                ),
+        ),
+        ScrapeRows.placeFormat(
+            viaGoogle,
+            "Google Booked Place",
+            extra =
+                mapOf(
+                    "tableReservationProviders" to
+                        """[{"name":"UMAI Restaurant Solutions","reserveTableUrl":"https://www.google.com/maps/reserve/v/dine/c/abc?gei=x"}]""",
+                ),
+        ),
+    )
 }

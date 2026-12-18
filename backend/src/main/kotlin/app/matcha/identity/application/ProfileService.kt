@@ -79,7 +79,7 @@ class ProfileService(
     private val events: ApplicationEventPublisher,
     private val activity: ObjectProvider<ProfileActivity>,
 ) {
-    fun me(user: CurrentUser): MeView = view(current(user))
+    fun meView(user: CurrentUser): MeView = view(current(user))
 
     fun preferences(user: CurrentUser): PreferencesView {
         current(user)
@@ -108,7 +108,7 @@ class ProfileService(
         try {
             profiles.save(profile)
         } catch (e: UsernameTakenException) {
-            throw usernameTaken()
+            throw usernameTaken(e)
         }
         return view(profile)
     }
@@ -130,7 +130,7 @@ class ProfileService(
         val dietary =
             input.dietary
                 .orEmpty()
-                .map { Dietary.of(it) ?: invalid("dietary", "one of $allowedDietary") }
+                .map { Dietary.fromValue(it) ?: invalid("dietary", "one of $allowedDietary") }
                 .distinct()
         val priceLevels =
             input.priceLevels
@@ -158,14 +158,14 @@ class ProfileService(
         guestToken: String,
     ) {
         user.requireAccount()
-        val guest = tokens.verify(guestToken)
-        if (guest == null || !guest.isGuest || guest.id == user.id || profiles.isClosed(guest.id)) throw invalidGuestToken()
+        val guest =
+            tokens.verify(guestToken)?.takeIf { it.isGuest && it.id != user.id && !profiles.isClosed(it.id) }
+                ?: throw invalidGuestToken()
         ensureOpen(user.id)
         profiles.createIfMissing(user.id, isGuest = false)
         val locked = profiles.lockAll(listOf(user.id, guest.id)).associateBy { it.userId }
         upgradeIfNeeded(locked[user.id] ?: throw AccountClosedException(), user)
-        val guestProfile = locked[guest.id]
-        if (guestProfile == null || !guestProfile.isGuest) throw invalidGuestToken()
+        requireValidGuest(locked[guest.id]?.isGuest == true)
         profiles.delete(guest.id)
         profiles.close(guest.id, ClosedReason.MERGED)
         events.publishEvent(UserMerged(user.id, fromUserId = guest.id))
@@ -199,6 +199,10 @@ class ProfileService(
         return upgraded
     }
 
+    private fun requireValidGuest(valid: Boolean) {
+        if (!valid) throw invalidGuestToken()
+    }
+
     private fun invalidGuestToken() =
         BadRequestException("invalid_guest_token", "The guest token is invalid, expired or not a guest session")
 
@@ -208,7 +212,7 @@ class ProfileService(
         return profile.copy(onboardedAt = Instant.now())
     }
 
-    private fun usernameTaken() = ConflictException("username_taken", "That username is taken")
+    private fun usernameTaken(cause: Throwable? = null) = ConflictException("username_taken", "That username is taken", cause)
 
     private fun invalid(
         field: String,

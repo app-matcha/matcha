@@ -43,4 +43,6 @@ enum class ClosedReason(
     MERGED("merged"),
 }
 
-class UsernameTakenException : RuntimeException("Username is taken")
+class UsernameTakenException(
+    cause: Throwable,
+) : RuntimeException("Username is taken", cause)

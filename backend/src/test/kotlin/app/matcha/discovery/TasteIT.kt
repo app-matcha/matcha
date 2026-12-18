@@ -102,7 +102,7 @@ class TasteIT(
         assertThat(ranked.card(sushi)["taste_fit"].asInt()).isLessThan(card["taste_fit"].asInt())
         assertThat(records.awaitEvent(Topic.DISCOVERY.address, userId.toString(), "deck.served"))
             .satisfies({ assertThat(Contracts.validateEvent(it)).isEmpty() })
-            .contains(pizza.toString(), "\"algorithm_version\":\"taste-2\"")
+            .contains(pizza.toString(), """"algorithm_version":"taste-2"""")
 
         mvc
             .get("/v1/restaurants/$pizza") { header("Authorization", token) }

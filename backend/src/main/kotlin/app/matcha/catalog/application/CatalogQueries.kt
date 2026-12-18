@@ -10,16 +10,19 @@ import app.matcha.catalog.RestaurantFits
 import app.matcha.catalog.RestaurantLookup
 import app.matcha.catalog.domain.AreaSummary
 import app.matcha.catalog.domain.CatalogRepository
+import app.matcha.catalog.domain.DeckEntry
 import app.matcha.catalog.domain.DeckQuery
 import app.matcha.catalog.domain.GeoPoint
 import app.matcha.catalog.domain.Highlight
+import app.matcha.catalog.domain.LocalHours
 import app.matcha.catalog.domain.OpeningHours
 import app.matcha.catalog.domain.OpeningInterval
 import app.matcha.catalog.domain.RestaurantDetails
 import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.TagKind
-import app.matcha.platform.web.BadRequestException
 import app.matcha.platform.web.NotFoundException
+import app.matcha.platform.web.coordinates
+import app.matcha.platform.web.requireValidRequest
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -106,12 +109,7 @@ class CatalogQueries(
     private fun point(
         lat: Double?,
         lng: Double?,
-    ): GeoPoint? {
-        if ((lat == null) != (lng == null)) throw BadRequestException("invalid_request", "Give both lat and lng, or neither")
-        if (lat != null && lat !in -90.0..90.0) throw BadRequestException("invalid_request", "lat must be between -90 and 90")
-        if (lng != null && lng !in -180.0..180.0) throw BadRequestException("invalid_request", "lng must be between -180 and 180")
-        return if (lat != null && lng != null) GeoPoint(lat, lng) else null
-    }
+    ): GeoPoint? = coordinates(lat, lng)?.let { (latitude, longitude) -> GeoPoint(latitude, longitude) }
 
     fun tags(): List<TagView> = catalog.tags().map { TagView(it.id, it.kind.value, it.slug, it.label) }
 
@@ -141,8 +139,8 @@ class CatalogQueries(
         limit: Int,
     ): List<RestaurantCard> {
         val text = q.trim()
-        if (text.length < MIN_SEARCH_LENGTH) throw BadRequestException("invalid_request", "q needs at least 2 characters")
-        if (limit !in 1..MAX_SEARCH_LIMIT) throw BadRequestException("invalid_request", "limit must be between 1 and 50")
+        requireValidRequest(text.length >= MIN_SEARCH_LENGTH) { "q needs at least $MIN_SEARCH_LENGTH characters" }
+        requireValidRequest(limit in 1..MAX_SEARCH_LIMIT) { "limit must be between 1 and $MAX_SEARCH_LIMIT" }
         return catalog.search(text, point(lat, lng), limit).mapNotNull { liveDetails(it.id)?.card(it.distanceM) }
     }
 
@@ -162,13 +160,18 @@ class CatalogQueries(
                 ),
             )
         val hours = catalog.hours(entries.map { it.id })
-        return entries.mapNotNull { entry ->
-            val local = hours[entry.id] ?: return@mapNotNull null
-            val now = clock.instant().atZone(ZoneId.of(local.timezone ?: DEFAULT_ZONE))
-            if (query.openNow && !local.hours.isOpen(now)) return@mapNotNull null
-            if (query.lateNight && !local.hours.isOpenLate(now)) return@mapNotNull null
-            CardCandidate(entry.id, entry.distanceM, entry.awayM, if (local.hours.isKnown) local.hours.isOpen(now) else null)
-        }
+        return entries.mapNotNull { entry -> hours[entry.id]?.let { local -> candidate(entry, local, query) } }
+    }
+
+    private fun candidate(
+        entry: DeckEntry,
+        local: LocalHours,
+        query: CardQuery,
+    ): CardCandidate? {
+        val now = clock.instant().atZone(ZoneId.of(local.timezone ?: DEFAULT_ZONE))
+        val wanted = (!query.openNow || local.hours.isOpen(now)) && (!query.lateNight || local.hours.isOpenLate(now))
+        val isOpenNow = if (local.hours.isKnown) local.hours.isOpen(now) else null
+        return if (wanted) CardCandidate(entry.id, entry.distanceM, entry.awayM, isOpenNow) else null
     }
 
     override fun cards(candidates: List<CardCandidate>): List<RestaurantCard> =

@@ -39,7 +39,7 @@ class DeckFiltersIT(
                 .andExpect { match(openApi().isValid(validator)) }
                 .andReturn()
                 .response.contentAsString
-        return Regex("\"id\":\"([0-9a-f-]{36})\"").findAll(body).map { it.groupValues[1] }.toList()
+        return Regex(""""id":"([0-9a-f-]{36})"""").findAll(body).map { it.groupValues[1] }.toList()
     }
 
     @Test

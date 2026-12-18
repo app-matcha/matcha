@@ -4,6 +4,7 @@ import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.Dish
 import app.matcha.catalog.domain.PhotoStore
 import app.matcha.catalog.domain.PublishRules
+import app.matcha.catalog.domain.Restaurant
 import app.matcha.catalog.domain.RestaurantInfo
 import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.ScrapedDetails
@@ -53,75 +54,120 @@ class PlaceDetailsImport(
     private val log = LoggerFactory.getLogger(javaClass)
 
     fun run(rows: List<PlaceDetailsRow>): PlaceDetailsReport {
+        val tally = Tally()
+        for (row in rows) {
+            importRow(row, tally)
+        }
+        return PlaceDetailsReport(rows.size, tally.unknown, tally.updated, tally.published, tally.live, tally.failed, tally.missing)
+    }
+
+    // NOTE: one place that fails, for any reason, is logged and counted; the rest of the file still imports.
+    @Suppress("TooGenericExceptionCaught")
+    private fun importRow(
+        row: PlaceDetailsRow,
+        tally: Tally,
+    ) {
+        try {
+            val copied = copyPhotos(row)
+            tx.executeWithoutResult {
+                val restaurant = catalog.findBySource(row.source, row.externalId)
+                if (restaurant == null) tally.unknown++ else apply(restaurant, row, copied, tally)
+            }
+        } catch (e: RuntimeException) {
+            log.warn("Place details for {} failed", row.externalId, e)
+            tally.failed++
+        }
+    }
+
+    private fun copyPhotos(row: PlaceDetailsRow): CopiedPhotos {
+        val key = "${row.source}/${row.externalId}"
+        return CopiedPhotos(
+            hero = row.heroPhotoUrl?.let { copy(key, it) },
+            gallery =
+                row.photoUrls
+                    .filter { it != row.heroPhotoUrl }
+                    .mapIndexedNotNull { i, url -> copy("$key-${i + 1}", url) },
+            menu = row.menuPhotoUrls.mapIndexedNotNull { i, url -> copy("$key-menu-${i + 1}", url) },
+            dishes =
+                row.dishes.mapIndexedNotNull { i, dish ->
+                    copy("$key-dish-${i + 1}", dish.photoUrl)?.let { Dish(dish.name, null, it) }
+                },
+        )
+    }
+
+    private fun apply(
+        restaurant: Restaurant,
+        row: PlaceDetailsRow,
+        copied: CopiedPhotos,
+        tally: Tally,
+    ) {
+        val id = restaurant.id
+        curation.setInfo(
+            id,
+            RestaurantInfo(
+                row.address ?: restaurant.address,
+                row.phone ?: restaurant.phone,
+                restaurant.website,
+                ScrapedDetails.priceLevel(row.price) ?: restaurant.priceLevel,
+            ),
+        )
+        val hours = ScrapedDetails.hours(row.hours)
+        if (hours.isNotEmpty()) curation.setHours(id, hours)
+        val replacesHero = restaurant.heroPhotoUrl == null || restaurant.heroPhotoUrl.contains("googleusercontent.com")
+        copied.hero?.takeIf { replacesHero }?.let { curation.setHeroPhoto(id, it) }
+        if (copied.gallery.isNotEmpty()) curation.setPhotos(id, copied.gallery)
+        curation.setMenu(id, row.priceRange ?: restaurant.priceRange, row.menuUrl ?: restaurant.menuUrl)
+        if (restaurant.bookingUrl == null && row.bookingUrl != null) {
+            curation.setBookingLink(id, row.bookingUrl, row.bookingProvider)
+        }
+        if (copied.menu.isNotEmpty()) curation.setMenuPhotos(id, copied.menu)
+        if (copied.dishes.isNotEmpty()) curation.setDishes(id, copied.dishes)
+        tally.updated++
+        publishIfReady(restaurant, tally)
+    }
+
+    private fun publishIfReady(
+        restaurant: Restaurant,
+        tally: Tally,
+    ) {
+        val gaps = PublishRules.missing(requireNotNull(catalog.details(restaurant.id)))
+        when {
+            restaurant.status == RestaurantStatus.LIVE -> {
+                tally.live++
+            }
+
+            restaurant.status != RestaurantStatus.DRAFT -> {
+                Unit
+            }
+
+            gaps.isEmpty() -> {
+                curation.publish(restaurant.id)
+                tally.published++
+            }
+
+            else -> {
+                gaps.forEach { tally.missing.merge(it, 1, Int::plus) }
+            }
+        }
+    }
+
+    private class Tally {
         var unknown = 0
         var updated = 0
         var published = 0
         var live = 0
         var failed = 0
         val missing = mutableMapOf<String, Int>()
-        rows.forEach { row ->
-            try {
-                val photo = row.heroPhotoUrl?.let { copy("${row.source}/${row.externalId}", it) }
-                val gallery =
-                    row.photoUrls
-                        .filter { it != row.heroPhotoUrl }
-                        .mapIndexedNotNull { i, url -> copy("${row.source}/${row.externalId}-${i + 1}", url) }
-                val menuPhotos =
-                    row.menuPhotoUrls.mapIndexedNotNull { i, url -> copy("${row.source}/${row.externalId}-menu-${i + 1}", url) }
-                val dishes =
-                    row.dishes.mapIndexedNotNull { i, dish ->
-                        copy("${row.source}/${row.externalId}-dish-${i + 1}", dish.photoUrl)?.let { Dish(dish.name, null, it) }
-                    }
-                tx.executeWithoutResult {
-                    val restaurant = catalog.findBySource(row.source, row.externalId)
-                    if (restaurant == null) {
-                        unknown++
-                        return@executeWithoutResult
-                    }
-                    val id = restaurant.id
-                    curation.setInfo(
-                        id,
-                        RestaurantInfo(
-                            row.address ?: restaurant.address,
-                            row.phone ?: restaurant.phone,
-                            restaurant.website,
-                            ScrapedDetails.priceLevel(row.price) ?: restaurant.priceLevel,
-                        ),
-                    )
-                    val hours = ScrapedDetails.hours(row.hours)
-                    if (hours.isNotEmpty()) curation.setHours(id, hours)
-                    photo
-                        ?.takeIf {
-                            restaurant.heroPhotoUrl == null || restaurant.heroPhotoUrl.contains("googleusercontent.com")
-                        }?.let { curation.setHeroPhoto(id, it) }
-                    if (gallery.isNotEmpty()) curation.setPhotos(id, gallery)
-                    curation.setMenu(id, row.priceRange ?: restaurant.priceRange, row.menuUrl ?: restaurant.menuUrl)
-                    if (restaurant.bookingUrl == null && row.bookingUrl != null) {
-                        curation.setBookingLink(id, row.bookingUrl, row.bookingProvider)
-                    }
-                    if (menuPhotos.isNotEmpty()) curation.setMenuPhotos(id, menuPhotos)
-                    if (dishes.isNotEmpty()) curation.setDishes(id, dishes)
-                    updated++
-                    val gaps = PublishRules.missing(requireNotNull(catalog.details(id)))
-                    when {
-                        restaurant.status == RestaurantStatus.LIVE -> live++
-                        restaurant.status != RestaurantStatus.DRAFT -> Unit
-                        gaps.isEmpty() -> {
-                            curation.publish(id)
-                            published++
-                        }
-                        else -> gaps.forEach { missing.merge(it, 1, Int::plus) }
-                    }
-                }
-            } catch (e: RuntimeException) {
-                log.warn("Place details for {} failed", row.externalId, e)
-                failed++
-            }
-        }
-        return PlaceDetailsReport(rows.size, unknown, updated, published, live, failed, missing)
     }
 
-    /** Copies a photo to storage, unless the same source photo was already copied under this key. */
+    private data class CopiedPhotos(
+        val hero: String?,
+        val gallery: List<String>,
+        val menu: List<String>,
+        val dishes: List<Dish>,
+    )
+
+    // NOTE: Copies a photo to storage, unless the same source photo was already copied under this key.
     private fun copy(
         key: String,
         sourceUrl: String,

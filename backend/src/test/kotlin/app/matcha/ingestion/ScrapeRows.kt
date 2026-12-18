@@ -40,9 +40,9 @@ object ScrapeRows {
     val BELEM_TOWER = 38.6916 to -9.2160
     val PORTO = 41.1496 to -8.6109
 
-    fun newId() = "ChIJtest" + UUID.randomUUID().toString().replace("-", "")
-
     private val week = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+    fun newId() = "ChIJtest" + UUID.randomUUID().toString().replace("-", "")
 
     fun everyDay(hours: String) = week.joinToString(",", "[", "]") { """{"day":"$it","hours":"$hours"}""" }
 
@@ -65,7 +65,8 @@ object ScrapeRows {
         "rating" to "4.5",
         "businessHours" to """[{"day":"Monday","hours":["12–3 PM"]}]""",
         "scrapedAt" to scrapedAt,
-    ) + extra
+    ) +
+        extra
 
     fun placeFormat(
         id: String,
@@ -89,7 +90,8 @@ object ScrapeRows {
         "categories" to """["Pizza restaurant","Restaurant"]""",
         "permanentlyClosed" to "False",
         "scrapedAt" to scrapedAt,
-    ) + extra
+    ) +
+        extra
 
     fun csv(rows: List<Map<String, String>>): String =
         buildString {

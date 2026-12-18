@@ -5,6 +5,7 @@ import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.RestaurantCards
 import app.matcha.interactions.SavedPlaces
 import app.matcha.lists.domain.CuratedList
+import app.matcha.lists.domain.ListItem
 import app.matcha.lists.domain.ListRepository
 import app.matcha.platform.web.NotFoundException
 import org.springframework.stereotype.Service
@@ -93,20 +94,22 @@ class ListQueries(
             closing = list.closing,
             items =
                 list.items.mapNotNull { item ->
-                    val card = item.restaurantId?.let(cards::get) ?: return@mapNotNull null
-                    ListItemView(
-                        position = item.position,
-                        tag = item.tag,
-                        blurb = item.blurb,
-                        order = item.orderLine,
-                        layout = item.layout.value,
-                        photoUrls = item.photos.mapNotNull { card.photo(it) },
-                        restaurant = card,
-                    )
+                    item.restaurantId?.let(cards::get)?.let { card -> item.view(card) }
                 },
             keepReading = others.map { it.summary(cards) },
         )
     }
+
+    private fun ListItem.view(card: RestaurantCard) =
+        ListItemView(
+            position = position,
+            tag = tag,
+            blurb = blurb,
+            order = orderLine,
+            layout = layout.value,
+            photoUrls = photos.mapNotNull { card.photo(it) },
+            restaurant = card,
+        )
 
     @Transactional
     fun save(
@@ -156,7 +159,7 @@ class ListQueries(
         )
     }
 
-    /** Photo 1 is the hero photo, 2 and up the gallery in order. */
+    // NOTE: Photo 1 is the hero photo, 2 and up the gallery in order.
     private fun RestaurantCard.photo(number: Int): String? = if (number == 1) heroPhotoUrl else photoUrls.getOrNull(number - 2)
 
     private companion object {

@@ -1,4 +1,4 @@
-Matcha backend: Kotlin and Spring Boot modular monolith with Spring Modulith, Postgres (Supabase) and Kafka through a transactional outbox. Setup, commands and how the pieces fit are in `README.md`. `./gradlew check` must pass before a commit; it needs Docker for the integration tests.
+Matcha backend: Kotlin and Spring Boot modular monolith with Spring Modulith, Postgres (Supabase) and Kafka through a transactional outbox. Setup, commands and how the pieces fit are in `README.md`. `./gradlew check` must pass before a commit: it runs ktlint, detekt (every rule on, exceptions with reasons in `config/detekt/detekt.yml`) and the tests, which need Docker. `./gradlew ktlintFormat` fixes formatting. A real exception to a detekt rule is `@Suppress("RuleName")` with a `// NOTE:` that gives the reason.
 
 ## Rules
 

@@ -17,7 +17,7 @@ class Taste private constructor(
     fun fit(traits: RestaurantTraits?): Int {
         val tags = traits?.tags.orEmpty().sumOf { weights[it] ?: 0.0 }
         val score = tags + if (price != null && traits?.priceLevel == price) PRICE_WEIGHT else 0.0
-        return (HALF + HALF * tanh(score / SCALE)).roundToInt().coerceIn(0, 100)
+        return (HALF + HALF * tanh(score / SCALE)).roundToInt().coerceIn(0, MAX_FIT)
     }
 
     fun reasons(
@@ -27,7 +27,7 @@ class Taste private constructor(
         listOfNotNull(
             traits
                 ?.tags
-                ?.filter { (liked[it] ?: 0) > 0 }
+                ?.filter { liked.getOrDefault(it, 0) > 0 }
                 ?.maxByOrNull { liked.getValue(it) }
                 ?.let { MatchReason("liked", mapOf("count" to liked.getValue(it), "tag" to it)) },
             traits?.priceLevel?.takeIf { it == price }?.let { MatchReason("price", mapOf("level" to it)) },
@@ -36,7 +36,8 @@ class Taste private constructor(
         )
 
     companion object {
-        private const val HALF = 50.0
+        private const val MAX_FIT = 100
+        private const val HALF = MAX_FIT / 2.0
         private const val SCALE = 4.0
         private const val PRICE_WEIGHT = 0.5
         private const val CRAVING_WEIGHT = 1.5
@@ -54,7 +55,7 @@ class Taste private constructor(
                 "brunch" to listOf("brunch", "bakery", "coffee"),
             )
 
-        fun of(
+        fun fromSignals(
             signals: List<Pair<RestaurantTraits, Signal>>,
             cravings: List<String>,
         ): Taste {

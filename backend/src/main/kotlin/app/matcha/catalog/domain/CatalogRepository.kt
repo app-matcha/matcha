@@ -35,6 +35,8 @@ data class LocalHours(
     val timezone: String?,
 )
 
+// NOTE: one repository owns all of the catalog module's tables, since no other module may touch them (AGENTS.md).
+@Suppress("TooManyFunctions", "ComplexInterface")
 interface CatalogRepository {
     fun upsertCity(city: City)
 

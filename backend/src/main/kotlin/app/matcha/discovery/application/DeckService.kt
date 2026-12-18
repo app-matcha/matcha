@@ -11,7 +11,9 @@ import app.matcha.discovery.DeckServed
 import app.matcha.discovery.domain.DeckScore
 import app.matcha.discovery.domain.Taste
 import app.matcha.interactions.DeckExclusions
-import app.matcha.platform.web.BadRequestException
+import app.matcha.platform.web.coordinates
+import app.matcha.platform.web.invalidRequest
+import app.matcha.platform.web.requireValidRequest
 import com.fasterxml.jackson.annotation.JsonUnwrapped
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -63,21 +65,17 @@ class DeckService(
         filters: DeckFilters,
         limit: Int,
     ): DeckView {
-        if ((lat == null) != (lng == null)) throw BadRequestException("invalid_request", "Give both lat and lng, or neither")
-        if (lat != null && lat !in -90.0..90.0) throw BadRequestException("invalid_request", "lat must be between -90 and 90")
-        if (lng != null && lng !in -180.0..180.0) throw BadRequestException("invalid_request", "lng must be between -180 and 180")
-        val near = if (lat != null && lng != null) Point(lat, lng) else null
-        if ((areaId == null) == (near == null)) throw BadRequestException("invalid_request", "Give area_id, or lat and lng")
-        if (distanceKm != null && (near == null || distanceKm <= 0)) {
-            throw BadRequestException("invalid_request", "distance_km needs lat and lng and must be positive")
+        val near = coordinates(lat, lng)?.let { (latitude, longitude) -> Point(latitude, longitude) }
+        val hasArea = areaId != null
+        val hasLocation = near != null
+        requireValidRequest(hasArea != hasLocation) { "Give area_id, or lat and lng" }
+        requireValidRequest(distanceKm == null || (near != null && distanceKm > 0)) {
+            "distance_km needs lat and lng and must be positive"
         }
-        if (limit !in 1..MAX_CARDS) throw BadRequestException("invalid_request", "limit must be between 1 and $MAX_CARDS")
-        if (filters.prices.any { it !in 1..4 }) throw BadRequestException("invalid_request", "prices must be between 1 and 4")
+        requireValidRequest(limit in 1..MAX_CARDS) { "limit must be between 1 and $MAX_CARDS" }
+        requireValidRequest(filters.prices.all { it in 1..MAX_PRICE }) { "prices must be between 1 and $MAX_PRICE" }
         val diets =
-            filters.dietary.map {
-                DIETS[it]
-                    ?: throw BadRequestException("invalid_request", "dietary must be vegetarian, vegan or gluten_free")
-            }
+            filters.dietary.map { DIETS[it] ?: throw invalidRequest("dietary must be vegetarian, vegan or gluten_free") }
         val taste = tastes.taste(userId)
         val asked =
             CardQuery(
@@ -91,16 +89,7 @@ class DeckService(
                 filters.openNow,
                 filters.lateNight,
             )
-        val reaches = if (areaId == null) listOf(asked) else listOf(asked, asked.copy(beyondArea = true))
-        val fresh = fill(reaches, limit, taste, secondLook = false)
-        val again = if (fresh.size < limit) exclusions.secondLooks(userId) else emptySet()
-        val seen =
-            if (again.isEmpty()) {
-                emptyList()
-            } else {
-                fill(reaches.map { it.copy(excluded = emptySet(), only = again) }, limit - fresh.size, taste, secondLook = true)
-            }
-        val top = (fresh + seen).take(limit)
+        val top = topRanked(userId, areaId, asked, taste, limit)
         val loaded = restaurants.cards(top.map { it.candidate }).associateBy { it.id }
         val dietary = filters.dietary.takeIf { it.isNotEmpty() }?.let { MatchReason("dietary", mapOf("diets" to it.sorted())) }
         val cards =
@@ -115,8 +104,27 @@ class DeckService(
         return deck
     }
 
-    /** Ranked candidates from each reach in turn, stopping once [wanted] are found. */
-    private fun fill(
+    private fun topRanked(
+        userId: UUID,
+        areaId: String?,
+        asked: CardQuery,
+        taste: Taste,
+        limit: Int,
+    ): List<Ranked> {
+        val reaches = if (areaId == null) listOf(asked) else listOf(asked, asked.copy(beyondArea = true))
+        val fresh = rankedUntilFound(reaches, limit, taste, secondLook = false)
+        val again = if (fresh.size < limit) exclusions.secondLooks(userId) else emptySet()
+        val seen =
+            if (again.isEmpty()) {
+                emptyList()
+            } else {
+                val secondLooks = reaches.map { it.copy(excluded = emptySet(), only = again) }
+                rankedUntilFound(secondLooks, limit - fresh.size, taste, secondLook = true)
+            }
+        return (fresh + seen).take(limit)
+    }
+
+    private fun rankedUntilFound(
         reaches: List<CardQuery>,
         wanted: Int,
         taste: Taste,
@@ -154,13 +162,14 @@ class DeckService(
         secondLook: Boolean,
     ): Ranked {
         val fit = if (taste.isKnown) taste.fit(traits[candidate.id]) else null
+        val distanceM = candidate.distanceM ?: 0
         val tier =
             when {
                 secondLook -> Tier.SECOND_LOOK
-                beyondArea || (candidate.distanceM ?: 0) > NEARBY_M -> Tier.FURTHER
+                beyondArea || distanceM > NEARBY_M -> Tier.FURTHER
                 else -> Tier.NEARBY
             }
-        val score = DeckScore.of(fit, candidate.distanceM ?: candidate.awayM, candidate.isOpenNow)
+        val score = DeckScore.score(fit, candidate.distanceM ?: candidate.awayM, candidate.isOpenNow)
         return Ranked(candidate, fit, traits[candidate.id], tier, score)
     }
 
@@ -208,6 +217,7 @@ class DeckService(
 
     private companion object {
         const val MAX_CARDS = 50
+        const val MAX_PRICE = 4
         const val POOL = 300
         const val MAX_SAME_CUISINE = 2
         const val NEARBY_M = 2000

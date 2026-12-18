@@ -11,7 +11,8 @@ class AccessTokens(
     fun verify(token: String): CurrentUser? =
         try {
             CurrentUserResolver.fromJwt(decoder.decode(token))
-        } catch (e: JwtException) {
+        } catch (ignored: JwtException) {
+            // NOTE: a token that does not verify names no user.
             null
         }
 }

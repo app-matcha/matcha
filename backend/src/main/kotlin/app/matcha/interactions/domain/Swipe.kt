@@ -12,7 +12,7 @@ enum class SwipeAction(
     ;
 
     companion object {
-        fun of(value: String) = entries.firstOrNull { it.value == value }
+        fun fromValue(value: String) = entries.firstOrNull { it.value == value }
     }
 }
 
