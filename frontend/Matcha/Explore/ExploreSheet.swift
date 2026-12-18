@@ -29,21 +29,21 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         case halfway, expanded
     }
 
-    private struct Drag {
-        enum Role {
-            /// Began sideways, so it belongs to a shelf under the finger and leaves the sheet where it is.
-            case sideways
-            /// Moves the sheet. `origin` is where its top edge was drawn as the drag began, which mid-animation is
-            /// neither stop; `top` is where the drag has it now, before it gives way at the ends.
-            case moving(origin: Double, top: Double)
-            /// The sheet was sent to a stop while the finger was still down, by a tap on the search field say, so
-            /// the rest of the drag no longer moves it.
-            case released
-        }
+    private enum DragRole {
+        /// Began sideways, so it belongs to a shelf under the finger and leaves the sheet where it is.
+        case sideways
+        /// Moves the sheet. `origin` is where its top edge was drawn as the drag began, which mid-animation is
+        /// neither stop; `top` is where the drag has it now, before it gives way at the ends.
+        case moving(origin: Double, top: Double)
+        /// The sheet was sent to a stop while the finger was still down, by a tap on the search field say, so the
+        /// rest of the drag no longer moves it.
+        case released
+    }
 
+    private struct Drag {
         /// Where the finger went down, which tells one drag from the next even if the first never reports its end.
         let start: CGPoint
-        var role: Role
+        var role: DragRole
     }
 
     @State private var stop = Stop.halfway
@@ -74,7 +74,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 if drag?.start != value.startLocation {
                     // Starts from where the sheet is drawn, so catching it mid-animation stops it under the finger
                     // instead of jumping to the stop it was heading for.
-                    let moving = Drag.Role.moving(origin: presentedTop, top: presentedTop + translation.height)
+                    let moving = DragRole.moving(origin: presentedTop, top: presentedTop + translation.height)
                     let isSideways = abs(translation.width) > abs(translation.height)
                     drag = Drag(start: value.startLocation, role: isSideways ? .sideways : moving)
                 } else if case .moving(let origin, _)? = drag?.role {
