@@ -14,6 +14,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @ViewBuilder let accessory: Accessory
 
     @State private var height = 0.0
+    @State private var accessoryHeight = 0.0
     @GestureState private var dragOffset = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -61,8 +62,9 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         .overlay(alignment: .topTrailing) {
             if !isExpanded {
                 accessory
+                    .onGeometryChange(for: Double.self) { $0.size.height } action: { accessoryHeight = $0 }
+                    .offset(y: -accessoryHeight - 12)
                     .padding(.trailing, .screenMargin)
-                    .alignmentGuide(.top) { $0[.bottom] + 12 }
             }
         }
         .gesture(drag, isEnabled: !isExpanded)

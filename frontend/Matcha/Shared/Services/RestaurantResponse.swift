@@ -51,7 +51,7 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
             name: name,
             category: FoodCategory(rawValue: firstCuisine),
             cuisine: LocalizedStringResource(stringLiteral: cuisine),
-            priceLevel: priceLevel ?? 1,
+            priceLevel: priceLevel ?? 0,
             neighbourhood: area ?? "",
             rating: nil,
             reviewCount: nil,

@@ -17,9 +17,7 @@ struct ExploreSearchResults: View {
             ForEach(result.places) { place in
                 NavigationLink(value: RestaurantRoute(restaurantID: place.restaurantID)) {
                     SearchResultRow(title: Text(verbatim: place.name), subtitle: Text(verbatim: place.metaLine)) {
-                        if let photo = place.photos.first {
-                            Image(photo).resizable().scaledToFill()
-                        }
+                        ListPhoto(url: place.photos.first, showsIcon: false)
                     }
                 }
                 .buttonStyle(.plain)

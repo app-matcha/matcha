@@ -14,15 +14,7 @@ struct PlacePin: View {
 
     var body: some View {
         Button(action: action) {
-            Group {
-                if let photo = place.photos.first {
-                    Image(photo)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Color.v2Subtle
-                }
-            }
+            ListPhoto(url: place.photos.first, showsIcon: false)
             .frame(width: size, height: size)
             .clipShape(.circle)
             .overlay { Circle().strokeBorder(.white, lineWidth: 3) }

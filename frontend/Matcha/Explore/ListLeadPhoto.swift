@@ -16,13 +16,7 @@ struct ListLeadPhoto: View {
     var body: some View {
         Color.v2Subtle
             .frame(height: height)
-            .overlay {
-                if let photo = place.photos.first {
-                    Image(photo)
-                        .resizable()
-                        .scaledToFill()
-                }
-            }
+            .overlay { ListPhoto(url: place.photos.first) }
             .overlay(PhotoScrim())
             .overlay(alignment: .bottomLeading) {
                 Group {
