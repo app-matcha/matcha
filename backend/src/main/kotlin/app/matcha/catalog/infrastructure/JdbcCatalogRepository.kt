@@ -247,6 +247,40 @@ class JdbcCatalogRepository(
             .toMap()
     }
 
+    override fun highlighted(kind: Highlight): Set<UUID> =
+        jdbc
+            .sql("select restaurant_id from catalog_highlight where kind = :kind")
+            .param("kind", kind.value)
+            .query { rs, _ -> rs.getObject("restaurant_id", UUID::class.java) }
+            .set()
+
+    override fun search(
+        text: String,
+        near: GeoPoint?,
+        limit: Int,
+    ): List<DeckEntry> =
+        jdbc
+            .sql(
+                """
+                select r.id,
+                       case when cast(:lat as double precision) is null then null
+                            else round(ST_Distance(r.location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography))::int end as distance_m
+                from catalog_restaurant r
+                where r.status = 'live'
+                  and (r.name ilike :pattern
+                       or exists (select 1 from catalog_restaurant_tag rt join catalog_tag t on t.id = rt.tag_id
+                                  where rt.restaurant_id = r.id and t.kind in ('cuisine', 'category')
+                                    and (t.label ilike :pattern or t.slug ilike :pattern)))
+                order by distance_m nulls last, r.name
+                limit :limit
+                """.trimIndent(),
+            ).param("lat", near?.lat, java.sql.Types.DOUBLE)
+            .param("lng", near?.lng, java.sql.Types.DOUBLE)
+            .param("pattern", "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
+            .param("limit", limit)
+            .query { rs, _ -> DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject("distance_m") as Int?, null) }
+            .list()
+
     override fun replaceHighlights(highlights: Map<UUID, Highlight>) {
         jdbc.sql("delete from catalog_highlight").update()
         highlights.forEach { (id, kind) ->

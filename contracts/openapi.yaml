@@ -208,6 +208,95 @@ paths:
                   $ref: '#/components/schemas/Tag'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /v1/explore:
+    get:
+      tags:
+      - Catalog
+      operationId: getExplore
+      summary: Explore shelves of hot and new places
+      description: The live places a curator marked hot or new, each shelf nearest first when lat and lng are
+        given. A shelf with no places is an empty array. Give both lat and lng or neither.
+      parameters:
+      - name: lat
+        in: query
+        required: false
+        description: Latitude
+        schema:
+          type: number
+          minimum: -90
+          maximum: 90
+      - name: lng
+        in: query
+        required: false
+        description: Longitude
+        schema:
+          type: number
+          minimum: -180
+          maximum: 180
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExploreShelves'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/search:
+    get:
+      tags:
+      - Catalog
+      operationId: searchRestaurants
+      summary: Search live restaurants by name, cuisine or category
+      description: Case-insensitive substring match on the name and on cuisine and category tags. Nearest first
+        when lat and lng are given, otherwise by name.
+      parameters:
+      - name: q
+        in: query
+        required: true
+        description: At least 2 characters
+        schema:
+          type: string
+          minLength: 2
+      - name: lat
+        in: query
+        required: false
+        description: Latitude
+        schema:
+          type: number
+          minimum: -90
+          maximum: 90
+      - name: lng
+        in: query
+        required: false
+        description: Longitude
+        schema:
+          type: number
+          minimum: -180
+          maximum: 180
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RestaurantCard'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/restaurants/{id}:
     get:
       tags:
@@ -1259,6 +1348,20 @@ components:
             slug), price has level, distance has meters, open_until has time,
             dietary has diets.
           additionalProperties: true
+    ExploreShelves:
+      type: object
+      required:
+      - hot
+      - new
+      properties:
+        hot:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantCard'
+        new:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantCard'
     RestaurantCard:
       type: object
       description: taste_fit is absent until the user's taste is known.

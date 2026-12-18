@@ -68,6 +68,16 @@ interface CatalogRepository {
     /** The hot or new mark of each of [ids] that has one. */
     fun highlights(ids: Collection<UUID>): Map<UUID, Highlight>
 
+    /** Every place a curator marked as [kind]. */
+    fun highlighted(kind: Highlight): Set<UUID>
+
+    /** Live places whose name, cuisine or category contains [text], nearest to [near] first, else by name. */
+    fun search(
+        text: String,
+        near: GeoPoint?,
+        limit: Int,
+    ): List<DeckEntry>
+
     /** Makes [highlights] the whole set of marked places. */
     fun replaceHighlights(highlights: Map<UUID, Highlight>)
 
