@@ -5,12 +5,14 @@ import app.matcha.catalog.RestaurantCards
 import app.matcha.identity.UserDeleted
 import app.matcha.identity.UserMerged
 import app.matcha.interactions.DeckExclusions
-import app.matcha.interactions.Matches
 import app.matcha.interactions.RecommendationRejected
+import app.matcha.interactions.RecordedSwipes
 import app.matcha.interactions.RestaurantSaved
 import app.matcha.interactions.RestaurantUnsaved
 import app.matcha.interactions.SavedPlaces
+import app.matcha.interactions.SwipeInput
 import app.matcha.interactions.SwipeRecorded
+import app.matcha.interactions.SwipeRecorder
 import app.matcha.interactions.SwipeUndone
 import app.matcha.interactions.domain.InteractionsRepository
 import app.matcha.interactions.domain.Swipe
@@ -24,28 +26,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
 import java.util.UUID
-
-data class SwipeInput(
-    val id: UUID,
-    val restaurantId: UUID,
-    val deckId: UUID?,
-    val position: Int?,
-    val action: String,
-    val dwellMs: Int?,
-    val clientTs: Instant,
-)
-
-data class MatchView(
-    val restaurantId: UUID,
-    val tasteFit: Int,
-)
-
-data class SwipeBatchView(
-    val accepted: Int,
-    val matches: List<MatchView>,
-)
 
 @Service
 @Transactional
@@ -54,13 +35,13 @@ class InteractionsService(
     private val restaurants: RestaurantCards,
     private val events: ApplicationEventPublisher,
     private val clock: Clock,
-    private val matches: Matches,
 ) : DeckExclusions,
-    SavedPlaces {
-    fun record(
+    SavedPlaces,
+    SwipeRecorder {
+    override fun record(
         userId: UUID,
         inputs: List<SwipeInput>,
-    ): SwipeBatchView {
+    ): RecordedSwipes {
         requireValidRequest(inputs.size <= MAX_BATCH) { "Send at most $MAX_BATCH swipes at once" }
         val swipes =
             inputs.map { input ->
@@ -69,20 +50,19 @@ class InteractionsService(
                 Swipe(input.id, userId, input.restaurantId, action, input.deckId, input.position, input.dwellMs, input.clientTs)
             }
         val accepted = swipes.filter { restaurants.exists(it.restaurantId) }
-        val made = mutableListOf<MatchView>()
+        val newLikes = mutableListOf<RecordedSwipes.NewLike>()
         for (swipe in accepted) {
-            val fit = if (swipe.action == SwipeAction.LIKE) matches.matchFit(userId, swipe.restaurantId) else null
             if (!interactions.insert(swipe)) continue
             events.publishEvent(
                 SwipeRecorded(userId, swipe.id, swipe.restaurantId, swipe.action.value, swipe.deckId, swipe.position, swipe.dwellMs),
             )
-            if (swipe.action == SwipeAction.SAVE) saveIfNew(userId, swipe.restaurantId)
-            if (fit != null) {
-                matches.matched(userId, swipe.restaurantId, swipe.deckId, fit)
-                made += MatchView(swipe.restaurantId, fit)
+            when (swipe.action) {
+                SwipeAction.SAVE -> saveIfNew(userId, swipe.restaurantId)
+                SwipeAction.LIKE -> newLikes += RecordedSwipes.NewLike(swipe.restaurantId, swipe.deckId)
+                SwipeAction.SKIP -> Unit
             }
         }
-        return SwipeBatchView(accepted.size, made)
+        return RecordedSwipes(accepted.size, newLikes)
     }
 
     fun undo(
