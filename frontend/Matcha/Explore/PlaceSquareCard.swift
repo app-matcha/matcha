@@ -15,6 +15,7 @@ struct PlaceSquareCard: View {
                 .aspectRatio(1, contentMode: .fit)
                 .overlay { ListPhoto(url: place.photos.first) }
                 .clipShape(.rect(cornerRadius: 20))
+                .contentShape(.rect(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: place.name)
                     .font(.matchaTitleSmall)

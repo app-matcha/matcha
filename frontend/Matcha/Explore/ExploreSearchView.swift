@@ -20,13 +20,12 @@ struct ExploreSearchView: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 field
-                Button {
-                    viewModel.query = ""
-                    onClose()
-                } label: {
+                Button(action: cancel) {
                     Text("Cancel", comment: "Explore search: button that closes search")
                         .font(.matchaBodyStrong)
                         .foregroundStyle(.v2PrimaryText)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
                 }
             }
             .padding(.horizontal, .screenMargin)
@@ -46,6 +45,9 @@ struct ExploreSearchView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .background(.v2Bg)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, cancel)
         .onAppear { isFocused = true }
         .task(id: viewModel.query) {
             do {
@@ -55,6 +57,11 @@ struct ExploreSearchView: View {
             }
             await viewModel.search()
         }
+    }
+
+    private func cancel() {
+        viewModel.query = ""
+        onClose()
     }
 
     private var field: some View {
@@ -90,6 +97,8 @@ struct ExploreSearchView: View {
                     }
                     .labelStyle(.iconOnly)
                     .foregroundStyle(.v2Text3)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
                 }
             }
         }

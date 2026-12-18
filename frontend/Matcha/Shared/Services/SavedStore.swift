@@ -9,6 +9,8 @@ import Observation
 @MainActor @Observable final class SavedStore {
     /// Newest first.
     private(set) var savedIDs: [Restaurant.ID]
+    /// True when the last refresh failed, so `savedIDs` may be missing places saved on the server.
+    private(set) var hasRefreshFailed = false
 
     private let interactions: InteractionsService
     private let restaurants: RestaurantService
@@ -26,8 +28,12 @@ import Observation
     }
 
     func refresh() async {
-        guard let ids = try? await restaurants.savedIDs() else { return }
-        savedIDs = ids
+        do {
+            if let ids = try await restaurants.savedIDs() { savedIDs = ids }
+            hasRefreshFailed = false
+        } catch {
+            if !Task.isCancelled { hasRefreshFailed = true }
+        }
     }
 
     func isSaved(_ id: Restaurant.ID) -> Bool {

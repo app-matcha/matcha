@@ -12,6 +12,7 @@ struct ExploreView: View {
     @State private var path = NavigationPath()
     @State private var isExpanded = false
     @State private var isSearching = false
+    @State private var sheetHeight = 0.0
     @State private var position = MapCameraPosition.region(ExploreMap.lisbon)
     @Namespace private var mapScope
 
@@ -21,9 +22,12 @@ struct ExploreView: View {
                 ExploreMap(pins: pins, position: $position, scope: mapScope) { place in
                     path.append(RestaurantRoute(restaurantID: place.restaurantID))
                 }
+                // Keeps the Apple Maps logo, Legal link and automatic framing above the sheet.
+                .safeAreaPadding(.bottom, sheetHeight)
                 .ignoresSafeArea()
+                .accessibilityHidden(isExpanded || isSearching)
 
-                ExploreSheet(isExpanded: $isExpanded) {
+                ExploreSheet(isExpanded: $isExpanded, visibleHeight: $sheetHeight) {
                     if let result = viewModel.searchResult {
                         ExploreSearchHeader(result: result) {
                             withAnimation(animation) { viewModel.clearSearch() }
@@ -44,6 +48,7 @@ struct ExploreView: View {
                         .buttonBorderShape(.circle)
                         .tint(.v2Text)
                 }
+                .accessibilityHidden(isSearching)
 
                 if isSearching {
                     ExploreSearchView(viewModel: viewModel) { place in

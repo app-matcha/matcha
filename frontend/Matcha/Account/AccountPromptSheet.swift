@@ -37,6 +37,7 @@ struct AccountPromptSheet: View {
                     Button("Continue with email") { isEmailShown = true }
                         .buttonStyle(.matchaPrimary)
                     AppleSignInButton(onSignedIn: onAccount)
+                    LegalNotice()
                     Button {
                         dismiss()
                     } label: {

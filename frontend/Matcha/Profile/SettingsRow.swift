@@ -11,6 +11,7 @@ struct SettingsRow: View {
     let iconColor: Color
     let tileColor: Color
     var titleColor: Color = .v2Text
+    var detail: String?
     var showsChevron = false
 
     @ScaledMetric(relativeTo: .body) private var tileSize = 36.0
@@ -28,10 +29,17 @@ struct SettingsRow: View {
                     .background(tileColor, in: .rect(cornerRadius: 10))
                     .accessibilityHidden(true)
             }
-            Text(title)
-                .font(.matchaBodyStrong)
-                .foregroundStyle(titleColor)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.matchaBodyStrong)
+                    .foregroundStyle(titleColor)
+                if let detail {
+                    Text(verbatim: detail)
+                        .font(.matchaCaption)
+                        .foregroundStyle(.v2Text2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if showsChevron {
                 Image(systemName: "chevron.right")
                     .font(.matchaLabel)

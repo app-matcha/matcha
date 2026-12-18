@@ -31,6 +31,7 @@ struct FeaturedListCard: View {
                 .padding(18)
             }
             .clipShape(.rect(cornerRadius: 24))
+            .contentShape(.rect(cornerRadius: 24))
             .accessibilityElement(children: .combine)
     }
 }

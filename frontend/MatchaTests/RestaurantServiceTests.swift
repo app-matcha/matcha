@@ -63,6 +63,15 @@ struct RestaurantServiceTests {
         #expect(restaurants.map(\.id) == ["ramen-koi", "forno-da-graca", "sardinha-feliz"])
     }
 
+    @Test func savedErrorFailsOnceThenSucceeds() async throws {
+        let service = RestaurantService(scenario: .savedError, delay: .zero)
+        await #expect(throws: SampleError.unavailable) {
+            try await service.restaurants(ids: SampleData.savedRestaurantIDs)
+        }
+        let restaurants = try await service.restaurants(ids: SampleData.savedRestaurantIDs)
+        #expect(restaurants.map(\.id) == SampleData.savedRestaurantIDs)
+    }
+
     @Test func restaurantByIDFindsSample() {
         let restaurant = RestaurantService(scenario: .normal, delay: .zero).restaurant(id: "forno-da-graca")
         #expect(restaurant?.name == "Forno da Graça")

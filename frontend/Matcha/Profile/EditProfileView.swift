@@ -3,32 +3,18 @@
 //  Matcha
 //
 
-import PhotosUI
 import SwiftUI
 
 struct EditProfileView: View {
     let onSaved: () -> Void
 
     @State private var viewModel = EditProfileViewModel()
-    @State private var photo: Image?
     @State private var isSaving = false
-    @State private var isPickingPhoto = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                VStack(spacing: 12) {
-                    Avatar(name: viewModel.name, photo: photo)
-                    Button {
-                        isPickingPhoto = true
-                    } label: {
-                        Text("Change photo", comment: "Edit profile: button that picks a new profile photo")
-                            .font(.matchaLabel)
-                            .foregroundStyle(.v2SkyText)
-                            .frame(minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                }
+                Avatar(name: viewModel.name)
 
                 LabeledTextField(title: LocalizedStringResource("Name", comment: "Edit profile: name field label")) {
                     TextField(text: $viewModel.name) {
@@ -71,10 +57,6 @@ struct EditProfileView: View {
                     .font(.matchaTitleSmall)
                     .foregroundStyle(.v2Text)
             }
-        }
-        .photosPicker(isPresented: $isPickingPhoto, selection: $viewModel.photoItem, matching: .images)
-        .task(id: viewModel.photoItem) {
-            photo = try? await viewModel.photoItem?.loadTransferable(type: Image.self)
         }
     }
 

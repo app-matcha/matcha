@@ -3,15 +3,14 @@
 //  Matcha
 //
 
+import AuthenticationServices
 import Foundation
 import Observation
 
 @MainActor @Observable
 final class SettingsViewModel {
-    private(set) var notificationsOn: Bool
     private(set) var useLocationOn: Bool
-    /// The user turned a toggle on but iOS has the permission off, so only iOS Settings can change it.
-    private(set) var isNotificationsBlocked = false
+    /// The user turned the toggle on but iOS has the permission off, so only iOS Settings can change it.
     private(set) var isLocationBlocked = false
     var isDeleteDialogPresented = false
     private(set) var isDeleting = false
@@ -21,33 +20,18 @@ final class SettingsViewModel {
     private let defaults: UserDefaults
     private let profiles: ProfileService
     private let location: LocationService
-    private let requestNotifications: () async -> Bool
 
     init(
         auth: any Authenticator = AuthService(),
         defaults: UserDefaults = .standard,
         profiles: ProfileService = .init(),
-        location: LocationService = .shared,
-        requestNotifications: @escaping () async -> Bool = { await NotificationService().requestPermission() }
+        location: LocationService = .shared
     ) {
         self.auth = auth
         self.defaults = defaults
         self.profiles = profiles
         self.location = location
-        self.requestNotifications = requestNotifications
-        notificationsOn = defaults.bool(forKey: Constants.notificationsOnKey)
         useLocationOn = defaults.object(forKey: Constants.useLocationOnKey) as? Bool ?? true
-    }
-
-    func setNotifications(_ isOn: Bool) async {
-        notificationsOn = isOn
-        isNotificationsBlocked = false
-        if isOn {
-            notificationsOn = await requestNotifications()
-            isNotificationsBlocked = !notificationsOn
-        }
-        defaults.set(notificationsOn, forKey: Constants.notificationsOnKey)
-        await profiles.sync(notificationsEnabled: notificationsOn, useLocation: useLocationOn)
     }
 
     func setUseLocation(_ isOn: Bool) async {
@@ -57,7 +41,7 @@ final class SettingsViewModel {
             location.requestPermission()
         }
         isLocationBlocked = isOn && location.isDeniedBySystem
-        await profiles.sync(notificationsEnabled: notificationsOn, useLocation: useLocationOn)
+        await profiles.sync(useLocation: useLocationOn)
     }
 
     func signOut() async {
@@ -66,12 +50,15 @@ final class SettingsViewModel {
     }
 
     /// Closes the dialog and returns true once the account is gone; leaves it open on failure.
-    func deleteAccount() async -> Bool {
+    /// `authorizeWithApple` returns a fresh Sign in with Apple code, asked only for an account linked to Apple.
+    func deleteAccount(authorizeWithApple: () async throws -> String) async -> Bool {
         isDeleting = true
         deleteError = nil
         defer { isDeleting = false }
         do {
-            try await auth.deleteAccount()
+            try await auth.deleteAccount(authorizeWithApple: authorizeWithApple)
+        } catch let error as ASAuthorizationError where error.code == .canceled {
+            return false
         } catch {
             deleteError = LocalizedStringResource(
                 "Couldn’t delete your account. Check your connection and try again.",

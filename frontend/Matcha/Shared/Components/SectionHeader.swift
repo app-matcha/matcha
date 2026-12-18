@@ -10,6 +10,8 @@ struct SectionHeader: View {
     var trailing: Text?
     var action: (() -> Void)?
 
+    @ScaledMetric(relativeTo: .body) private var minTarget = 44.0
+
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
@@ -27,6 +29,8 @@ struct SectionHeader: View {
                     }
                     .font(.matchaBodyStrong)
                     .foregroundStyle(.v2SkyText)
+                    .frame(minWidth: minTarget, minHeight: minTarget)
+                    .contentShape(.rect)
                 }
             } else if let trailing {
                 trailing

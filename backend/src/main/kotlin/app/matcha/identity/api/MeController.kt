@@ -1,5 +1,6 @@
 package app.matcha.identity.api
 
+import app.matcha.identity.application.AccountDeletion
 import app.matcha.identity.application.MeView
 import app.matcha.identity.application.PreferencesInput
 import app.matcha.identity.application.PreferencesView
@@ -21,10 +22,15 @@ data class ClaimGuestRequest(
     val guestToken: String,
 )
 
+data class DeleteMeRequest(
+    val appleAuthorizationCode: String? = null,
+)
+
 @RestController
 @RequestMapping("/v1/me")
 class MeController(
     private val profiles: ProfileService,
+    private val accounts: AccountDeletion,
 ) {
     @GetMapping
     fun me(user: CurrentUser): MeView = profiles.me(user)
@@ -37,7 +43,10 @@ class MeController(
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun delete(user: CurrentUser) = profiles.delete(user)
+    fun delete(
+        user: CurrentUser,
+        @RequestBody(required = false) request: DeleteMeRequest?,
+    ) = accounts.delete(user, request?.appleAuthorizationCode)
 
     @GetMapping("/preferences")
     fun preferences(user: CurrentUser): PreferencesView = profiles.preferences(user)

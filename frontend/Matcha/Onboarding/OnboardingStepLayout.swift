@@ -5,12 +5,11 @@
 
 import SwiftUI
 
-/// The shell of a numbered onboarding step: a close button and step bar on
-/// top, scrolling content, and the actions pinned above the home indicator.
+/// The shell of a numbered onboarding step: the step bar on top, scrolling
+/// content, and the actions pinned above the home indicator.
 struct OnboardingStepLayout<Content: View, Actions: View>: View {
     let step: Int
     var contentAlignment: UnitPoint = .top
-    let onClose: () -> Void
     @ViewBuilder let content: Content
     @ViewBuilder let actions: Actions
 
@@ -32,11 +31,7 @@ struct OnboardingStepLayout<Content: View, Actions: View>: View {
             .background(.v2Bg)
         }
         .background(.v2Bg)
-        .navigationBarBackButtonHidden()
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Close", systemImage: "xmark", action: onClose)
-            }
             ToolbarItem(placement: .principal) {
                 StepIndicator(step: step)
                     .frame(width: 240)

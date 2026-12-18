@@ -11,6 +11,8 @@ import SwiftUI
 struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     /// True when the sheet covers the map; setting it false brings the sheet back halfway.
     @Binding var isExpanded: Bool
+    /// How much of the sheet shows above the bottom safe area at its current stop, for the map to keep clear.
+    @Binding var visibleHeight: Double
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
     /// Rides on the map just above the sheet's top-right corner, such as the location button.
@@ -33,14 +35,14 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            VStack(spacing: 12) {
+            VStack(spacing: 0) {
                 Button {
                     settle(on: stop == .expanded ? .halfway : .expanded)
                 } label: {
                     Capsule()
                         .fill(.v2Line)
                         .frame(width: 40, height: 5)
-                        .frame(maxWidth: .infinity, minHeight: 24)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -59,6 +61,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
 
             ScrollView {
                 content
+                    // NOTE: scrollDisabled is inherited, so without this the shelves can't scroll sideways halfway.
+                    .scrollDisabled(false)
                     .padding(.bottom, 24)
             }
             .scrollDisabled(stop != .expanded)
@@ -92,6 +96,9 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         .gesture(drag, isEnabled: stop != .expanded)
         .offset(y: offset)
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+        .onChange(of: height - position(of: stop), initial: true) { _, visible in
+            visibleHeight = max(0, visible)
+        }
         .onChange(of: isExpanded) { _, expanded in
             if expanded != (stop == .expanded) {
                 withAnimation(animation) { stop = expanded ? .expanded : .halfway }

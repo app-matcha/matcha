@@ -44,10 +44,7 @@ struct ContinueWithEmailView: View {
                 Button("Send code", action: sendCode)
                     .buttonStyle(.matchaPrimary)
                     .disabled(!viewModel.canSend)
-                Text("By continuing you agree to our Terms and Privacy Policy.")
-                    .font(.matchaCaption)
-                    .foregroundStyle(.v2Text2)
-                    .multilineTextAlignment(.center)
+                LegalNotice()
             }
             .padding(.horizontal, .screenMargin)
             .padding(.vertical)

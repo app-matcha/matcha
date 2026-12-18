@@ -7,9 +7,10 @@ import SwiftUI
 
 struct CravingStepView: View {
     let viewModel: OnboardingViewModel
+    let onContinue: () -> Void
 
     var body: some View {
-        OnboardingStepLayout(step: 3, onClose: viewModel.close) {
+        OnboardingStepLayout(step: 3) {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("What are you craving?")
@@ -33,14 +34,17 @@ struct CravingStepView: View {
                 }
             }
         } actions: {
-            Button("Continue", action: viewModel.continueFromCraving)
-                .buttonStyle(.matchaPrimary)
+            Button("Continue") {
+                viewModel.continueFromCraving()
+                onContinue()
+            }
+            .buttonStyle(.matchaPrimary)
         }
     }
 }
 
 #Preview {
     NavigationStack {
-        CravingStepView(viewModel: OnboardingViewModel())
+        CravingStepView(viewModel: OnboardingViewModel()) {}
     }
 }

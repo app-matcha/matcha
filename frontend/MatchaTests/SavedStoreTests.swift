@@ -24,6 +24,19 @@ struct SavedStoreTests {
         #expect(store.savedIDs == ["ramen-koi", "forno-da-graca"])
     }
 
+    @Test func refreshRecordsAFailureUntilItSucceeds() async {
+        let store = SavedStore(
+            savedIDs: ["forno-da-graca"],
+            restaurants: RestaurantService(scenario: .savedError, delay: .zero)
+        )
+        await store.refresh()
+        #expect(store.hasRefreshFailed)
+        #expect(store.savedIDs == ["forno-da-graca"])
+
+        await store.refresh()
+        #expect(!store.hasRefreshFailed)
+    }
+
     @Test func savedEmptyScenarioStartsEmpty() {
         // NOTE: synchronous on the main actor, so no other test can read the shared defaults in between.
         UserDefaults.standard.set(SampleScenario.savedEmpty.rawValue, forKey: SampleScenario.defaultsKey)

@@ -27,7 +27,7 @@ struct Avatar: View {
                 } else {
                     Text(verbatim: initials)
                         .font(.matchaHeadline)
-                        .foregroundStyle(.v2Grape)
+                        .foregroundStyle(.v2GrapeText)
                         .minimumScaleFactor(0.5)
                 }
             }

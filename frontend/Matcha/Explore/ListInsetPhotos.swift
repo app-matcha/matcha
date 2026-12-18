@@ -21,6 +21,7 @@ struct ListInsetPhotos: View {
                     .frame(height: height)
                     .overlay { ListPhoto(url: photo) }
                     .clipShape(.rect(cornerRadius: 20))
+                    .contentShape(.rect(cornerRadius: 20))
             }
         }
         .overlay(alignment: .topTrailing) {

@@ -15,6 +15,19 @@ struct MatchView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var illustrationHeight = 180.0
 
     var body: some View {
+        NavigationStack {
+            screen
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(role: .close) { dismiss() }
+                            .tint(.v2Text)
+                    }
+                }
+                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+        }
+    }
+
+    private var screen: some View {
         ScrollView {
             VStack(spacing: 20) {
                 Image(.spotMatch)
@@ -62,15 +75,6 @@ struct MatchView: View {
             .padding(.horizontal, .screenMargin)
             .padding(.bottom, 12)
         }
-        .safeAreaInset(edge: .top) {
-            Button("Close", systemImage: "xmark") { dismiss() }
-                .labelStyle(.iconOnly)
-                .font(.title2)
-                .foregroundStyle(.v2Text3)
-                .frame(minWidth: 44, minHeight: 44)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-        }
         .background(.v2Bg)
         .onAppear { hasAppeared = true }
         .sensoryFeedback(.success, trigger: hasAppeared)
@@ -78,7 +82,7 @@ struct MatchView: View {
             WhyMatchSheet(
                 restaurant: restaurant,
                 onDone: { viewModel.isWhyPresented = false },
-                onShowFewer: viewModel.dismissWhy
+                onShowFewer: { viewModel.showFewer(like: restaurant) }
             )
         }
     }

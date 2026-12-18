@@ -45,6 +45,7 @@ final class DiscoverViewModel {
     var match: Restaurant?
     var isWhyPresented = false
     private(set) var undoRestaurant: Restaurant?
+    private(set) var isFewerToastPresented = false
 
     init(
         restaurants: RestaurantService = .init(),
@@ -204,8 +205,16 @@ final class DiscoverViewModel {
         await load()
     }
 
-    func dismissWhy() {
+    /// Closes the match too, since the user just turned it down.
+    func showFewer(like restaurant: Restaurant) {
+        Task { try? await interactions.reject(restaurant.id) }
         isWhyPresented = false
+        match = nil
+        isFewerToastPresented = true
+    }
+
+    func dismissFewerToast() {
+        isFewerToastPresented = false
     }
 
     /// Adds the cards of `deck` that were not dealt before to the bottom of the deck.

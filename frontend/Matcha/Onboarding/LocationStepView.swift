@@ -6,12 +6,10 @@
 import SwiftUI
 
 struct LocationStepView: View {
-    let onClose: () -> Void
     let onContinue: () -> Void
-    let onSkip: () -> Void
 
     var body: some View {
-        OnboardingStepLayout(step: 2, contentAlignment: .center, onClose: onClose) {
+        OnboardingStepLayout(step: 2, contentAlignment: .center) {
             VStack(spacing: 16) {
                 Image(.spotLocation)
                     .resizable()
@@ -27,23 +25,15 @@ struct LocationStepView: View {
             }
             .multilineTextAlignment(.center)
         } actions: {
+            // NOTE: App Review rejects a skip on a permission pre-prompt; people decline in the iOS alert.
             Button("Continue", action: onContinue)
                 .buttonStyle(.matchaPrimary)
-            // NOTE: the area itself is picked later from Home, so the link only advances.
-            Text("Rather not? [Pick an area instead](matcha://pick-area)")
-                .font(.matchaCaption)
-                .foregroundStyle(.v2Text3)
-                .multilineTextAlignment(.center)
-                .environment(\.openURL, OpenURLAction { _ in
-                    onSkip()
-                    return .handled
-                })
         }
     }
 }
 
 #Preview {
     NavigationStack {
-        LocationStepView(onClose: {}, onContinue: {}, onSkip: {})
+        LocationStepView {}
     }
 }

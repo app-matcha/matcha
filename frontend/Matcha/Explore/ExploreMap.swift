@@ -19,6 +19,8 @@ struct ExploreMap: View {
     let scope: Namespace.ID
     let onOpen: (ListPlace) -> Void
 
+    @AppStorage(Constants.useLocationOnKey) private var usesLocation = true
+
     var body: some View {
         Map(position: $position, scope: scope) {
             ForEach(pins) { place in
@@ -27,7 +29,9 @@ struct ExploreMap: View {
                 }
                 .annotationTitles(.hidden)
             }
-            UserAnnotation()
+            if usesLocation {
+                UserAnnotation()
+            }
         }
     }
 }

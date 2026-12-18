@@ -6,13 +6,12 @@
 import SwiftUI
 
 struct NameStepView: View {
-    let onClose: () -> Void
     let onContinue: (String) -> Void
 
     @AppStorage(Constants.firstNameKey) private var firstName = ""
 
     var body: some View {
-        OnboardingStepLayout(step: 1, onClose: onClose) {
+        OnboardingStepLayout(step: 1) {
             VStack(alignment: .leading, spacing: 20) {
                 Text("What should we call you?")
                     .font(.matchaTitle)
@@ -55,6 +54,6 @@ struct NameStepView: View {
 
 #Preview {
     NavigationStack {
-        NameStepView(onClose: {}, onContinue: { _ in })
+        NameStepView { _ in }
     }
 }

@@ -15,25 +15,11 @@ struct OnboardingView: View {
                 .navigationDestination(for: OnboardingRoute.self) { route in
                     switch route {
                     case .name:
-                        NameStepView(onClose: viewModel.close, onContinue: viewModel.continueFromName)
+                        NameStepView(onContinue: viewModel.continueFromName)
                     case .location:
-                        LocationStepView(
-                            onClose: viewModel.close,
-                            onContinue: viewModel.continueFromLocation,
-                            onSkip: viewModel.skipLocation
-                        )
+                        LocationStepView(onContinue: viewModel.continueFromLocation)
                     case .craving:
-                        CravingStepView(viewModel: viewModel)
-                    case .notifications:
-                        NotificationsStepView(onClose: viewModel.close) {
-                            Task {
-                                await viewModel.enableNotifications()
-                                finish()
-                            }
-                        } onNotNow: {
-                            viewModel.skipNotifications()
-                            finish()
-                        }
+                        CravingStepView(viewModel: viewModel, onContinue: finish)
                     case .continueWithEmail:
                         ContinueWithEmailView(onDone: finish)
                     }

@@ -21,7 +21,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 
         private let lip = 4.0
         private var isDestructive: Bool { configuration.role == .destructive }
-        private var face: Color { isDestructive ? .v2Error : .v2Primary }
+        private var face: Color { isDestructive ? .v2ErrorFace : .v2Primary }
         private var lipColor: Color { isDestructive ? .v2ErrorLip : .v2PrimaryLip }
 
         var body: some View {

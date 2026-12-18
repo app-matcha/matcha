@@ -32,6 +32,7 @@ struct ExploreSearchHeader: View {
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
+            .controlSize(.large)
             .tint(.v2Text)
         }
     }

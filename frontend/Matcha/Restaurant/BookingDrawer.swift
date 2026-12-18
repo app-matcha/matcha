@@ -11,6 +11,7 @@ struct BookingDrawer: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var height = 280.0
+    @State private var isCallUnavailable = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -79,11 +80,17 @@ struct BookingDrawer: View {
         .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
         .presentationBackground(.v2Surface)
+        .callUnavailableAlert(phone: restaurant.phone, isPresented: $isCallUnavailable)
     }
 
     private func open(_ url: URL) {
-        openURL(url)
-        dismiss()
+        openURL(url) { accepted in
+            if accepted {
+                dismiss()
+            } else {
+                isCallUnavailable = url.scheme == "tel"
+            }
+        }
     }
 
     private struct Title: View {

@@ -4,5 +4,5 @@
 //
 
 enum OnboardingRoute: Hashable {
-    case name, location, craving, notifications, continueWithEmail
+    case name, location, craving, continueWithEmail
 }

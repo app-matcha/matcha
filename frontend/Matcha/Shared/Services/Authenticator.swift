@@ -14,5 +14,7 @@ protocol Authenticator {
     func verifyCode(_ code: String, for request: EmailCodeRequest) async throws
     func continueWithApple(idToken: String, nonce: String) async throws
     func signOut() async throws
-    func deleteAccount() async throws
+    /// Calls `authorizeWithApple` only for an account linked to Apple, for a fresh authorization code the
+    /// server uses to revoke Sign in with Apple; an error it throws (such as a cancel) stops the deletion.
+    func deleteAccount(authorizeWithApple: () async throws -> String) async throws
 }

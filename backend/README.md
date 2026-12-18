@@ -48,6 +48,14 @@ other environment, set:
 | `SUPABASE_URL` | `https://<ref>.supabase.co` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `kafka:9092` |
 | `MANAGEMENT_ADDRESS` | `0.0.0.0` inside the internal Docker network; defaults to `127.0.0.1` |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID` | The Apple Developer team id and the id of a key with Sign in with Apple enabled |
+| `APPLE_CLIENT_ID` | The iOS app's bundle id |
+| `APPLE_PRIVATE_KEY` | That key's `.p8` contents; a secret, like `SUPABASE_SERVICE_ROLE_KEY` |
+
+When an account that signed in with Apple is deleted, the app sends a fresh
+Sign in with Apple code with `DELETE /v1/me`, and the API revokes the app's
+Apple tokens, as App Review requires. Without the four `APPLE_` variables it
+logs a warning and deletes the account anyway.
 
 Production runs on Hetzner with Docker Compose; see [`deploy/README.md`](../deploy/README.md).
 

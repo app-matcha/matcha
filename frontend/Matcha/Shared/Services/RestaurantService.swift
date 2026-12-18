@@ -16,6 +16,8 @@ final class RestaurantService {
     private static let batchSize = 20
     private var hasFailedDeck = false
     private var hasDealtFirstBatch = false
+    private var hasFailedSavedIDs = false
+    private var hasFailedSavedPlaces = false
 
     init(
         scenario: SampleScenario = .current,
@@ -83,29 +85,45 @@ final class RestaurantService {
         return remember(response.restaurant)
     }
 
-    /// Returns the known restaurants in the order of `ids`.
+    /// Returns the known restaurants in the order of `ids`, leaving out places that no longer exist.
+    /// Throws when any other place fails to load, so a caller never mistakes a failure for fewer places.
     func restaurants(ids: [Restaurant.ID]) async throws -> [Restaurant] {
         if usesBackend {
             var restaurants: [Restaurant] = []
             for id in ids {
                 if let cached = restaurant(id: id) {
                     restaurants.append(cached)
-                } else if let loaded = try? await detail(id: id) {
-                    restaurants.append(loaded)
+                    continue
+                }
+                do {
+                    if let loaded = try await detail(id: id) { restaurants.append(loaded) }
+                } catch let problem as APIProblem where problem.status == 404 {
+                    continue
                 }
             }
             return restaurants
         }
         try await Task.sleep(for: delay)
-        if scenario == .savedLoading {
+        switch scenario {
+        case .savedLoading:
             try await suspendUntilCancelled()
+        case .savedError where !hasFailedSavedPlaces:
+            hasFailedSavedPlaces = true
+            throw SampleError.unavailable
+        default:
+            return ids.compactMap(restaurant(id:))
         }
-        return ids.compactMap(restaurant(id:))
     }
 
     /// The saved places, newest first, or nil without the backend.
     func savedIDs() async throws -> [Restaurant.ID]? {
-        guard usesBackend else { return nil }
+        guard usesBackend else {
+            if scenario == .savedError, !hasFailedSavedIDs {
+                hasFailedSavedIDs = true
+                throw SampleError.unavailable
+            }
+            return nil
+        }
         let response: [RestaurantResponse] = try await api.request("GET", "v1/me/saved")
         return response.map { remember($0.restaurant).id }
     }

@@ -23,12 +23,19 @@ struct SavedSearchField: View {
             .submitLabel(.search)
             .autocorrectionDisabled()
             if !text.isEmpty {
-                Button(
-                    String(localized: "Clear search", comment: "Saved tab: button that empties the search field"),
-                    systemImage: "xmark.circle.fill"
-                ) { text = "" }
+                Button {
+                    text = ""
+                } label: {
+                    Label(
+                        String(localized: "Clear search", comment: "Saved tab: button that empties the search field"),
+                        systemImage: "xmark.circle.fill"
+                    )
                     .labelStyle(.iconOnly)
-                    .foregroundStyle(.v2Text3)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .foregroundStyle(.v2Text3)
+                .padding(.trailing, -12)
             }
         }
         .padding(.horizontal, 16)

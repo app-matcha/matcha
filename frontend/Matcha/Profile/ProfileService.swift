@@ -64,11 +64,8 @@ final class ProfileService {
         await updatePreferences { $0.cravings = cravings }
     }
 
-    func sync(notificationsEnabled: Bool, useLocation: Bool) async {
-        await updatePreferences {
-            $0.notificationsEnabled = notificationsEnabled
-            $0.useLocation = useLocation
-        }
+    func sync(useLocation: Bool) async {
+        await updatePreferences { $0.useLocation = useLocation }
     }
 
     /// The API replaces all preferences at once, so this reads them, changes some and writes them all back.

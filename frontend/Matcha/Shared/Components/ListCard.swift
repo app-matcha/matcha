@@ -26,6 +26,7 @@ struct ListCard: View {
                 .padding(14)
             }
             .clipShape(.rect(cornerRadius: 20))
+            .contentShape(.rect(cornerRadius: 20))
             .accessibilityElement(children: .combine)
     }
 }

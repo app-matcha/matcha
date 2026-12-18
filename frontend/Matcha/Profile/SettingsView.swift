@@ -3,6 +3,7 @@
 //  Matcha
 //
 
+import AuthenticationServices
 import SwiftUI
 
 struct SettingsView: View {
@@ -11,6 +12,7 @@ struct SettingsView: View {
     @State private var viewModel = SettingsViewModel()
     @Environment(AccountStore.self) private var account
     @Environment(SavedStore.self) private var savedStore
+    @Environment(\.authorizationController) private var authorizationController
 
     var body: some View {
         List {
@@ -24,36 +26,21 @@ struct SettingsView: View {
                             tileColor: .v2SkyTint
                         )
                     }
-                    // NOTE: Email, Dietary preferences, Privacy and Help have no designed screen yet.
-                    SettingsRow(
-                        title: LocalizedStringResource("Email", comment: "Settings: account row"),
-                        systemImage: "envelope.fill",
-                        iconColor: .v2Sky,
-                        tileColor: .v2SkyTint,
-                        showsChevron: true
-                    )
+                    if !account.isGuest, let email = account.email {
+                        SettingsRow(
+                            title: LocalizedStringResource("Email", comment: "Settings: account row"),
+                            systemImage: "envelope.fill",
+                            iconColor: .v2Sky,
+                            tileColor: .v2SkyTint,
+                            detail: email
+                        )
+                        .accessibilityElement(children: .combine)
+                    }
                 } header: {
                     kicker(Text("Account", comment: "Settings: section kicker"))
                 }
 
                 Section {
-                    Toggle(isOn: Binding(
-                        get: { viewModel.notificationsOn },
-                        set: { isOn in Task { await viewModel.setNotifications(isOn) } }
-                    )) {
-                        SettingsRow(
-                            title: LocalizedStringResource("Notifications", comment: "Settings: preferences toggle"),
-                            systemImage: "bell.fill",
-                            iconColor: .v2Primary,
-                            tileColor: .v2PrimaryTint
-                        )
-                    }
-                    if viewModel.isNotificationsBlocked {
-                        BlockedPermissionNote(text: Text(
-                            "Notifications are turned off for Matcha in iOS Settings.",
-                            comment: "Settings: note under the Notifications toggle when iOS has notifications off"
-                        ))
-                    }
                     Toggle(isOn: Binding(
                         get: { viewModel.useLocationOn },
                         set: { isOn in Task { await viewModel.setUseLocation(isOn) } }
@@ -71,33 +58,32 @@ struct SettingsView: View {
                             comment: "Settings: note under the Use my location toggle when iOS has location off"
                         ))
                     }
-                    SettingsRow(
-                        title: LocalizedStringResource("Dietary preferences", comment: "Settings: preferences row"),
-                        systemImage: "leaf.fill",
-                        iconColor: .v2Matcha,
-                        tileColor: .v2MatchaTint,
-                        showsChevron: true
-                    )
                 } header: {
                     kicker(Text("Preferences", comment: "Settings: section kicker"))
                 }
                 .tint(.v2Matcha)
 
                 Section {
-                    SettingsRow(
-                        title: LocalizedStringResource("Privacy", comment: "Settings: about row"),
-                        systemImage: "checkmark.shield.fill",
-                        iconColor: .v2Grape,
-                        tileColor: .v2GrapeTint,
-                        showsChevron: true
-                    )
-                    SettingsRow(
-                        title: LocalizedStringResource("Help", comment: "Settings: about row"),
-                        systemImage: "questionmark.circle.fill",
-                        iconColor: .v2Grape,
-                        tileColor: .v2GrapeTint,
-                        showsChevron: true
-                    )
+                    if let url = URL(string: Constants.privacyPolicyURL) {
+                        Link(destination: url) {
+                            SettingsRow(
+                                title: LocalizedStringResource("Privacy", comment: "Settings: about row"),
+                                systemImage: "checkmark.shield.fill",
+                                iconColor: .v2Grape,
+                                tileColor: .v2GrapeTint
+                            )
+                        }
+                    }
+                    if let url = URL(string: Constants.supportURL) {
+                        Link(destination: url) {
+                            SettingsRow(
+                                title: LocalizedStringResource("Help", comment: "Settings: about row"),
+                                systemImage: "questionmark.circle.fill",
+                                iconColor: .v2Grape,
+                                tileColor: .v2GrapeTint
+                            )
+                        }
+                    }
                 } header: {
                     kicker(Text("About", comment: "Settings: section kicker"))
                 }
@@ -189,7 +175,7 @@ struct SettingsView: View {
         .sensoryFeedback(.warning, trigger: viewModel.isDeleteDialogPresented) { _, isPresented in isPresented }
         .task(id: showsSavedToast) {
             guard showsSavedToast else { return }
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(4))
             showsSavedToast = false
         }
     }
@@ -209,7 +195,10 @@ struct SettingsView: View {
     private func deleteAccount() {
         Task {
             // NOTE: AccountStore forgets a signed-in person when the session ends, but not a guest.
-            if await viewModel.deleteAccount() {
+            let deleted = await viewModel.deleteAccount {
+                try await AppleSignInViewModel.authorizationCode(using: authorizationController)
+            }
+            if deleted {
                 account.forgetPerson(savedStore: savedStore)
             }
         }
