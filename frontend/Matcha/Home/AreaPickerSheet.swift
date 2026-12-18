@@ -72,6 +72,7 @@ struct AreaPickerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { viewModel.isAreaPickerPresented = false }
+                        .tint(.v2Text)
                 }
             }
         }
@@ -81,7 +82,8 @@ struct AreaPickerSheet: View {
 
     private struct SelectedMark: View {
         var body: some View {
-            Image(systemName: "checkmark.circle.fill")
+            Image(systemName: "checkmark")
+                .font(.matchaBodyStrong)
                 .foregroundStyle(.v2Sky)
                 .accessibilityHidden(true)
         }

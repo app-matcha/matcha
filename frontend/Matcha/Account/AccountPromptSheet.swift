@@ -56,6 +56,7 @@ struct AccountPromptSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
+                        .tint(.v2Text)
                 }
             }
             .navigationDestination(isPresented: $isEmailShown) {
