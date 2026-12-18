@@ -1,9 +1,12 @@
+import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.spring)
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
 }
 
 group = "app.matcha"
@@ -98,10 +101,29 @@ tasks.jar {
     enabled = false
 }
 
+// The floors are the coverage measured when the gate was added, rounded down: raise them as tests are added,
+// never lower them.
+kover {
+    reports {
+        verify {
+            rule {
+                bound {
+                    coverageUnits = CoverageUnit.LINE
+                    minValue = 95
+                }
+                bound {
+                    coverageUnits = CoverageUnit.BRANCH
+                    minValue = 73
+                }
+            }
+        }
+    }
+}
+
 // The plain detekt task has no type resolution, so rules that need types (UnsafeCallOnNullableType,
 // UnsafeCast, IgnoredReturnValue and others) only run in detektMain and detektTest.
 tasks.check {
-    dependsOn(tasks.named("detektMain"), tasks.named("detektTest"))
+    dependsOn(tasks.named("detektMain"), tasks.named("detektTest"), tasks.named("koverVerify"))
 }
 
 // detekt gives detektTest the plain main jar as the friend path that may see main's internals, but this build
