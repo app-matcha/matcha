@@ -2823,6 +2823,9 @@ components:
           type: array
           items:
             type: string
+        cover_photo_url:
+          type: string
+          description: The cover photo, else the first place's first picked photo
     AdminListPlace:
       type: object
       required:

@@ -1,5 +1,6 @@
 package app.matcha.lists.application
 
+import app.matcha.catalog.CuratorPlace
 import app.matcha.catalog.RestaurantPhotos
 import app.matcha.lists.domain.CuratedList
 import app.matcha.lists.domain.ListRepository
@@ -25,6 +26,7 @@ data class AdminListRow(
     val endsAt: LocalDate?,
     val badge: String?,
     val issues: List<String>,
+    val coverPhotoUrl: String?,
 )
 
 data class AdminListPlace(
@@ -77,8 +79,10 @@ class ListAdmin(
     private val places: RestaurantPhotos,
 ) {
     @Transactional(readOnly = true)
-    fun all(): List<AdminListRow> =
-        lists.all().map {
+    fun all(): List<AdminListRow> {
+        val all = lists.all()
+        val catalog = places.curatorPlaces(all.flatMap { list -> list.items.mapNotNull { it.restaurantId } })
+        return all.map {
             AdminListRow(
                 slug = it.slug,
                 city = it.cityId,
@@ -92,8 +96,24 @@ class ListAdmin(
                 endsAt = it.endsAt?.let(::endDay),
                 badge = it.badgeSlug,
                 issues = it.issues,
+                coverPhotoUrl = it.coverUrl(catalog),
             )
         }
+    }
+
+    /** The cover photo, else the first place's first picked photo. */
+    private fun CuratedList.coverUrl(catalog: Map<UUID, CuratorPlace>): String? {
+        val photo = { ref: String, number: Int ->
+            items
+                .firstOrNull { it.restaurantRef == ref }
+                ?.restaurantId
+                ?.let { catalog[it] }
+                ?.photoUrls
+                ?.getOrNull(number - 1)
+        }
+        return cover?.let { photo(it.restaurantRef, it.number) }
+            ?: items.firstOrNull()?.let { photo(it.restaurantRef, it.photos.firstOrNull() ?: 1) }
+    }
 
     @Transactional(readOnly = true)
     fun list(slug: String): AdminListView = view(lists.bySlug(slug) ?: throw NotFoundException("No such list"))
