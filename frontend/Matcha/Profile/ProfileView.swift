@@ -91,7 +91,9 @@ struct ProfileView: View {
                     BadgesView(viewModel: badges)
                 }
             }
-            .fullScreenCover(item: $shownBadge) { BadgeEarnedView(progress: $0) }
+            .fullScreenCover(item: $shownBadge) { progress in
+                BadgeEarnedView(progress: progress) { path.append(.badges) }
+            }
         }
     }
 

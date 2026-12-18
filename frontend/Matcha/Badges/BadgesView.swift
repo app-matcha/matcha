@@ -17,11 +17,7 @@ struct BadgesView: View {
             VStack(alignment: .leading, spacing: 28) {
                 if !viewModel.earned.isEmpty {
                     section(
-                        title: LocalizedStringResource("Earned", comment: "Badges: title above the earned badges"),
-                        count: Text(
-                            "\(viewModel.earned.count) of \(viewModel.progresses.count)",
-                            comment: "Badges: badges earned out of all badges"
-                        )
+                        title: LocalizedStringResource("Earned", comment: "Badges: title above the earned badges")
                     ) {
                         ForEach(viewModel.earned) { progress in
                             Button {
@@ -38,8 +34,7 @@ struct BadgesView: View {
                         title: LocalizedStringResource(
                             "In progress",
                             comment: "Badges: title above badges not earned yet"
-                        ),
-                        count: Text(viewModel.inProgress.count, format: .number)
+                        )
                     ) {
                         ForEach(viewModel.inProgress) { BadgeTile(progress: $0) }
                     }
@@ -56,11 +51,10 @@ struct BadgesView: View {
 
     private func section<Tiles: View>(
         title: LocalizedStringResource,
-        count: Text,
         @ViewBuilder tiles: () -> Tiles
     ) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            SectionHeader(title: title, trailing: count)
+            SectionHeader(title: title)
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: columns),
                 spacing: 20,
