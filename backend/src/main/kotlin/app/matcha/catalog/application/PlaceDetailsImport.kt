@@ -9,9 +9,12 @@ import app.matcha.catalog.domain.RestaurantFinder
 import app.matcha.catalog.domain.RestaurantInfo
 import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.ScrapedDetails
+import app.matcha.platform.errors.ApplicationException
 import org.slf4j.LoggerFactory
+import org.springframework.dao.DataAccessException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
+import org.springframework.web.client.RestClientException
 
 data class PlaceDetailsRow(
     val source: String,
@@ -64,8 +67,7 @@ class PlaceDetailsImport(
         return PlaceDetailsReport(rows.size, tally.unknown, tally.updated, tally.published, tally.live, tally.failed, tally.missing)
     }
 
-    // NOTE: one place that fails, for any reason, is logged and counted; the rest of the file still imports.
-    @Suppress("TooGenericExceptionCaught")
+    /** A place whose data the database, the photo host or a curation rule refuses is logged and counted; the rest still import. */
     private fun importRow(
         row: PlaceDetailsRow,
         tally: Tally,
@@ -76,10 +78,22 @@ class PlaceDetailsImport(
                 val restaurant = finder.findBySource(row.source, row.externalId)
                 if (restaurant == null) tally.unknown++ else apply(restaurant, row, copied, tally)
             }
-        } catch (e: RuntimeException) {
-            log.warn("Place details for {} failed", row.externalId, e)
-            tally.failed++
+        } catch (e: DataAccessException) {
+            failed(row, tally, e)
+        } catch (e: RestClientException) {
+            failed(row, tally, e)
+        } catch (e: ApplicationException) {
+            failed(row, tally, e)
         }
+    }
+
+    private fun failed(
+        row: PlaceDetailsRow,
+        tally: Tally,
+        e: RuntimeException,
+    ) {
+        log.warn("Place details for {} failed", row.externalId, e)
+        tally.failed++
     }
 
     private fun copyPhotos(row: PlaceDetailsRow): CopiedPhotos {

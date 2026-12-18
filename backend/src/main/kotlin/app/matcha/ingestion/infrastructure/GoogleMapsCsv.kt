@@ -6,10 +6,11 @@ import app.matcha.ingestion.domain.PlaceFormat
 import app.matcha.ingestion.domain.SourcePlace
 import app.matcha.ingestion.domain.SourceRecord
 import app.matcha.ingestion.domain.Tagging
+import app.matcha.platform.csv.CsvRows
 import org.springframework.stereotype.Component
+import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
-import tools.jackson.dataformat.csv.CsvMapper
 import java.io.Reader
 import java.time.Instant
 
@@ -20,17 +21,8 @@ private const val MAX_LONGITUDE = 180.0
 class GoogleMapsCsv(
     private val json: JsonMapper,
 ) : PlaceFormat {
-    private val csv = CsvMapper.builder().build()
-
-    override fun read(reader: Reader): List<SourceRecord> {
-        val text = reader.readText().removePrefix("\uFEFF")
-        return csv
-            .readerForMapOf(String::class.java)
-            .with(csv.schemaWithHeader())
-            .readValues<Map<String, String>>(text)
-            .readAll()
-            .map { row -> SourceRecord(row.filterValues { it.isNotBlank() }) }
-    }
+    override fun read(reader: Reader): List<SourceRecord> =
+        CsvRows.read(reader).map { row -> SourceRecord(row.filterValues { it.isNotBlank() }) }
 
     override fun parse(record: SourceRecord): Parsed {
         val f = record.fields
@@ -38,8 +30,11 @@ class GoogleMapsCsv(
             Cleaning.text(f["placeIdChIJ"]) ?: Cleaning.text(f["placeId"])?.takeIf { it.startsWith("ChIJ") }
                 ?: return Parsed.Rejected("no_place_id")
         val name = Cleaning.text(f["title"]) ?: Cleaning.text(f["name"]) ?: return Parsed.Rejected("no_name")
-        val (lat, lng) = location(f) ?: return Parsed.Rejected("no_location")
-        val categories = listOfNotNull(Cleaning.text(f["categoryName"])) + array(f["categories"]).map { it.asString() }
+        val location = json(f["location"]) ?: return Parsed.Rejected("invalid_location")
+        val (lat, lng) = location(location, f) ?: return Parsed.Rejected("no_location")
+        val categories = json(f["categories"])?.takeIf { it.isMissingNode || it.isArray } ?: return Parsed.Rejected("invalid_categories")
+        val scrapedAt = Cleaning.text(f["scrapedAt"])
+        val seenAt = scrapedAt?.let { runCatching { Instant.parse(it) }.getOrNull() ?: return Parsed.Rejected("invalid_scraped_at") }
         return Parsed.Place(
             SourcePlace(
                 externalId = externalId,
@@ -47,18 +42,24 @@ class GoogleMapsCsv(
                 lat = Cleaning.coordinate(lat),
                 lng = Cleaning.coordinate(lng),
                 countryCode = Cleaning.text(f["countryCode"])?.uppercase(),
-                tagSlugs = Tagging.suggest(categories, f["category"]),
+                tagSlugs =
+                    Tagging.suggest(
+                        listOfNotNull(Cleaning.text(f["categoryName"])) + categories.values().map { it.asString() },
+                        f["category"],
+                    ),
                 permanentlyClosed = Cleaning.flag(f["permanentlyClosed"]),
                 temporarilyClosed = Cleaning.flag(f["temporarilyClosed"]),
-                scrapedAt = Cleaning.text(f["scrapedAt"])?.let { runCatching { Instant.parse(it) }.getOrNull() },
+                scrapedAt = seenAt,
             ),
         )
     }
 
-    private fun location(f: Map<String, String>): Pair<Double, Double>? {
-        val node = f["location"]?.let { runCatching { json.readTree(it) }.getOrNull() }
-        val lat = node?.get("lat")?.asDouble() ?: f["latitude"]?.toDoubleOrNull()
-        val lng = node?.get("lng")?.asDouble() ?: f["longitude"]?.toDoubleOrNull()
+    private fun location(
+        node: JsonNode,
+        f: Map<String, String>,
+    ): Pair<Double, Double>? {
+        val lat = node.get("lat")?.asDouble() ?: f["latitude"]?.toDoubleOrNull()
+        val lng = node.get("lng")?.asDouble() ?: f["longitude"]?.toDoubleOrNull()
         return if (lat != null && lng != null && isOnTheMap(lat, lng)) lat to lng else null
     }
 
@@ -71,8 +72,15 @@ class GoogleMapsCsv(
         return lat in -MAX_LATITUDE..MAX_LATITUDE && lng in -MAX_LONGITUDE..MAX_LONGITUDE && !placeholder
     }
 
-    private fun array(value: String?): List<JsonNode> {
-        val node = value?.let { runCatching { json.readTree(it) }.getOrNull() } ?: return emptyList()
-        return if (node.isArray) node.values().toList() else emptyList()
-    }
+    /** The JSON in [value], a missing node when there is no value, or null when the value is not JSON. */
+    private fun json(value: String?): JsonNode? =
+        if (value.isNullOrBlank()) {
+            json.missingNode()
+        } else {
+            try {
+                json.readTree(value)
+            } catch (ignored: JacksonException) {
+                null
+            }
+        }
 }

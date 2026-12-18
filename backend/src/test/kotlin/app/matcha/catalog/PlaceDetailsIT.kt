@@ -1,6 +1,6 @@
 package app.matcha.catalog
 
-import app.matcha.catalog.api.PlaceDetailsCommand
+import app.matcha.catalog.api.PlaceDetailsCsv
 import app.matcha.catalog.application.PlaceDetailsImport
 import app.matcha.ingestion.ScrapeRows
 import app.matcha.ingestion.application.PlaceImport
@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
-import tools.jackson.databind.json.JsonMapper
 import java.io.StringReader
 import java.nio.file.Files
 import java.nio.file.Path
@@ -22,7 +21,7 @@ class PlaceDetailsIT(
     @Autowired val import: PlaceImport,
     @Autowired val format: PlaceFormat,
     @Autowired val details: PlaceDetailsImport,
-    @Autowired val json: JsonMapper,
+    @Autowired val detailsCsv: PlaceDetailsCsv,
     @Autowired val jdbc: JdbcTemplate,
 ) {
     @Test
@@ -48,14 +47,7 @@ class PlaceDetailsIT(
         import.run("google", "test", format.read(StringReader(csv)))
         val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
 
-        val command =
-            PlaceDetailsCommand(
-                details,
-                json,
-                org.springframework.context.support
-                    .GenericApplicationContext(),
-            )
-        val report = details.run(command.read("google", file))
+        val report = details.run(Files.newBufferedReader(file).use { detailsCsv.read("google", it) }.rows)
 
         assertThat(report.published).isEqualTo(1)
         assertThat(report.missing).containsEntry("hero_photo", 1)
@@ -77,7 +69,7 @@ class PlaceDetailsIT(
                 complete,
             ),
         ).containsExactly("https://photos.test/google/$complete-1")
-        assertThat(details.run(command.read("google", file)).alreadyLive).isEqualTo(1)
+        assertThat(details.run(Files.newBufferedReader(file).use { detailsCsv.read("google", it) }.rows).alreadyLive).isEqualTo(1)
     }
 
     @Test
@@ -102,15 +94,9 @@ class PlaceDetailsIT(
                     """.trimIndent(),
                 )
             }
-        val command =
-            PlaceDetailsCommand(
-                details,
-                json,
-                org.springframework.context.support
-                    .GenericApplicationContext(),
-            )
 
-        details.run(command.read("google", file, command.photos(photos)))
+        val scrapedPhotos = Files.newBufferedReader(photos).use(detailsCsv::photos)
+        details.run(Files.newBufferedReader(file).use { detailsCsv.read("google", it, scrapedPhotos) }.rows)
 
         val restaurant = { id: String ->
             jdbc.queryForMap(
@@ -154,16 +140,9 @@ class PlaceDetailsIT(
                 ),
             )
         }
-        val command =
-            PlaceDetailsCommand(
-                details,
-                json,
-                org.springframework.context.support
-                    .GenericApplicationContext(),
-            )
         val run: (String) -> Unit = { csv ->
             val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
-            details.run(command.read("google", file))
+            details.run(Files.newBufferedReader(file).use { detailsCsv.read("google", it) }.rows)
         }
         val copies = { TestPhotos.copied.filter { it.startsWith("google/$id") } }
         val first = scrape("https://photos.example/inside.jpg")

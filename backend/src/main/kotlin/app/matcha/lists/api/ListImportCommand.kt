@@ -1,19 +1,17 @@
 package app.matcha.lists.api
 
 import app.matcha.lists.application.ListImport
+import app.matcha.lists.application.ListsProperties
+import app.matcha.platform.cli.OneOffCommand
 import org.slf4j.LoggerFactory
 import org.springframework.boot.ApplicationArguments
-import org.springframework.boot.ApplicationRunner
-import org.springframework.boot.SpringApplication
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
-import org.springframework.context.ApplicationContext
 import org.springframework.stereotype.Component
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
 import kotlin.io.path.name
-import kotlin.system.exitProcess
 
 /**
  * Loads the list files from the dataset repo: `--matcha.lists.import=<folder or file>`.
@@ -23,12 +21,12 @@ import kotlin.system.exitProcess
 @ConditionalOnProperty("matcha.lists.import")
 class ListImportCommand(
     private val import: ListImport,
-    private val context: ApplicationContext,
-) : ApplicationRunner {
+    private val properties: ListsProperties,
+) : OneOffCommand {
     private val log = LoggerFactory.getLogger(javaClass)
 
     override fun run(args: ApplicationArguments) {
-        val path = Path.of(context.environment.getRequiredProperty("matcha.lists.import"))
+        val path = checkNotNull(properties.import)
         val results = import.run(files(path).map { ListYaml.read(Files.readString(it)) })
         results.forEach { result ->
             when {
@@ -46,9 +44,6 @@ class ListImportCommand(
             results.count { it.status == "archived" },
             results.count { it.status == null },
         )
-        if (context.environment.getProperty("matcha.lists.exit", Boolean::class.java, true)) {
-            exitProcess(SpringApplication.exit(context))
-        }
     }
 
     private fun files(path: Path): List<Path> =

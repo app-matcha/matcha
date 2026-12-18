@@ -2,6 +2,7 @@ package app.matcha.ingestion.application
 
 import app.matcha.catalog.ImportOutcome
 import app.matcha.catalog.ImportedField
+import app.matcha.catalog.PlaceSources
 import app.matcha.catalog.RestaurantImports
 import app.matcha.ingestion.PlaceChanged
 import app.matcha.ingestion.PlaceImported
@@ -14,6 +15,7 @@ import app.matcha.ingestion.domain.SourceRecord
 import org.slf4j.LoggerFactory
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.ApplicationEventPublisher
+import org.springframework.dao.DataAccessException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import java.nio.file.Files
@@ -23,7 +25,12 @@ import java.util.UUID
 
 @ConfigurationProperties("matcha.ingestion")
 data class IngestionProperties(
+    /** Only places in these countries become catalog drafts; the rest stay ingestion records. */
     val countries: Set<String> = setOf("PT"),
+    /** A scrape to import, then exit. */
+    val importFile: Path? = null,
+    /** Where the places in [importFile] come from. */
+    val source: String = PlaceSources.GOOGLE,
 )
 
 data class ImportReport(
@@ -102,8 +109,7 @@ class PlaceImport(
         return run.report()
     }
 
-    // NOTE: one place that fails, for any reason, is logged and counted; the rest of the file still imports.
-    @Suppress("TooGenericExceptionCaught")
+    /** A place the database refuses is logged and counted; the rest of the file still imports. */
     private fun importGroup(
         source: String,
         group: List<Parsed.Place>,
@@ -111,7 +117,7 @@ class PlaceImport(
     ) {
         try {
             run.outcomes += tx.execute { importOne(source, group) }
-        } catch (e: RuntimeException) {
+        } catch (e: DataAccessException) {
             run.failed++
             log.warn("Import of {}:{} failed", source, group.first().place.externalId, e)
         }

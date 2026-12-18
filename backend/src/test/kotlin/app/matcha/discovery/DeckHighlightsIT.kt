@@ -1,6 +1,6 @@
 package app.matcha.discovery
 
-import app.matcha.catalog.api.HighlightsCommand
+import app.matcha.catalog.api.HighlightsCsv
 import app.matcha.catalog.application.HighlightImport
 import app.matcha.catalog.application.HighlightRow
 import app.matcha.catalog.domain.OpeningInterval
@@ -121,15 +121,9 @@ class DeckHighlightsIT(
         val at = 38.7300 to -9.1600
         val first = restaurants.published("Mark First", at, hours = allDay)
         val second = restaurants.published("Mark Second", at, hours = allDay)
-        val command =
-            HighlightsCommand(
-                highlights,
-                org.springframework.context.support
-                    .GenericApplicationContext(),
-            )
         val externalId = jdbc.queryForObject("select external_id from catalog_restaurant where id = ?", String::class.java, first)!!
         val good = dir.resolve("good.csv").also { Files.writeString(it, "restaurant,kind,name\n$externalId,hot,Mark First\n") }
-        assertThat(highlights.run(command.read(good)).hot).isEqualTo(1)
+        assertThat(highlights.run(Files.newBufferedReader(good).use(HighlightsCsv::read)).hot).isEqualTo(1)
 
         val bad =
             highlights.run(

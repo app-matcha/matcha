@@ -12,21 +12,31 @@ import java.time.ZoneId
 object ListYaml {
     private val yaml = YAMLMapper.builder().build()
     private val LISBON: ZoneId = ZoneId.of("Europe/Lisbon")
+    private const val NOT_A_TIME = "must be a date such as 2026-12-31 or an instant such as 2026-12-31T18:00:00Z"
 
     fun read(text: String): ListFile {
         val root = yaml.readTree(text)
+        val checked = root.text("checked")?.let(::date)
+        val startsAt = root.text("starts_at")?.let { instant(it, endOfDay = false) }
+        val endsAt = root.text("ends_at")?.let { instant(it, endOfDay = true) }
+        val unreadable =
+            buildList {
+                if (root.text("checked") != null && checked == null) add("checked must be a date such as 2026-12-31")
+                if (root.text("starts_at") != null && startsAt == null) add("starts_at $NOT_A_TIME")
+                if (root.text("ends_at") != null && endsAt == null) add("ends_at $NOT_A_TIME")
+            }
         return ListFile(
             slug = root.text("slug"),
             city = root.text("city"),
             kind = root.text("kind"),
             status = root.text("status"),
-            checked = root.text("checked")?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            checked = checked,
             title = root.text("title"),
             lede = root.text("lede"),
             closing = root.text("closing"),
             cover = root.text("cover"),
-            startsAt = root.text("starts_at")?.let { instant(it, endOfDay = false) },
-            endsAt = root.text("ends_at")?.let { instant(it, endOfDay = true) },
+            startsAt = startsAt,
+            endsAt = endsAt,
             badge = root.text("badge"),
             featured = root["featured"]?.asBoolean() ?: false,
             position = root["position"]?.asInt() ?: 0,
@@ -43,6 +53,7 @@ object ListYaml {
                         photos = place["photos"]?.items()?.map { it.asInt() }.orEmpty(),
                     )
                 } ?: emptyList(),
+            unreadable = unreadable,
         )
     }
 
@@ -55,14 +66,15 @@ object ListYaml {
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
 
+    private fun date(text: String): LocalDate? = runCatching { LocalDate.parse(text) }.getOrNull()
+
     /** A date means the whole day in Lisbon: starts_at at its first minute, ends_at after its last. */
     fun instant(
         text: String,
         endOfDay: Boolean,
     ): Instant? =
         runCatching { Instant.parse(text) }.getOrNull()
-            ?: runCatching { LocalDate.parse(text) }
-                .getOrNull()
+            ?: date(text)
                 ?.let { if (endOfDay) it.plusDays(1) else it }
                 ?.atStartOfDay(LISBON)
                 ?.toInstant()

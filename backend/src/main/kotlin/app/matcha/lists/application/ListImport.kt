@@ -33,6 +33,8 @@ data class ListFile(
     val featured: Boolean,
     val position: Int,
     val places: List<ListFilePlace>,
+    /** Fields the file has but that could not be read, such as a date that is not a date; the list is not imported. */
+    val unreadable: List<String> = emptyList(),
 )
 
 data class ListFilePlace(
@@ -120,7 +122,7 @@ class ListImport(
         file: ListFile,
         slug: String,
     ): List<String> {
-        val errors = mutableListOf<String>()
+        val errors = file.unreadable.toMutableList()
         if (!SLUG.matches(slug)) errors += "slug must be lowercase words joined by hyphens"
         if (file.city.isNullOrBlank()) errors += "city is missing"
         if (ListKind.fromValue(file.kind) == null) errors += "kind must be ranked or tagged"
