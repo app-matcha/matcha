@@ -35,6 +35,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     private let halfwayTop = 0.5
     private let pullToCollapse = 70.0
     private let spacing = 12.0
+    /// Room left under the search field when lowered, so it sits clear of the floating tab bar.
+    private let loweredGap = 16.0
 
     var body: some View {
         VStack(spacing: spacing) {
@@ -144,7 +146,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         switch stop {
         case .expanded: 0
         case .halfway: height * halfwayTop
-        case .lowered: max(height * halfwayTop, height - headerHeight)
+        case .lowered: max(height * halfwayTop, height - headerHeight - loweredGap)
         }
     }
 

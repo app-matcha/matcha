@@ -49,6 +49,9 @@ struct ExploreView: View {
                         .tint(.v2Text)
                 }
                 .accessibilityHidden(isSearching)
+                // NOTE: the keyboard belongs to search, which covers the sheet; without this the sheet's stops are
+                // worked out on the shorter screen, so it jumps up as the keyboard opens and drops as it closes.
+                .ignoresSafeArea(.keyboard)
 
                 if isSearching {
                     ExploreSearchView(viewModel: viewModel) { place in

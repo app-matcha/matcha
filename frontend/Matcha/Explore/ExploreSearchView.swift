@@ -60,6 +60,8 @@ struct ExploreSearchView: View {
     }
 
     private func cancel() {
+        // Lowers the keyboard together with the fade, so the sheet underneath never shows with the keyboard over it.
+        isFocused = false
         viewModel.query = ""
         onClose()
     }
@@ -82,6 +84,7 @@ struct ExploreSearchView: View {
             .autocorrectionDisabled()
             .accessibilityAddTraits(.isSearchField)
             .onSubmit {
+                isFocused = false
                 Task {
                     await viewModel.submit()
                     onClose()
@@ -114,6 +117,7 @@ struct ExploreSearchView: View {
             sectionTitle(Text("Recent", comment: "Explore search: title above the user's recent searches"))
             ForEach(viewModel.recentSearches, id: \.self) { text in
                 Button {
+                    isFocused = false
                     Task {
                         await viewModel.runRecent(text)
                         onClose()
