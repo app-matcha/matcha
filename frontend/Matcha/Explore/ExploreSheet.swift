@@ -7,16 +7,18 @@ import SwiftUI
 
 /// The pull-up sheet over the Explore map. It rests halfway over the map or expanded over the whole screen, follows
 /// the finger, and settles on the stop nearest to where a drag or flick would land.
+///
+/// This decides where the sheet's top edge should be; `ExploreSheetSurface` draws the sheet there.
 struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     /// True when the sheet covers the map; setting it false brings the sheet back halfway.
     @Binding var isExpanded: Bool
-    /// How much of the sheet shows above the bottom of the screen at its current stop, for the map to keep clear.
+    /// How much of the screen the halfway sheet covers from the bottom, for the map to keep clear.
     @Binding var visibleHeight: Double
     /// Where the keyboard's top edge sits on screen, or infinity without one; the sheet keeps still and makes room
     /// for it under its content.
     let keyboardTop: Double
     /// The status bar's height. The sheet is laid out from the top of the screen, so expanded it covers the status
-    /// bar with its own surface as it rises, and keeps its header below it.
+    /// bar with its own surface and keeps its header below it.
     let topInset: Double
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
@@ -29,156 +31,63 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
 
     @State private var stop = Stop.halfway
     @State private var height = 0.0
-    @State private var headerHeight = 0.0
     /// The tab bar and home indicator under the sheet, which its background runs behind.
     @State private var bottomInset = 0.0
-    /// Where the list's bottom edge sits on screen.
-    @State private var listBottom = 0.0
-    @GestureState private var dragOffset = 0.0
+    /// Where a drag has the sheet's top edge, before it gives way at the ends; nil when no drag is on.
+    @State private var dragTop: Double?
+    /// Where the sheet's top edge was drawn as the drag began, which mid-animation is neither stop.
+    @State private var dragOrigin: Double?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
-    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
     /// How far down the screen the halfway sheet starts.
     private let halfwayTop = 0.5
-    private let pullToCollapse = 70.0
-    private let spacing = 12.0
 
     var body: some View {
-        VStack(spacing: spacing) {
-            VStack(spacing: 0) {
-                // Expanded, the sheet is a page of its own, so the grabber folds away; pulling the list down past
-                // its top lowers it, and VoiceOver gets the same as an action below. It stays in place rather than
-                // leaving, so nothing around it jumps as it goes.
-                handle
-                    .opacity(stop == .expanded ? 0 : 1)
-                    .frame(height: stop == .expanded ? 8 : nil, alignment: .top)
-                    .clipped()
-                    .allowsHitTesting(stop != .expanded)
-                    .accessibilityHidden(stop == .expanded)
-                header
-                    .padding(.horizontal, .screenMargin)
+        ExploreSheetSurface(
+            top: top,
+            isExpanded: stop == .expanded,
+            height: height,
+            topInset: topInset,
+            keyboardTop: keyboardTop,
+            header: header,
+            content: content,
+            accessory: accessory,
+            onSetExpanded: { settle(on: $0 ? .expanded : .halfway) },
+            onDragChanged: { translation, presentedTop in
+                // Starts from where the sheet is drawn, so catching it mid-animation stops it under the finger
+                // instead of jumping to the stop it was heading for.
+                let origin = dragOrigin ?? presentedTop
+                dragOrigin = origin
+                dragTop = origin + translation
+            },
+            onDragEnded: { predictedTranslation in
+                // Settles on the stop nearest to where the sheet would land, so a flick carries it further.
+                settle(on: nearestStop(to: (dragOrigin ?? position(of: stop)) + predictedTranslation))
+            },
+            onDragCancelled: {
+                if let dragTop { settle(on: nearestStop(to: dragTop)) }
             }
-            .padding(.top, stop == .expanded ? topInset : 0)
-            .padding(.bottom, 4)
-            .contentShape(.rect)
-            .onGeometryChange(for: Double.self) { $0.size.height } action: { headerHeight = $0 }
-            .gesture(drag)
-
-            ScrollView {
-                content
-                    // NOTE: scrollDisabled is inherited, so without this the shelves can't scroll sideways halfway.
-                    .scrollDisabled(false)
-                    .padding(.bottom, 24)
-            }
-            // Measured against the list's own edge, so the last row clears the keyboard wherever the list ends.
-            .contentMargins(.bottom, max(0, listBottom - keyboardTop), for: .scrollContent)
-            .onGeometryChange(for: Double.self) { $0.frame(in: .global).maxY } action: { listBottom = $0 }
-            // NOTE: VoiceOver and Switch Control can't drag the sheet, so below expanded the list scrolls within the
-            // part that shows; otherwise focus would land on rows off the bottom of the screen.
-            .frame(maxHeight: usesAssistiveScrolling && stop != .expanded ? visibleContentHeight : .infinity)
-            .scrollDisabled(stop != .expanded && !usesAssistiveScrolling)
-            .scrollIndicators(.hidden)
-            // Pulling the expanded list down past its top brings the sheet back halfway, like the system sheets do.
-            .onScrollGeometryChange(for: Bool.self) {
-                $0.contentOffset.y + $0.contentInsets.top < -pullToCollapse
-            } action: { _, pulled in
-                if pulled && stop == .expanded { settle(on: .halfway) }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius)
-                .fill(.v2Bg)
-                .shadow(color: .black.opacity(0.12), radius: 12, y: -2)
-                .ignoresSafeArea(edges: [.bottom, .horizontal])
-        }
-        // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
-        .contentShape(UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius))
-        .overlay(alignment: .topTrailing) {
-            accessory
-                // Sits just above the sheet's top edge, with no size to measure first.
-                .alignmentGuide(.top) { $0[.bottom] + 12 }
-                .padding(.trailing, .screenMargin)
-                .opacity(stop == .expanded ? 0 : 1)
-                .allowsHitTesting(stop != .expanded)
-                .accessibilityHidden(stop == .expanded)
-        }
-        .gesture(drag, isEnabled: stop != .expanded)
-        .accessibilityActions {
-            if stop == .expanded {
-                Button {
-                    settle(on: .halfway)
-                } label: {
-                    Text("Show map", comment: "Explore: sheet handle that lowers the list to show the map")
-                }
-            }
-        }
-        .offset(y: offset)
+        )
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
         .onGeometryChange(for: Double.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
-        // Expanded, the map is hidden, so it keeps the halfway inset; otherwise it would refit the whole region into
-        // the sliver above the sheet and zoom far out as the list rises.
-        .onChange(
-            of: height - position(of: stop == .expanded ? .halfway : stop) + bottomInset,
-            initial: true
-        ) { _, visible in
+        // The map always keeps clear of the halfway sheet. Expanded, it's hidden; following the sheet there would
+        // refit the whole region into a sliver and zoom far out as the list rises.
+        .onChange(of: height - position(of: .halfway) + bottomInset, initial: true) { _, visible in
             visibleHeight = max(0, visible)
         }
         .onChange(of: isExpanded) { _, expanded in
-            if expanded != (stop == .expanded) {
-                withAnimation(animation) { stop = expanded ? .expanded : .halfway }
-            }
+            if expanded != (stop == .expanded) { settle(on: expanded ? .expanded : .halfway) }
         }
     }
 
-    /// The grabber: tapping it raises or lowers the sheet, and VoiceOver can adjust it to any stop.
-    private var handle: some View {
-        Button {
-            settle(on: stop == .expanded ? .halfway : .expanded)
-        } label: {
-            Capsule()
-                .fill(.v2Line)
-                .frame(width: 40, height: 5)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(
-            stop == .expanded
-                ? Text("Show map", comment: "Explore: sheet handle that lowers the list to show the map")
-                : Text("Show list", comment: "Explore: sheet handle that raises the list over the map")
-        )
-        .accessibilityValue(stopName)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: settle(on: .expanded)
-            case .decrement: settle(on: .halfway)
-            @unknown default: break
-            }
-        }
-    }
-
-    /// Rounded over the map; square at the top of the screen, where rounded corners would leave slivers of map.
-    private var cornerRadius: Double {
-        stop == .expanded ? 0 : 24
-    }
-
-    private var usesAssistiveScrolling: Bool {
-        voiceOverEnabled || switchControlEnabled
-    }
-
-    private var visibleContentHeight: Double {
-        max(0, height - position(of: stop) - headerHeight - spacing)
-    }
-
-    private var stopName: Text {
-        switch stop {
-        case .halfway:
-            Text("Halfway", comment: "Explore: VoiceOver value of the sheet handle when the list is halfway up")
-        case .expanded:
-            Text("Expanded", comment: "Explore: VoiceOver value of the sheet handle when the list covers the map")
-        }
+    /// Follows the finger between the two stops, and gives way only a little past them.
+    private var top: Double {
+        let target = dragTop ?? position(of: stop)
+        let highest = position(of: .expanded)
+        let lowest = position(of: .halfway)
+        if target < highest { return highest + (target - highest) / 4 }
+        if target > lowest { return lowest + (target - lowest) / 4 }
+        return target
     }
 
     private func position(of stop: Stop) -> Double {
@@ -188,39 +97,16 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         }
     }
 
-    /// Follows the finger between the highest and lowest stops, and gives way only a little past them.
-    private var offset: Double {
-        let target = position(of: stop) + dragOffset
-        let highest = position(of: .expanded)
-        let lowest = position(of: .halfway)
-        if target < highest { return highest + (target - highest) / 4 }
-        if target > lowest { return lowest + (target - lowest) / 4 }
-        return target
-    }
-
-    private var animation: Animation? {
-        reduceMotion ? nil : .snappy
+    private func nearestStop(to top: Double) -> Stop {
+        abs(position(of: .expanded) - top) < abs(position(of: .halfway) - top) ? .expanded : .halfway
     }
 
     private func settle(on newStop: Stop) {
-        withAnimation(animation) { stop = newStop }
+        withAnimation(reduceMotion ? nil : .snappy) {
+            stop = newStop
+            dragTop = nil
+        }
+        dragOrigin = nil
         isExpanded = newStop == .expanded
-    }
-
-    private var drag: some Gesture {
-        // NOTE: measured on screen; in the sheet's own space the drag moves the very thing it's measured against,
-        // which makes the sheet jump as a drag starts.
-        DragGesture(minimumDistance: 12, coordinateSpace: .global)
-            .updating($dragOffset) { value, state, _ in
-                state = value.translation.height
-            }
-            .onEnded { value in
-                // Settles on the stop nearest to where the sheet would land, so a flick carries it further.
-                let landing = position(of: stop) + value.predictedEndTranslation.height
-                let nearest = [Stop.expanded, .halfway].min {
-                    abs(position(of: $0) - landing) < abs(position(of: $1) - landing)
-                } ?? stop
-                settle(on: nearest)
-            }
     }
 }
