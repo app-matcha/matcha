@@ -110,9 +110,10 @@ import OSLog
         self.near = near
         if phase == .failed { phase = .loading }
         do {
-            let shelves = try await service.shelves(near: near)
-            let lists = try await service.lists()
-            let saved = try await service.saved()
+            async let shelvesRequest = service.shelves(near: near)
+            async let listsRequest = service.lists()
+            async let savedRequest = service.saved()
+            let (shelves, lists, saved) = try await (shelvesRequest, listsRequest, savedRequest)
             hot = shelves.hot
             new = shelves.new
             self.lists = lists
