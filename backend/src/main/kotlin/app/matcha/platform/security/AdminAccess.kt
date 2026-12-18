@@ -7,10 +7,14 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.stereotype.Component
 
-/** Who can use the admin page and the /v1/admin endpoints: the accounts whose email is listed. */
+/**
+ * Who can use the /v1/admin endpoints: the accounts whose email is listed. The admin app is
+ * served from its own domain, so its origins are allowed to call the API from a browser.
+ */
 @ConfigurationProperties("matcha.admin")
 data class AdminProperties(
     val emails: List<String> = emptyList(),
+    val origins: List<String> = emptyList(),
 )
 
 @Component

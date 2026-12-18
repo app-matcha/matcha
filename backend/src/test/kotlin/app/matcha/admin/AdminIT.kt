@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.multipart
+import org.springframework.test.web.servlet.options
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import tools.jackson.databind.JsonNode
@@ -52,7 +53,7 @@ class AdminIT(
         jdbc.queryForObject("select slug from catalog_tag where kind = 'cuisine' order by slug limit 1", String::class.java)!!
 
     @Test
-    fun `the admin page and its sign-in settings are public`() {
+    fun `the sign-in settings are public`() {
         mvc
             .get("/v1/admin/config")
             .andExpect {
@@ -60,8 +61,27 @@ class AdminIT(
                 jsonPath("$.supabase_url") { value(TestTokens.SUPABASE_URL) }
                 jsonPath("$.supabase_anon_key") { value("test-anon-key") }
             }.matchesContract()
-        mvc.get("/admin").andExpect { status { is3xxRedirection() } }
-        mvc.get("/admin/app.js").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `only the admin app's origin may call the API from a browser`() {
+        mvc
+            .options("/v1/admin/restaurants") {
+                header("Origin", "https://admin.matcha.test")
+                header("Access-Control-Request-Method", "PUT")
+                header("Access-Control-Request-Headers", "authorization,content-type")
+            }.andExpect {
+                status { isOk() }
+                header { string("Access-Control-Allow-Origin", "https://admin.matcha.test") }
+            }
+        mvc
+            .options("/v1/admin/restaurants") {
+                header("Origin", "https://evil.test")
+                header("Access-Control-Request-Method", "GET")
+            }.andExpect {
+                status { isForbidden() }
+                header { doesNotExist("Access-Control-Allow-Origin") }
+            }
     }
 
     @Test

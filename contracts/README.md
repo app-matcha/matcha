@@ -13,3 +13,15 @@ database in Notion (MatchaOS). A feature's Plan stage refines the parts it
 touches. A contract change is made in these files first, in the same pull
 request as the code. The backend's contract tests (`backend/src/test/kotlin/app/matcha/contracts/`)
 check the code against these files on every pull request.
+
+## Package
+
+`contracts/` is also the private npm package `@app-matcha/contracts` on GitHub
+Packages. `.github/workflows/contracts.yaml` publishes it, as version
+`0.1.<run number>`, on every push to `develop` that changes a contract. The admin
+app (`app-matcha/admin`) generates its API client from the published
+`openapi.yaml`, so a contract change reaches it as a version bump there.
+
+The admin repo reads the package with its own `GITHUB_TOKEN`. That needs one
+setting on the package: Package settings › Manage Actions access › add
+`app-matcha/admin` with the Read role.
