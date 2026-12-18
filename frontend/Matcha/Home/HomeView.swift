@@ -10,6 +10,7 @@ struct HomeView: View {
     @Environment(AccountStore.self) private var account
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.selectedTab) private var selectedTab
+    @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel = DiscoverViewModel()
     @State private var path: [RestaurantRoute] = []
     @State private var accountGate: AccountGate?
@@ -192,10 +193,11 @@ struct HomeView: View {
             }
         }
         .task {
-            // NOTE: the task reruns each time Home reappears; only a deck that never finished loading reloads.
-            if viewModel.state == .loading {
-                await viewModel.load()
-            }
+            await viewModel.refreshIfNeeded()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await viewModel.refreshIfNeeded() }
         }
     }
 }

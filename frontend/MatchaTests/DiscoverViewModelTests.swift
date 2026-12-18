@@ -3,6 +3,7 @@
 //  MatchaTests
 //
 
+import Foundation
 import Testing
 @testable import Matcha
 
@@ -144,9 +145,38 @@ struct DiscoverViewModelTests {
         for _ in SampleData.restaurants {
             viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: store)
         }
+        #expect(viewModel.state == .loading)
+
+        await viewModel.refill?.value
 
         #expect(viewModel.cards.isEmpty)
         #expect(viewModel.state == .empty)
+    }
+
+    @Test func emptyDeckAsksAgainWhenHomeReappears() async {
+        let viewModel = await loadedViewModel()
+        let store = SavedStore(savedIDs: [])
+        while let top = viewModel.cards.first {
+            viewModel.swipe(.skip, restaurantID: top.id, savedStore: store)
+        }
+        await viewModel.refill?.value
+        #expect(viewModel.state == .empty)
+
+        await viewModel.refreshIfNeeded()
+
+        #expect(viewModel.state == .loaded)
+        #expect(viewModel.cards.map(\.id) == SampleData.restaurants.map(\.id))
+    }
+
+    @Test func deckReloadsOnlyOnceStale() async {
+        let viewModel = await loadedViewModel()
+        viewModel.swipe(.skip, restaurantID: viewModel.cards[0].id, savedStore: SavedStore(savedIDs: []))
+
+        await viewModel.refreshIfNeeded(now: .now.addingTimeInterval(5 * 60))
+        #expect(viewModel.cards.map(\.id) == SampleData.restaurants.dropFirst().map(\.id))
+
+        await viewModel.refreshIfNeeded(now: .now.addingTimeInterval(11 * 60))
+        #expect(viewModel.cards.map(\.id) == SampleData.restaurants.map(\.id))
     }
 
     @Test func refillsWhenFewCardsAreLeft() async {
@@ -186,6 +216,7 @@ struct DiscoverViewModelTests {
         while let top = viewModel.cards.first {
             viewModel.swipe(.skip, restaurantID: top.id, savedStore: store)
         }
+        await viewModel.refill?.value
 
         #expect(viewModel.refill == nil)
         #expect(viewModel.state == .empty)
