@@ -52,8 +52,21 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # NOTE: on its own first, so a style failure shows in a minute, before the tests start Docker.
+      - name: Lint (ktlint + detekt)
+        run: ./gradlew ktlintCheck detekt --no-daemon
+
       - name: Check
         run: ./gradlew check --no-daemon
+
+      - name: Upload lint reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-lint-reports
+          path: |
+            backend/build/reports/detekt
+            backend/build/reports/ktlint
 
       - name: Upload test reports
         if: failure()

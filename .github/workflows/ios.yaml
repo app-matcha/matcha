@@ -35,6 +35,22 @@ jobs:
       - name: Lint
         run: swiftlint lint --strict --reporter github-actions-logging
 
+  # NOTE: swift-format ships with the Swift toolchain, so this runs on Linux too. Swift 6.2 is the
+  # one in Xcode 26; 6.2 to 6.4 format this code the same way.
+  format:
+    name: iOS (format)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Check formatting
+        run: swift format lint --strict --recursive --parallel Matcha MatchaTests
+
   # NOTE: the unit tests run as a Mac Catalyst app on the runner itself. A cold simulator takes 4 to 5
   # minutes to boot before the first test; on the Mac the tests start as soon as the build ends.
   # Pull requests only: after a merge the simulator job builds and tests the same code.
