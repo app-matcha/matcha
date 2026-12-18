@@ -276,7 +276,7 @@ class JdbcCatalogRepository(
                 """.trimIndent(),
             ).param("lat", near?.lat, java.sql.Types.DOUBLE)
             .param("lng", near?.lng, java.sql.Types.DOUBLE)
-            .param(PATTERN, likePattern(text))
+            .param(PATTERN, containsLikePattern(text))
             .param(LIMIT, limit)
             .query { rs, _ -> DeckEntry(rs.getObject("id", UUID::class.java), rs.getObject(DISTANCE_M) as Int?, null) }
             .list()
@@ -306,7 +306,7 @@ class JdbcCatalogRepository(
             text
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
-                ?.let(::likePattern)
+                ?.let(::containsLikePattern)
         val total =
             jdbc
                 .sql("select count(*) from catalog_restaurant r $where")
@@ -523,7 +523,7 @@ class JdbcCatalogRepository(
                     published_at = case when :status = 'live' then coalesce(published_at, now()) else published_at end
                 where id = :id
                 """.trimIndent(),
-            ).param("status", status.value)
+            ).param(STATUS, status.value)
             .param("reason", reason)
             .param("id", id)
             .update()
@@ -644,7 +644,7 @@ class JdbcCatalogRepository(
         return Restaurant(
             id = getObject("id", UUID::class.java),
             slug = getString("slug"),
-            status = RestaurantStatus.fromValue(getString("status")),
+            status = RestaurantStatus.fromValue(getString(STATUS)),
             name = getString("name"),
             address = getString("address"),
             phone = getString("phone"),
@@ -677,5 +677,4 @@ class JdbcCatalogRepository(
     }
 }
 
-/** A LIKE pattern that matches [text] anywhere, with its wildcards escaped. */
-private fun likePattern(text: String) = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+private fun containsLikePattern(text: String) = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
