@@ -36,6 +36,7 @@ struct ListLeadPhoto: View {
                 if isVisited { VisitedChip() }
             }
             .clipped()
+            .contentShape(.rect)
             .accessibilityElement(children: .combine)
     }
 }

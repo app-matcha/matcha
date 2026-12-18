@@ -46,10 +46,10 @@ struct ChipButton: View {
                 .frame(minHeight: height)
                 .background(face, in: .capsule)
                 .overlay { Capsule().strokeBorder(line, lineWidth: 2) }
-                .contentShape(.capsule)
                 .offset(y: configuration.isPressed ? lip : 0)
                 .background { Capsule().fill(line).offset(y: lip) }
                 .padding(.bottom, lip)
+                .contentShape(.capsule)
                 .animation(animation, value: configuration.isPressed)
         }
     }

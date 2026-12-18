@@ -18,6 +18,8 @@ enum SampleScenario: String, Sendable {
     case homeRefill
     case savedLoading
     case savedEmpty
+    /// Loading the saved places fails once, then succeeds.
+    case savedError
 
     static let defaultsKey = "sampleScenario"
 

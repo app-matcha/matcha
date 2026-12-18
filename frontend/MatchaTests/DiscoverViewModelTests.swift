@@ -139,6 +139,26 @@ struct DiscoverViewModelTests {
         #expect(viewModel.match == nil)
     }
 
+    @Test func showFewerClosesTheMatchAndConfirms() async throws {
+        let viewModel = await loadedViewModel()
+        let store = SavedStore(savedIDs: [])
+        viewModel.swipe(.like, restaurantID: viewModel.cards[0].id, savedStore: store)
+        viewModel.swipe(.like, restaurantID: viewModel.cards[0].id, savedStore: store)
+        let match = try #require(viewModel.match)
+        viewModel.isWhyPresented = true
+
+        viewModel.showFewer(like: match)
+
+        #expect(viewModel.match == nil)
+        #expect(!viewModel.isWhyPresented)
+        #expect(viewModel.isFewerToastPresented)
+        #expect(!viewModel.cards.contains { $0.id == match.id })
+
+        viewModel.dismissFewerToast()
+
+        #expect(!viewModel.isFewerToastPresented)
+    }
+
     @Test func lastSwipeEmptiesDeck() async {
         let viewModel = await loadedViewModel()
         let store = SavedStore(savedIDs: [])

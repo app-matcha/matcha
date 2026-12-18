@@ -23,7 +23,7 @@ struct ToastView: View {
                 Button(action: action) {
                     Text(actionTitle)
                         .font(.matchaBodyStrong)
-                        .foregroundStyle(.v2Butter)
+                        .foregroundStyle(.v2ToastAction)
                         .frame(minHeight: minHeight)
                         .contentShape(.rect)
                 }
@@ -34,6 +34,15 @@ struct ToastView: View {
         .padding(.vertical, 8)
         .frame(minHeight: minHeight)
         .background(.v2Text, in: .rect(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+        .accessibilityActions {
+            if let actionTitle, let action {
+                Button(action: action) { Text(actionTitle) }
+            }
+        }
+        .onAppear {
+            AccessibilityNotification.Announcement(String(localized: message)).post()
+        }
     }
 }
 

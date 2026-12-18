@@ -10,6 +10,7 @@ final class SavedViewModel {
     enum State {
         case loading
         case loaded
+        case failed
     }
 
     private let service: RestaurantService
@@ -34,9 +35,29 @@ final class SavedViewModel {
         state == .loaded && restaurants.isEmpty
     }
 
-    func load(savedIDs: [Restaurant.ID]) async {
-        guard let loaded = try? await service.restaurants(ids: savedIDs) else { return }
-        restaurants = loaded
-        state = .loaded
+    var showsSearch: Bool {
+        state != .failed && !isEmpty
+    }
+
+    func load(from savedStore: SavedStore) async {
+        // NOTE: the launch refresh can fail before the guest session exists, so try it once more here.
+        if savedStore.hasRefreshFailed {
+            await savedStore.refresh()
+        }
+        guard !savedStore.hasRefreshFailed else {
+            if !Task.isCancelled { state = .failed }
+            return
+        }
+        do {
+            restaurants = try await service.restaurants(ids: savedStore.savedIDs)
+            state = .loaded
+        } catch {
+            if !Task.isCancelled { state = .failed }
+        }
+    }
+
+    func retry(savedStore: SavedStore) async {
+        state = .loading
+        await load(from: savedStore)
     }
 }

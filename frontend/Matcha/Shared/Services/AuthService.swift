@@ -134,9 +134,15 @@ final class AuthService: Authenticator {
         try await client.signOut(scope: .local)
     }
 
-    /// Only the backend holds the key that can delete a Supabase user.
-    func deleteAccount() async throws {
-        try await APIClient(auth: client).request("DELETE", "v1/me")
+    /// Only the backend holds the key that can delete a Supabase user, and the Apple key that revokes
+    /// Sign in with Apple (App Review 5.1.1(v)), which needs a fresh code because Apple's expire in minutes.
+    func deleteAccount(authorizeWithApple: () async throws -> String) async throws {
+        var appleCode: String?
+        if client.currentUser?.identities?.contains(where: { $0.provider == "apple" }) == true {
+            appleCode = try await authorizeWithApple()
+        }
+        let body: [String: String]? = appleCode.flatMap { $0.isEmpty ? nil : ["apple_authorization_code": $0] }
+        try await APIClient(auth: client).request("DELETE", "v1/me", body: body)
         // The account is gone; clearing the local session can't fail the delete.
         try? await client.signOut(scope: .local)
     }

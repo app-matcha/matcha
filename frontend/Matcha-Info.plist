@@ -4,6 +4,11 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Matcha uses your location to show places within walking distance.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>v2Bg</string>
+	</dict>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Nunito-Variable.ttf</string>

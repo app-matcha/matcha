@@ -44,6 +44,18 @@ struct PhotoViewer<Photo: View>: View {
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
+        // NOTE: one adjustable element, because VoiceOver can't reliably page the TabView itself.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Photos", comment: "Photo viewer: VoiceOver label of the full-screen photos"))
+        .accessibilityValue(position)
+        .accessibilityAddTraits(.isImage)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: selection = min(selection + 1, count - 1)
+            case .decrement: selection = max(selection - 1, 0)
+            @unknown default: break
+            }
+        }
         .offset(y: dragOffset)
         .gesture(
             DragGesture()
@@ -88,6 +100,20 @@ struct PhotoViewer<Photo: View>: View {
         .background(.black.opacity(1 - min(dragOffset / 400, 0.6)))
         .presentationBackground(.clear)
         .environment(\.colorScheme, .dark)
+    }
+
+    private var position: Text {
+        if let title = title(selection) {
+            Text(
+                "\(title), \(selection + 1) of \(count)",
+                comment: "Photo viewer: VoiceOver value; the photo's name, then its position, e.g. Bacalhau, 2 of 5"
+            )
+        } else {
+            Text(
+                "\(selection + 1) of \(count)",
+                comment: "Photo viewer: VoiceOver value; the photo's position, e.g. 2 of 5"
+            )
+        }
     }
 }
 

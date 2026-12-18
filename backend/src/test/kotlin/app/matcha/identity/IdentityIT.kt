@@ -299,6 +299,23 @@ class IdentityIT(
     }
 
     @Test
+    fun `deleting an Apple account takes the Sign in with Apple code and still deletes without Apple configured`() {
+        val id = UUID.randomUUID()
+        val token = TestTokens.account(id)
+        mvc.get("/v1/me") { header("Authorization", bearer(token)) }.andExpect { status { isOk() } }
+
+        mvc
+            .delete("/v1/me") {
+                header("Authorization", bearer(token))
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"apple_authorization_code":"c0de"}"""
+            }.andExpect { status { isNoContent() } }
+            .matchesContract()
+        event(id, "user.deleted")
+        assertThat(jdbc.queryForObject("select count(*) from identity_profile where user_id = ?", Int::class.java, id)).isZero()
+    }
+
+    @Test
     fun `deleting an account erases the profile and closes it`() {
         val id = UUID.randomUUID()
         val token = TestTokens.account(id)

@@ -4,15 +4,12 @@
 //
 
 import Foundation
-import PhotosUI
-import SwiftUI
+import Observation
 
 @MainActor @Observable
 final class EditProfileViewModel {
     var name: String
     var username: String
-    /// Previewed locally only; there is no photo upload yet.
-    var photoItem: PhotosPickerItem?
     private(set) var usernameError: LocalizedStringResource?
 
     private let service: ProfileService

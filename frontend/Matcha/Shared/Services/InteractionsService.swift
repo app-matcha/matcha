@@ -28,6 +28,12 @@ final class InteractionsService {
         try await api.request("DELETE", "v1/swipes/\(swipeID.uuidString.lowercased())")
     }
 
+    /// Hides the place from future decks and counts against places like it.
+    func reject(_ id: Restaurant.ID) async throws {
+        guard usesBackend else { return }
+        try await api.request("POST", "v1/recommendations/\(id)/reject")
+    }
+
     func save(_ id: Restaurant.ID) async throws {
         guard usesBackend else { return }
         try await api.request("PUT", "v1/me/saved/\(id)")

@@ -78,6 +78,11 @@ matcha:
   supabase:
     url: ${SUPABASE_URL:http://127.0.0.1:54331}
     service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+  apple:
+    team-id: ${APPLE_TEAM_ID:}
+    key-id: ${APPLE_KEY_ID:}
+    client-id: ${APPLE_CLIENT_ID:}
+    private-key: ${APPLE_PRIVATE_KEY:}
   outbox:
     retry-after: 30s
     retry-every: 15s

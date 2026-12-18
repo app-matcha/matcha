@@ -9,6 +9,7 @@ struct ContactCard: View {
     let restaurant: Restaurant
 
     @Environment(\.openURL) private var openURL
+    @State private var isCallUnavailable = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -21,10 +22,21 @@ struct ContactCard: View {
                 Divider().overlay(.v2Line)
             }
             if let phoneURL {
-                LinkRow(systemImage: "phone.fill", text: Text(verbatim: restaurant.phone)) { openURL(phoneURL) }
+                LinkRow(systemImage: "phone.fill", text: Text(verbatim: restaurant.phone)) {
+                    openURL(phoneURL) { accepted in isCallUnavailable = !accepted }
+                }
+                .contextMenu {
+                    Button(
+                        String(localized: "Copy Number", comment: "Restaurant: copies the restaurant's phone number"),
+                        systemImage: "doc.on.doc"
+                    ) {
+                        UIPasteboard.general.string = restaurant.phone
+                    }
+                }
             }
         }
         .linkCard()
+        .callUnavailableAlert(phone: restaurant.phone, isPresented: $isCallUnavailable)
     }
 
     private var phoneURL: URL? { Self.phoneURL(restaurant.phone) }

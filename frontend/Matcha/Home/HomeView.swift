@@ -11,6 +11,8 @@ struct HomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.selectedTab) private var selectedTab
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
+    @Environment(\.accessibilitySwitchControlEnabled) private var isSwitchControlOn
     @State private var viewModel = DiscoverViewModel()
     @State private var path: [RestaurantRoute] = []
     @State private var accountGate: AccountGate?
@@ -20,6 +22,11 @@ struct HomeView: View {
     /// The card runs full bleed under the bar while the deck shows.
     private var isOnPhoto: Bool {
         viewModel.state == .loading || viewModel.state == .loaded
+    }
+
+    /// Assistive tech needs longer to reach the toast's Undo before it goes.
+    private var undoToastDuration: Duration {
+        isVoiceOverOn || isSwitchControlOn ? .seconds(10) : .seconds(4)
     }
 
     var body: some View {
@@ -69,6 +76,14 @@ struct HomeView: View {
                             .padding(.horizontal, .screenMargin)
                             .padding(.bottom, 16)
                             .transition(.opacity)
+                        } else if viewModel.isFewerToastPresented {
+                            ToastView(message: LocalizedStringResource(
+                                "We’ll show fewer like this",
+                                comment: "Home: toast after asking, on the match screen, for fewer places like that one"
+                            ))
+                            .padding(.horizontal, .screenMargin)
+                            .padding(.bottom, 16)
+                            .transition(.opacity)
                         }
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -80,7 +95,7 @@ struct HomeView: View {
                     }
                     .task(id: viewModel.undoRestaurant?.id) {
                         guard viewModel.undoRestaurant != nil,
-                              (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+                              (try? await Task.sleep(for: undoToastDuration)) != nil else { return }
                         withAnimation { viewModel.dismissUndo() }
                     }
                 case .empty:
@@ -194,6 +209,11 @@ struct HomeView: View {
         }
         .task {
             await viewModel.refreshIfNeeded()
+        }
+        .task(id: viewModel.isFewerToastPresented) {
+            guard viewModel.isFewerToastPresented,
+                  (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            withAnimation { viewModel.dismissFewerToast() }
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }

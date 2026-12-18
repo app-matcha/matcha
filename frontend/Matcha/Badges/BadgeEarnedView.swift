@@ -55,7 +55,7 @@ struct BadgeEarnedView: View {
     private var screen: some View {
         VStack(spacing: 0) {
             NewBadgeRibbon()
-                .keyframeAnimator(initialValue: 1.0, trigger: isSettled) { view, scale in
+                .keyframeAnimator(initialValue: 1.0, trigger: !reduceMotion && isSettled) { view, scale in
                     view.scaleEffect(scale)
                 } keyframes: { _ in
                     KeyframeTrack {
@@ -76,7 +76,7 @@ struct BadgeEarnedView: View {
 
             StickerTitle(title: progress.list.title)
                 .rotationEffect(.degrees(-3))
-                .keyframeAnimator(initialValue: TitlePose(), trigger: isSettled) { view, pose in
+                .keyframeAnimator(initialValue: TitlePose(), trigger: !reduceMotion && isSettled) { view, pose in
                     view.scaleEffect(pose.scale).rotationEffect(.degrees(pose.rotation))
                 } keyframes: { _ in
                     KeyframeTrack(\.scale) {
@@ -120,14 +120,14 @@ struct BadgeEarnedView: View {
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 24)
-            .offset(y: isSettled ? 0 : 40)
+            .offset(y: isSettled || reduceMotion ? 0 : 40)
             .opacity(isSettled ? 1 : 0)
             .animation(.easeOut(duration: 0.5).delay(0.5), value: isSettled)
         }
         .opacity(isLeaving ? 0 : 1)
         .animation(.easeIn(duration: 0.25), value: isLeaving)
         .overlay(alignment: .top) {
-            if isLeaving {
+            if isLeaving, !reduceMotion {
                 BadgeFlight(badge: progress.list.badge, engraving: engraving, angle: angle)
                     .frame(width: coinSize, height: coinSize)
                     .padding(.top, 340 - coinSize / 2 - 12)
@@ -268,7 +268,9 @@ private extension BadgeEarnedView {
                 let target = moved
                     ? ((angle + value.velocity.width * 0.45) / 180).rounded() * 180
                     : (angle / 180).rounded() * 180 + 180
-                withAnimation(.spring(duration: 0.9, bounce: 0.35)) { angle = target }
+                withAnimation(reduceMotion ? Animation.smooth(duration: 0.9) : .spring(duration: 0.9, bounce: 0.35)) {
+                    angle = target
+                }
                 flips += 1
             }
     }
@@ -351,7 +353,13 @@ private extension BadgeEarnedView {
     }
 
     func leave() {
+        guard !isLeaving else { return }
         isLeaving = true
+        guard !reduceMotion else {
+            dismiss()
+            viewBadges()
+            return
+        }
         Task {
             guard await pause(1200) else { return }
             dismiss()

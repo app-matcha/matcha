@@ -12,11 +12,18 @@ struct SavedViewModelTests {
         SavedViewModel(restaurants: RestaurantService(scenario: scenario, delay: .zero))
     }
 
+    private func makeStore(
+        _ savedIDs: [Restaurant.ID] = SampleData.savedRestaurantIDs,
+        scenario: SampleScenario = .normal
+    ) -> SavedStore {
+        SavedStore(savedIDs: savedIDs, restaurants: RestaurantService(scenario: scenario, delay: .zero))
+    }
+
     @Test func startsLoadingThenLoads() async {
         let viewModel = makeViewModel()
         #expect(viewModel.state == .loading)
 
-        await viewModel.load(savedIDs: SampleData.savedRestaurantIDs)
+        await viewModel.load(from: makeStore())
 
         #expect(viewModel.state == .loaded)
         #expect(viewModel.restaurants.map(\.id) == SampleData.savedRestaurantIDs)
@@ -24,7 +31,7 @@ struct SavedViewModelTests {
 
     @Test func savedLoadingScenarioStaysLoading() async {
         let viewModel = makeViewModel(scenario: .savedLoading)
-        let task = Task { await viewModel.load(savedIDs: SampleData.savedRestaurantIDs) }
+        let task = Task { await viewModel.load(from: makeStore()) }
         task.cancel()
         await task.value
 
@@ -34,14 +41,41 @@ struct SavedViewModelTests {
 
     @Test func emptyWhenNothingSaved() async {
         let viewModel = makeViewModel()
-        await viewModel.load(savedIDs: [])
+        await viewModel.load(from: makeStore([]))
 
+        #expect(viewModel.isEmpty)
+    }
+
+    @Test func failedLoadIsNotEmptyAndRetryLoads() async {
+        let viewModel = makeViewModel(scenario: .savedError)
+        let store = makeStore()
+        await viewModel.load(from: store)
+
+        #expect(viewModel.state == .failed)
+        #expect(!viewModel.isEmpty)
+        #expect(!viewModel.showsSearch)
+
+        await viewModel.retry(savedStore: store)
+
+        #expect(viewModel.state == .loaded)
+        #expect(viewModel.restaurants.map(\.id) == SampleData.savedRestaurantIDs)
+    }
+
+    @Test func loadRetriesAFailedRefresh() async {
+        let store = makeStore([], scenario: .savedError)
+        await store.refresh()
+        #expect(store.hasRefreshFailed)
+
+        let viewModel = makeViewModel()
+        await viewModel.load(from: store)
+
+        #expect(!store.hasRefreshFailed)
         #expect(viewModel.isEmpty)
     }
 
     @Test func searchIsCaseAndDiacriticInsensitive() async {
         let viewModel = makeViewModel()
-        await viewModel.load(savedIDs: SampleData.savedRestaurantIDs)
+        await viewModel.load(from: makeStore())
         viewModel.searchText = "RAMEN"
 
         #expect(viewModel.searchResults.map(\.id) == ["ramen-alfama", "ramen-koi"])
@@ -52,7 +86,7 @@ struct SavedViewModelTests {
 
     @Test func searchMatchesCuisine() async {
         let viewModel = makeViewModel()
-        await viewModel.load(savedIDs: SampleData.savedRestaurantIDs)
+        await viewModel.load(from: makeStore())
         viewModel.searchText = "japanese"
 
         #expect(viewModel.searchResults.map(\.id) == ["ramen-alfama", "ramen-koi"])
@@ -60,7 +94,7 @@ struct SavedViewModelTests {
 
     @Test func clearingSearchShowsAll() async {
         let viewModel = makeViewModel()
-        await viewModel.load(savedIDs: SampleData.savedRestaurantIDs)
+        await viewModel.load(from: makeStore())
         viewModel.searchText = "ramen"
         viewModel.searchText = ""
 

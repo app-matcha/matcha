@@ -3,6 +3,7 @@
 //  MatchaTests
 //
 
+import AuthenticationServices
 import Foundation
 import Testing
 @testable import Matcha
@@ -15,29 +16,16 @@ struct SettingsViewModelTests {
 
     init() throws {
         defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        viewModel = Self.makeViewModel(auth: auth, defaults: defaults, granting: true)
+        viewModel = Self.makeViewModel(auth: auth, defaults: defaults)
     }
 
-    private func makeViewModel(granting: Bool) -> SettingsViewModel {
-        Self.makeViewModel(auth: auth, defaults: defaults, granting: granting)
-    }
-
-    private static func makeViewModel(
-        auth: FakeAuthenticator,
-        defaults: UserDefaults,
-        granting: Bool
-    ) -> SettingsViewModel {
-        SettingsViewModel(
-            auth: auth,
-            defaults: defaults,
-            profiles: ProfileService(delay: .zero, usesBackend: false),
-            requestNotifications: { granting }
-        )
+    private static func makeViewModel(auth: FakeAuthenticator, defaults: UserDefaults) -> SettingsViewModel {
+        SettingsViewModel(auth: auth, defaults: defaults, profiles: ProfileService(delay: .zero, usesBackend: false))
     }
 
     @Test func deleteAccountSucceedsAndClosesDialog() async {
         viewModel.isDeleteDialogPresented = true
-        #expect(await viewModel.deleteAccount())
+        #expect(await viewModel.deleteAccount { "code" })
         #expect(!viewModel.isDeleteDialogPresented)
         #expect(!viewModel.isDeleting)
     }
@@ -45,35 +33,33 @@ struct SettingsViewModelTests {
     @Test func failedDeleteKeepsDialogOpen() async {
         auth.error = URLError(.timedOut)
         viewModel.isDeleteDialogPresented = true
-        #expect(await !viewModel.deleteAccount())
+        #expect(await !viewModel.deleteAccount { "code" })
         #expect(viewModel.isDeleteDialogPresented)
         #expect(viewModel.deleteError != nil)
     }
 
-    @Test func locationStartsOnAndNotificationsOff() {
+    @Test func appleAccountSendsAFreshCode() async {
+        auth.linksApple = true
+        #expect(await viewModel.deleteAccount { "fresh-code" })
+        #expect(auth.deletedWithAppleCode == "fresh-code")
+    }
+
+    @Test func cancelledAppleSheetKeepsDialogOpenWithoutError() async {
+        auth.linksApple = true
+        viewModel.isDeleteDialogPresented = true
+        #expect(await !viewModel.deleteAccount { throw ASAuthorizationError(.canceled) })
+        #expect(viewModel.isDeleteDialogPresented)
+        #expect(viewModel.deleteError == nil)
+    }
+
+    @Test func locationStartsOn() {
         #expect(viewModel.useLocationOn)
-        #expect(!viewModel.notificationsOn)
-    }
-
-    @Test func allowedNotificationsStayOnAfterReopening() async {
-        await viewModel.setNotifications(true)
-        #expect(viewModel.notificationsOn)
-        #expect(!viewModel.isNotificationsBlocked)
-        #expect(makeViewModel(granting: true).notificationsOn)
-    }
-
-    @Test func notificationsRefusedByIOSStayOffWithANote() async {
-        let refused = makeViewModel(granting: false)
-        await refused.setNotifications(true)
-        #expect(!refused.notificationsOn)
-        #expect(refused.isNotificationsBlocked)
-        #expect(!makeViewModel(granting: true).notificationsOn)
     }
 
     @Test func turningLocationOffIsKept() async {
         await viewModel.setUseLocation(false)
         #expect(!viewModel.useLocationOn)
         #expect(!viewModel.isLocationBlocked)
-        #expect(!makeViewModel(granting: true).useLocationOn)
+        #expect(!Self.makeViewModel(auth: auth, defaults: defaults).useLocationOn)
     }
 }

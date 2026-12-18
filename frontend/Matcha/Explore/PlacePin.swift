@@ -17,6 +17,7 @@ struct PlacePin: View {
             ListPhoto(url: place.photos.first, showsIcon: false)
             .frame(width: size, height: size)
             .clipShape(.circle)
+            .contentShape(.circle)
             .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
             .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
         }

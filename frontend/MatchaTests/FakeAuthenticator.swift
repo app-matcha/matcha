@@ -11,6 +11,9 @@ import Foundation
 final class FakeAuthenticator: Authenticator {
     var error: (any Error)?
     var emailHasAccount = false
+    /// Makes `deleteAccount` ask for an Apple code, like an account linked to Apple.
+    var linksApple = false
+    private(set) var deletedWithAppleCode: String?
     private(set) var resendCount = 0
     private(set) var appleNonce: String?
     private(set) var guestSessionCount = 0
@@ -47,7 +50,11 @@ final class FakeAuthenticator: Authenticator {
     }
 
     func signOut() async throws { try check() }
-    func deleteAccount() async throws { try check() }
+
+    func deleteAccount(authorizeWithApple: () async throws -> String) async throws {
+        if linksApple { deletedWithAppleCode = try await authorizeWithApple() }
+        try check()
+    }
 
     private func check() throws {
         if let error { throw error }

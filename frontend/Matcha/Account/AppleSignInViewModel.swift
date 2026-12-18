@@ -7,6 +7,7 @@ import AuthenticationServices
 import CryptoKit
 import Foundation
 import Observation
+import SwiftUI
 
 @MainActor
 @Observable
@@ -54,6 +55,18 @@ final class AppleSignInViewModel {
                 return false
             }
         }
+    }
+
+    /// A fresh single-use code for `Authenticator.deleteAccount(authorizeWithApple:)`. Throws
+    /// `ASAuthorizationError.canceled` when the person dismisses Apple's sheet.
+    static func authorizationCode(using controller: AuthorizationController) async throws -> String {
+        let result = try await controller.performRequests([ASAuthorizationAppleIDProvider().createRequest()])
+        guard case .appleID(let credential) = result,
+              let codeData = credential.authorizationCode,
+              let code = String(data: codeData, encoding: .utf8) else {
+            throw ASAuthorizationError(.failed)
+        }
+        return code
     }
 
     private func showError() {
