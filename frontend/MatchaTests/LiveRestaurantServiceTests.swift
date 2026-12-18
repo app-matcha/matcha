@@ -3,6 +3,7 @@
 //  MatchaTests
 //
 
+import CoreLocation
 import Foundation
 import Testing
 
