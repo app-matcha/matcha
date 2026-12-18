@@ -15,6 +15,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @Binding var visibleHeight: Double
     /// How far the keyboard reaches up the screen; the sheet keeps still and makes room for it under its content.
     let keyboardHeight: Double
+    /// False hides the grabber, such as while searching, when the sheet is a page of its own.
+    var showsHandle = true
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
     /// Rides on the map just above the sheet's top-right corner, such as the location button.
@@ -45,32 +47,11 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     var body: some View {
         VStack(spacing: spacing) {
             VStack(spacing: 0) {
-                Button {
-                    settle(on: stop == .expanded ? .halfway : .expanded)
-                } label: {
-                    Capsule()
-                        .fill(.v2Line)
-                        .frame(width: 40, height: 5)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(
-                    stop == .expanded
-                        ? Text("Show map", comment: "Explore: sheet handle that lowers the list to show the map")
-                        : Text("Show list", comment: "Explore: sheet handle that raises the list over the map")
-                )
-                .accessibilityValue(stopName)
-                .accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: settle(on: stop == .lowered ? .halfway : .expanded)
-                    case .decrement: settle(on: stop == .expanded ? .halfway : .lowered)
-                    @unknown default: break
-                    }
-                }
+                if showsHandle { handle }
                 header
                     .padding(.horizontal, .screenMargin)
             }
+            .padding(.top, showsHandle ? 0 : 8)
             .padding(.bottom, 4)
             .contentShape(.rect)
             .onGeometryChange(for: Double.self) { $0.size.height } action: { headerHeight = $0 }
@@ -99,7 +80,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         .background {
             UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius)
                 .fill(.v2Bg)
-                .shadow(color: .black.opacity(0.12), radius: 12, y: -2)
+                // At the top the sheet meets the filled status bar, where a shadow would draw a line across.
+                .shadow(color: .black.opacity(offset <= 0 ? 0 : 0.12), radius: 12, y: -2)
                 .ignoresSafeArea(edges: [.bottom, .horizontal])
         }
         // Expanded, the sheet stops at the safe area; this fills the status bar above it, moving with the sheet, so
@@ -136,6 +118,33 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         .onChange(of: isExpanded) { _, expanded in
             if expanded != (stop == .expanded) {
                 withAnimation(animation) { stop = expanded ? .expanded : .halfway }
+            }
+        }
+    }
+
+    /// The grabber: tapping it raises or lowers the sheet, and VoiceOver can adjust it to any stop.
+    private var handle: some View {
+        Button {
+            settle(on: stop == .expanded ? .halfway : .expanded)
+        } label: {
+            Capsule()
+                .fill(.v2Line)
+                .frame(width: 40, height: 5)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            stop == .expanded
+                ? Text("Show map", comment: "Explore: sheet handle that lowers the list to show the map")
+                : Text("Show list", comment: "Explore: sheet handle that raises the list over the map")
+        )
+        .accessibilityValue(stopName)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: settle(on: stop == .lowered ? .halfway : .expanded)
+            case .decrement: settle(on: stop == .expanded ? .halfway : .lowered)
+            @unknown default: break
             }
         }
     }

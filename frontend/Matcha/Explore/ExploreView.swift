@@ -36,7 +36,8 @@ struct ExploreView: View {
                 ExploreSheet(
                     isExpanded: $isExpanded,
                     visibleHeight: $sheetHeight,
-                    keyboardHeight: isSearching ? keyboardHeight : 0
+                    keyboardHeight: isSearching ? keyboardHeight : 0,
+                    showsHandle: !isSearching
                 ) {
                     SystemSearchBar(
                         text: $viewModel.query,
@@ -84,10 +85,10 @@ struct ExploreView: View {
             .onChange(of: isSearching) { _, searching in
                 if searching { withAnimation(animation) { isExpanded = true } }
             }
-            // Pulling the sheet down from the top while typing lowers the keyboard, which would otherwise cover
-            // everything under the field.
+            // Pulling the sheet down from the top while typing closes search, as the close button does, rather
+            // than leaving the keyboard over everything under the field.
             .onChange(of: isExpanded) { _, expanded in
-                if !expanded && isSearching { isSearching = false }
+                if !expanded && isSearching { cancelSearch() }
             }
             // Clearing the field of a search that ran takes its pins off the map too.
             .onChange(of: viewModel.query) { _, query in
