@@ -41,7 +41,7 @@
             // The sample guest stays.
         }
 
-        func deleteAccount(authorizeWithApple _: () -> String) {
+        func deleteAccount(authorizeWithApple _: () async throws -> String) {
             // There is no account to delete.
         }
     }

@@ -26,7 +26,7 @@ final class InteractionQueue {
     }
 
     /// 1, 2, 4, 8, 16, 32, then 60 seconds.
-    static func backoff(attempt: Int) -> Duration {
+    nonisolated static func backoff(attempt: Int) -> Duration {
         .seconds(min(60, 1 << min(attempt - 1, 6)))
     }
 

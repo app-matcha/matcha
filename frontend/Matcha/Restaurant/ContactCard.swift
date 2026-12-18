@@ -39,7 +39,7 @@ struct ContactCard: View {
                     }
                 }
             }
-            if !restaurant.address.isEmpty, let phoneURL {
+            if !restaurant.address.isEmpty, phoneURL != nil {
                 Divider().overlay(.v2Line)
             }
             if let phoneURL {
