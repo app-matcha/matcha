@@ -39,8 +39,9 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @State private var dragOrigin: Double?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// How far down the screen the halfway sheet starts.
-    private let halfwayTop = 0.5
+    /// How far down the screen the resting sheet starts: high enough that the second shelf shows under the first,
+    /// which says there is more to scroll to, and low enough to leave the map its pins.
+    private let halfwayTop = 0.3
 
     var body: some View {
         ExploreSheetSurface(
