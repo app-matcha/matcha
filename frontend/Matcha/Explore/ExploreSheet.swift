@@ -29,7 +29,6 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @State private var stop = Stop.halfway
     @State private var height = 0.0
     @State private var headerHeight = 0.0
-    @State private var accessoryHeight = 0.0
     /// The tab bar and home indicator under the sheet, which its background runs behind.
     @State private var bottomInset = 0.0
     @GestureState private var dragOffset = 0.0
@@ -91,16 +90,21 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 .frame(height: 120)
                 .offset(y: -96)
                 .ignoresSafeArea(edges: .horizontal)
-                .opacity(offset <= 0 ? 1 : 0)
+                // NOTE: read from the sheet's position as drawn, frame by frame; a stop-based opacity would fade the
+                // fill in mid-move and leave a ghost band floating over the map above the sheet.
+                .visualEffect { content, proxy in
+                    content.opacity(min(1, max(0, -proxy.frame(in: .global).minY / 24)))
+                }
         }
         // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
         .contentShape(UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius))
         .overlay(alignment: .topTrailing) {
             if stop != .expanded {
                 accessory
-                    .onGeometryChange(for: Double.self) { $0.size.height } action: { accessoryHeight = $0 }
-                    .offset(y: -accessoryHeight - 12)
+                    // Sits just above the sheet's top edge from its first frame, with no size to measure first.
+                    .alignmentGuide(.top) { $0[.bottom] + 12 }
                     .padding(.trailing, .screenMargin)
+                    .transition(.opacity)
             }
         }
         .gesture(drag, isEnabled: stop != .expanded)
