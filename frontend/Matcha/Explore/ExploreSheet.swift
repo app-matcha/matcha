@@ -25,6 +25,9 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     }
 
     @State private var stop = Stop.halfway
+    /// True once the sheet has finished rising to the top, and false as soon as it starts down: the status bar
+    /// fill and square corners follow this rather than the stop, which changes before the sheet has moved.
+    @State private var hasArrivedAtTop = false
     @State private var height = 0.0
     @State private var headerHeight = 0.0
     /// The tab bar and home indicator under the sheet, which its background runs behind.
@@ -44,13 +47,18 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     var body: some View {
         VStack(spacing: spacing) {
             VStack(spacing: 0) {
-                // Expanded, the sheet is a page of its own, so it drops the grabber; pulling the list down past its
-                // top lowers it, and VoiceOver gets the same as an action below.
-                if stop != .expanded { handle }
+                // Expanded, the sheet is a page of its own, so the grabber folds away; pulling the list down past
+                // its top lowers it, and VoiceOver gets the same as an action below. It stays in place rather than
+                // leaving, so nothing around it jumps as it goes.
+                handle
+                    .opacity(stop == .expanded ? 0 : 1)
+                    .frame(height: stop == .expanded ? 8 : nil, alignment: .top)
+                    .clipped()
+                    .allowsHitTesting(stop != .expanded)
+                    .accessibilityHidden(stop == .expanded)
                 header
                     .padding(.horizontal, .screenMargin)
             }
-            .padding(.top, stop == .expanded ? 8 : 0)
             .padding(.bottom, 4)
             .contentShape(.rect)
             .onGeometryChange(for: Double.self) { $0.size.height } action: { headerHeight = $0 }
@@ -80,7 +88,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius)
                 .fill(.v2Bg)
                 // At the top the sheet meets the filled status bar, where a shadow would draw a line across.
-                .shadow(color: .black.opacity(offset <= 0 ? 0 : 0.12), radius: 12, y: -2)
+                .shadow(color: .black.opacity(isFilled ? 0 : 0.12), radius: 12, y: -2)
                 .ignoresSafeArea(edges: [.bottom, .horizontal])
         }
         // Expanded, the sheet stops at the safe area; this fills the status bar above it, moving with the sheet, so
@@ -90,22 +98,18 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 .frame(height: 120)
                 .offset(y: -96)
                 .ignoresSafeArea(edges: .horizontal)
-                // NOTE: read from the sheet's position as drawn, frame by frame; a stop-based opacity would fade the
-                // fill in mid-move and leave a ghost band floating over the map above the sheet.
-                .visualEffect { content, proxy in
-                    content.opacity(min(1, max(0, -proxy.frame(in: .global).minY / 24)))
-                }
+                .opacity(isFilled ? 1 : 0)
         }
         // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
         .contentShape(UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius))
         .overlay(alignment: .topTrailing) {
-            if stop != .expanded {
-                accessory
-                    // Sits just above the sheet's top edge from its first frame, with no size to measure first.
-                    .alignmentGuide(.top) { $0[.bottom] + 12 }
-                    .padding(.trailing, .screenMargin)
-                    .transition(.opacity)
-            }
+            accessory
+                // Sits just above the sheet's top edge, with no size to measure first.
+                .alignmentGuide(.top) { $0[.bottom] + 12 }
+                .padding(.trailing, .screenMargin)
+                .opacity(stop == .expanded ? 0 : 1)
+                .allowsHitTesting(stop != .expanded)
+                .accessibilityHidden(stop == .expanded)
         }
         .gesture(drag, isEnabled: stop != .expanded)
         .accessibilityActions {
@@ -129,9 +133,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             visibleHeight = max(0, visible)
         }
         .onChange(of: isExpanded) { _, expanded in
-            if expanded != (stop == .expanded) {
-                withAnimation(animation) { stop = expanded ? .expanded : .halfway }
-            }
+            if expanded != (stop == .expanded) { move(to: expanded ? .expanded : .halfway) }
         }
     }
 
@@ -162,9 +164,14 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         }
     }
 
+    /// Whether the status bar above the sheet is filled, which happens only while it rests at the top.
+    private var isFilled: Bool {
+        hasArrivedAtTop && dragOffset <= 0
+    }
+
     /// Square at the top, where the sheet meets the filled status bar and reads as one page; rounded below it.
     private var cornerRadius: Double {
-        offset <= 0 ? 0 : 24
+        isFilled ? 0 : 24
     }
 
     private var usesAssistiveScrolling: Bool {
@@ -208,8 +215,17 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     }
 
     private func settle(on newStop: Stop) {
-        withAnimation(animation) { stop = newStop }
+        move(to: newStop)
         isExpanded = newStop == .expanded
+    }
+
+    private func move(to newStop: Stop) {
+        if newStop != .expanded { hasArrivedAtTop = false }
+        withAnimation(animation, completionCriteria: .logicallyComplete) {
+            stop = newStop
+        } completion: {
+            hasArrivedAtTop = stop == .expanded
+        }
     }
 
     private var drag: some Gesture {
