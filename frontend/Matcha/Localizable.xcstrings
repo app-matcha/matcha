@@ -19,6 +19,9 @@
     "%@ · %@ · %@" : {
       "comment" : "Booked: booking summary; the values are the day, the time and the party size\nCheck in: booking summary; the values are the day, the time and the party size\nYour booking: booking summary; the values are the day, the time and the party size"
     },
+    "%@ · %lld of %lld" : {
+      "comment" : "Share card: footer; the values are the month earned and the places visited out of the total"
+    },
     "%lld percent match" : {
       "comment" : "Taste ring: accessibility label for how well a place fits the user’s taste"
     },
@@ -127,7 +130,7 @@
       "comment" : "Saved tab: button that empties the search field"
     },
     "Close" : {
-      "comment" : "Photo viewer: closes the full-screen photos\nBadge earned: button that closes the screen"
+      "comment" : "Photo viewer: closes the full-screen photos"
     },
     "Closed" : {
       "comment" : "Restaurant detail: weekly hours, a day it doesn't open"
@@ -184,7 +187,7 @@
       "comment" : "Booking drawer: opens directions to the restaurant"
     },
     "Done" : {
-      "comment" : "Area picker sheet: closes it\nBooked: secondary button that closes the confirmation\nWhy this match sheet: closes it\nBadge earned: button that closes the screen"
+      "comment" : "Area picker sheet: closes it\nBooked: secondary button that closes the confirmation\nWhy this match sheet: closes it"
     },
     "Eating Lisbon since %@" : {
       "comment" : "Profile: subtitle under the name; the value is the year the user joined"
@@ -227,6 +230,9 @@
     },
     "I already have an account" : {
       "comment" : "Welcome: secondary button that opens Continue with email"
+    },
+    "I finished" : {
+      "comment" : "Share card: small line above the list's title"
     },
     "It’s a Matcha!" : {
       "comment" : "Match screen: title after liking a strongly matching place"
@@ -642,9 +648,6 @@
     "%@, a list on Matcha 🍵" : {
       "comment" : "List page: message shared with a list; the value is its title"
     },
-    "%lld of %lld" : {
-      "comment" : "Badges: badges earned out of all badges"
-    },
     "%lld of %lld visited" : {
       "comment" : "List badge progress: places visited out of the list's total"
     },
@@ -656,9 +659,6 @@
     },
     "%lld to go" : {
       "comment" : "Ranked list: end title; the value is how many places are left"
-    },
-    "All %lld places visited" : {
-      "comment" : "Share card: line under the place photos"
     },
     "All %lld saved" : {
       "comment" : "Tagged list: button once every place is saved"
@@ -705,11 +705,14 @@
     "Lists" : {
       "comment" : "Explore search: title above matching lists"
     },
+    "Matcha · %@ · %@ ·" : {
+      "comment" : "Badge back: text engraved around the coin; the values are the list's title and the month earned"
+    },
     "New" : {
       "comment" : "Badges: tag on a badge earned in the last few days"
     },
     "New badge" : {
-      "comment" : "Badge earned: kicker above the list's name"
+      "comment" : "Badge earned: banner above the coin"
     },
     "New in Lisbon" : {
       "comment" : "Explore: title of the new places shelf"
@@ -746,6 +749,9 @@
     },
     "Still to visit: %@. Visit them before the month ends and the badge is yours." : {
       "comment" : "Ranked list: end text; the value is the names of the places left to visit"
+    },
+    "View badges" : {
+      "comment" : "Badge earned: button that closes the screen and opens all badges"
     },
     "Visited" : {
       "comment" : "List page: chip on the photo of a place the user has been to"

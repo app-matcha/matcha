@@ -111,7 +111,17 @@
   "name": "Brilhante",
   "cuisine_line": "Brasserie",
   "area": "Cais do Sodré",
-  "address": "Rua da Moeda 1, Cais do Sodré"
+  "address": "Rua da Moeda 1, Cais do Sodré",
+  "photo_urls": [
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-1.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-2.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-3.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-4.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-5.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-6.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-7.jpeg"
+  ]
  },
  {
   "id": "lupita",
@@ -157,6 +167,16 @@
     "opens": "12:00",
     "closes": "23:30"
    }
+  ],
+  "photo_urls": [
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-1.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-2.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-3.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-4.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-5.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-6.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-7.jpeg"
   ]
  },
  {
@@ -332,7 +352,17 @@
   "name": "Sala Rosa",
   "cuisine_line": "Pasta · Italian",
   "area": "Alfama",
-  "address": "Rua do Vigário 44, Alfama"
+  "address": "Rua do Vigário 44, Alfama",
+  "photo_urls": [
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-1.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-2.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-3.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-4.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-5.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-6.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-7.jpeg"
+  ]
  },
  {
   "id": "courage-bistro",
@@ -456,6 +486,16 @@
     "opens": "18:00",
     "closes": "23:00"
    }
+  ],
+  "photo_urls": [
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-1.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-2.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-3.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-4.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-5.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-6.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-7.jpeg"
   ]
  },
  {
@@ -1058,7 +1098,17 @@
   "name": "Café de São Bento",
   "cuisine_line": "Steak · Portuguese",
   "address": "Rua de São Bento 212",
-  "phone": "+351 913 658 343"
+  "phone": "+351 913 658 343",
+  "photo_urls": [
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-1.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-2.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-3.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-4.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-5.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-6.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-7.jpeg"
+  ]
  },
  {
   "id": "o-velho-eurico",
@@ -1905,6 +1955,16 @@
     "opens": "12:00",
     "closes": "01:00"
    }
+  ],
+  "photo_urls": [
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-1.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-2.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-3.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-4.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-5.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-6.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-7.jpeg"
   ]
  },
  {
@@ -2277,7 +2337,10 @@
   "area": "Martim Moniz",
   "address": "Rua da Palma 41, Martim Moniz",
   "price_range": "€5–15",
-  "price_level": 1
+  "price_level": 1,
+  "photo_urls": [
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJAYrxkPozGQ0R7AhzParkqQc.jpeg"
+  ]
  },
  {
   "id": "sabores-do-sichuan",
@@ -2358,6 +2421,16 @@
   "address": "Av. Sacadura Cabral 30C, Campo Pequeno",
   "phone": "+351 913 447 881",
   "price_range": "€10–15",
-  "price_level": 2
+  "price_level": 2,
+  "photo_urls": [
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-1.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-2.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-3.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-4.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-5.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-6.jpeg",
+   "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-7.jpeg"
+  ]
  }
 ]

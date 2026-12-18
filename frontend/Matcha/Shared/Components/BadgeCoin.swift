@@ -11,36 +11,51 @@ struct BadgeCoin: View {
     var isEarned = true
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(Self.gold)
-            Circle()
-                .fill(EllipticalGradient(colors: [badge.face, badge.face, badge.lip], center: .center))
-                .scaleEffect(0.82)
-            Image(badge.art)
-                .resizable()
-                .scaledToFit()
-                .scaleEffect(0.62)
-            Circle()
-                .trim(from: 0.55, to: 0.8)
-                .stroke(.white.opacity(0.4), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .scaleEffect(0.7)
+        Canvas { context, size in
+            let unit = min(size.width, size.height) / 160
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let disc = { (radius: Double) in
+                Path(ellipseIn: CGRect(x: center.x - radius * unit, y: center.y - radius * unit,
+                                       width: radius * 2 * unit, height: radius * 2 * unit))
+            }
+            context.fill(disc(76), with: .linearGradient(
+                Gradient(colors: [Self.goldLight, Self.gold, Self.goldDark]),
+                startPoint: CGPoint(x: center.x - 76 * unit, y: center.y - 76 * unit),
+                endPoint: CGPoint(x: center.x + 76 * unit, y: center.y + 76 * unit)
+            ))
+            context.fill(disc(68), with: .color(Self.goldShadow.opacity(0.35)))
+            context.fill(disc(64), with: .color(badge.face))
+            context.stroke(disc(56), with: .color(badge.face.mix(with: .white, by: 0.3)), lineWidth: 4 * unit)
+            context.fill(disc(51), with: .color(badge.face.mix(with: .white, by: 0.12)))
+            let art = 132 * unit
+            context.draw(
+                context.resolve(Image(badge.art)),
+                in: CGRect(x: center.x - art / 2, y: center.y - art / 2, width: art, height: art)
+            )
+            context.clip(to: disc(76))
+            context.translateBy(x: center.x - 24 * unit, y: center.y - 40 * unit)
+            context.rotate(by: .degrees(-28))
+            context.fill(
+                Path(ellipseIn: CGRect(x: -46 * unit, y: -22 * unit, width: 92 * unit, height: 44 * unit)),
+                with: .color(.white.opacity(0.28))
+            )
         }
         .aspectRatio(1, contentMode: .fit)
         .saturation(isEarned ? 1 : 0)
-        .opacity(isEarned ? 1 : 0.55)
+        .overlay {
+            if !isEarned {
+                Circle()
+                    .fill(.white.opacity(0.45))
+                    .scaleEffect(0.95)
+            }
+        }
         .accessibilityHidden(true)
     }
 
-    private static let gold = LinearGradient(
-        colors: [
-            Color(red: 0.98, green: 0.85, blue: 0.45),
-            Color(red: 0.84, green: 0.6, blue: 0.2),
-            Color(red: 0.97, green: 0.79, blue: 0.37)
-        ],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
+    static let goldLight = Color(red: 1, green: 0.878, blue: 0.541)
+    static let gold = Color(red: 0.851, green: 0.643, blue: 0.255)
+    static let goldDark = Color(red: 0.69, green: 0.478, blue: 0.118)
+    static let goldShadow = Color(red: 0.541, green: 0.365, blue: 0.071)
 }
 
 #Preview("Light") {

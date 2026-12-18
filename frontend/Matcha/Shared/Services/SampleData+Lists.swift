@@ -76,7 +76,7 @@ extension SampleData {
                 layout: .inset,
                 blurb: "Go for the whole thing. An Asian supermarket downstairs, and above it a self-service food court where a handful of stalls, from Thai to Korean, share the same tables.",
                 order: "Order the pad thai at Asian Kitchen, then shop downstairs.",
-                photos: []
+                photos: urls("https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJAYrxkPozGQ0R7AhzParkqQc.jpeg")
             ),
             ListPlace(
                 restaurantID: "sabores-do-sichuan",
@@ -102,7 +102,7 @@ extension SampleData {
                 layout: .lead,
                 blurb: "A tiny, plain Chinese street-food kitchen by Campo Pequeno, with chef Benja at the wok in an open kitchen. Very few seats and it fills fast, so go early.",
                 order: "Order the biang biang noodles.",
-                photos: []
+                photos: urls("https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU.jpeg", "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJa8dojaczGQ0RdwpD10s8csU-1.jpeg")
             ),
             ListPlace(
                 restaurantID: "ryoshi",
@@ -206,7 +206,7 @@ extension SampleData {
                 layout: .pair,
                 blurb: "A vast room on Avenida da Liberdade under a golden dragon skeleton. The menu runs from India and Thailand to China and Japan, with a dedicated sushi counter. Expensive.",
                 order: nil,
-                photos: []
+                photos: urls("https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y.jpeg", "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJNcFDccMzGQ0RF7shtMnI4-Y-1.jpeg")
             ),
             ListPlace(
                 restaurantID: "go-juu",
@@ -258,7 +258,7 @@ extension SampleData {
                 layout: .inset,
                 blurb: "Fewer than twenty seats in Alfama, by candlelight. A short menu: a few plates to share and four or five handmade pastas. Open Wednesday to Sunday, and you should book.",
                 order: "Order the carbonara.",
-                photos: []
+                photos: urls("https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc.jpeg", "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJ34cYANQ1GQ0RMuwV4enxrfc-1.jpeg")
             ),
             ListPlace(
                 restaurantID: "lupita",
@@ -271,7 +271,7 @@ extension SampleData {
                 layout: .pair,
                 blurb: "Sourdough pizza with toppings you would not expect, eaten by hand in a tiny, packed room with natural wine. Part of the menu is always changing. No reservations: you put your name down at the door and wait, or take it away.",
                 order: nil,
-                photos: []
+                photos: urls("https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs.jpeg", "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-1.jpeg")
             ),
             ListPlace(
                 restaurantID: "courage-bistro",
@@ -297,7 +297,7 @@ extension SampleData {
                 layout: .inset,
                 blurb: "A pizzeria and Italian kitchen in Areeiro. Round pizzas, Roman-style pizza in pala and a stuffed version of it, plus pasta made in house.",
                 order: "Order the carbonara and the tiramisù.",
-                photos: []
+                photos: urls("https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8.jpeg", "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJecr9x3ozGQ0RbAFQsad33b8-1.jpeg")
             )
         ]
     )
@@ -401,7 +401,7 @@ extension SampleData {
                 layout: .lead,
                 blurb: "Ring the bell at the closed door by parliament. Inside is a small, dark house in mahogany and red velvet that has served the same steak since 1982.",
                 order: "Order the bife à Café de São Bento, in its cream sauce.",
-                photos: []
+                photos: urls("https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8.jpeg", "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJZ17dkH0zGQ0Rk21Hmay_wD8-1.jpeg")
             )
         ]
     )
@@ -557,7 +557,7 @@ extension SampleData {
                 layout: .inset,
                 blurb: "A brasserie opened in 2022 and styled after the old Lisbon cafés, in red velvet, dark wood and brass. The open kitchen sits in the middle with a counter around it. The cooking leans French but is not only French.",
                 order: nil,
-                photos: []
+                photos: urls("https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc.jpeg", "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJk6L3mZg1GQ0Rx4EILWXw1Vc-1.jpeg")
             ),
             ListPlace(
                 restaurantID: "lupita",
@@ -570,7 +570,7 @@ extension SampleData {
                 layout: .pair,
                 blurb: "Sourdough pizza with toppings you would not expect, eaten by hand in a tiny, packed room with natural wine. Part of the menu is always changing. No reservations: you put your name down at the door and wait, or take it away.",
                 order: nil,
-                photos: []
+                photos: urls("https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs.jpeg", "https://vqyzwmojbtjvxuypengi.supabase.co/storage/v1/object/public/restaurant-photos/google/ChIJkzqtM9k1GQ0R71UtnA3QIEs-1.jpeg")
             ),
             ListPlace(
                 restaurantID: "sala-de-corte",
