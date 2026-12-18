@@ -51,7 +51,7 @@ struct BadgeEarnedView: View {
         NavigationStack {
             screen
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
+                    ToolbarItem(placement: .cancellationAction) {
                         Button(role: .close) { dismiss() }
                             .tint(.v2Text)
                     }

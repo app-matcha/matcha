@@ -15,21 +15,20 @@ struct SavedSearchResults: View {
             ContentUnavailableView.search(text: searchText)
         } else {
             List {
-                Text("\(restaurants.count) saved places", comment: "Saved search: number of matching saved places")
-                    .font(.matchaLabel)
-                    .foregroundStyle(.v2Text2)
-                    .listRowSeparator(.hidden)
-
-                ForEach(restaurants) { restaurant in
-                    NavigationLink(value: RestaurantRoute(restaurantID: restaurant.id)) {
-                        RestaurantRow(restaurant: restaurant)
+                Section {
+                    ForEach(restaurants) { restaurant in
+                        NavigationLink(value: RestaurantRoute(restaurantID: restaurant.id)) {
+                            RestaurantRow(restaurant: restaurant)
+                        }
+                        .swipeActions {
+                            RemoveFromSavedButton { onRemove(restaurant.id) }
+                        }
+                        .contextMenu {
+                            RemoveFromSavedButton { onRemove(restaurant.id) }
+                        }
                     }
-                    .swipeActions {
-                        RemoveFromSavedButton { onRemove(restaurant.id) }
-                    }
-                    .contextMenu {
-                        RemoveFromSavedButton { onRemove(restaurant.id) }
-                    }
+                } header: {
+                    Text("\(restaurants.count) saved places", comment: "Saved search: number of matching saved places")
                 }
             }
             .listStyle(.plain)

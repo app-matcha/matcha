@@ -60,9 +60,7 @@ struct ProfileView: View {
             .navigationTitle(Text("Profile", comment: "Profile tab: screen title"))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        path.append(.settings)
-                    } label: {
+                    NavigationLink(value: ProfileRoute.settings) {
                         Label {
                             Text("Settings", comment: "Profile: button that opens Settings")
                         } icon: {

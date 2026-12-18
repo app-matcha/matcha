@@ -73,20 +73,15 @@ struct PhotoViewer<Photo: View>: View {
             }
             .background(.black)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                         .tint(.v2Text)
                 }
-                if count > 1 {
-                    ToolbarItem(placement: .principal) {
-                        Text("\(selection + 1) of \(count)", comment: "Photo viewer: the photo's position, e.g. 2 of 5")
-                            .font(.matchaBodyStrong)
-                            .foregroundStyle(.white)
-                            .monospacedDigit()
-                            .accessibilityHidden(true)
-                    }
-                }
             }
+            .navigationTitle(count > 1
+                ? Text("\(selection + 1) of \(count)", comment: "Photo viewer: the photo's position, e.g. 2 of 5")
+                : Text(verbatim: ""))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
         .interactiveDismissDisabled(isZoomed)
