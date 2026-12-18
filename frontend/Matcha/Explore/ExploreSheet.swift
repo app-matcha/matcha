@@ -100,6 +100,15 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 .shadow(color: .black.opacity(0.12), radius: 12, y: -2)
                 .ignoresSafeArea(edges: [.bottom, .horizontal])
         }
+        // Expanded, the sheet stops at the safe area; this fills the status bar above it, moving with the sheet, so
+        // no strip of map shows behind the clock.
+        .background(alignment: .top) {
+            Color.v2Bg
+                .frame(height: 120)
+                .offset(y: -96)
+                .ignoresSafeArea(edges: .horizontal)
+                .opacity(offset <= 0 ? 1 : 0)
+        }
         // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
         .contentShape(UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
         .overlay(alignment: .topTrailing) {
@@ -113,7 +122,9 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         .gesture(drag, isEnabled: stop != .expanded)
         .offset(y: offset)
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
-        .onChange(of: height - position(of: stop), initial: true) { _, visible in
+        // Expanded, the map is hidden, so it keeps the halfway inset; otherwise it would refit the whole region into
+        // the sliver above the sheet and zoom far out as the list rises.
+        .onChange(of: height - position(of: stop == .expanded ? .halfway : stop), initial: true) { _, visible in
             visibleHeight = max(0, visible)
         }
         .onChange(of: isExpanded) { _, expanded in

@@ -67,14 +67,6 @@ struct ExploreView: View {
                     .transition(.opacity)
                 }
             }
-            // NOTE: the expanded sheet stops at the safe area, so this fills the status bar above it.
-            .overlay(alignment: .top) {
-                if isExpanded || isSearching {
-                    Color.v2Bg
-                        .frame(height: 0)
-                        .ignoresSafeArea(edges: .top)
-                }
-            }
             .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .onChange(of: pins.map(\.id)) {
