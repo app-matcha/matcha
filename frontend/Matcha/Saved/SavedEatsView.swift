@@ -10,7 +10,6 @@ struct SavedEatsView: View {
 
     @Environment(SavedStore.self) private var savedStore
     @State private var viewModel: SavedViewModel
-    @State private var path: [RestaurantRoute] = []
 
     init(services: AppServices) {
         self.services = services
@@ -18,7 +17,7 @@ struct SavedEatsView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             Group {
                 if viewModel.state == .failed {
                     SavedErrorState {

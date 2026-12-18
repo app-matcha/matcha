@@ -5,8 +5,6 @@
 //  Created by João Miranda on 12/02/2026.
 //
 
-import Foundation
-
 enum Constants {
     static let onboardingCompletedKey = "hasCompletedOnboarding"
     static let savePromptShownKey = "hasShownSavePrompt"

@@ -15,7 +15,6 @@ struct DealtCards {
     private(set) var hasMore = false
     private var origins: [Restaurant.ID: Origin] = [:]
 
-    var isEmpty: Bool { cards.isEmpty }
     var top: Restaurant? { cards.first }
 
     mutating func removeAll() {

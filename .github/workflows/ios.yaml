@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Lint
-        run: swiftlint lint --strict --reporter github-actions-logging
+        run: swiftlint lint --strict --reporter xcode
 
   # NOTE: swift-format ships with the Swift toolchain, so this runs on Linux too. Swift 6.2 is the
   # one in Xcode 26; 6.2 to 6.4 format this code the same way.
@@ -113,7 +113,7 @@ jobs:
           echo "$SWIFTLINT_SHA256  $RUNNER_TEMP/swiftlint.zip" | shasum -a 256 --check
           unzip -q "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
           "$RUNNER_TEMP/swiftlint/swiftlint" analyze --strict --compiler-log-path xcodebuild.log \
-            --reporter github-actions-logging
+            --reporter xcode
 
       - name: Upload test results
         if: failure()

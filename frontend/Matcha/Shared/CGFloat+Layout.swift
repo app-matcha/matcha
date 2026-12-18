@@ -3,7 +3,7 @@
 //  Matcha
 //
 
-import CoreGraphics
+import CoreFoundation
 
 /// The design tokens for space and corner radii. Views take every padding, stack spacing and corner radius from here,
 /// so the app keeps one rhythm; SwiftLint rejects a number written in their place.
