@@ -76,7 +76,8 @@ struct ExploreSheetPositionTests {
         drag(&position, by: CGSize(width: 40, height: -200))
 
         #expect(position.top(isExpanded: false) == 300)
-        #expect(position.endDrag(start: start, predictedTranslation: -900, isExpanded: false) == false)
+        let endsExpanded = position.endDrag(start: start, predictedTranslation: -900, isExpanded: false)
+        #expect(!endsExpanded)
     }
 
     @Test func leavesADragOnTheExpandedListToTheList() {
@@ -84,25 +85,30 @@ struct ExploreSheetPositionTests {
         drag(&position, by: CGSize(width: 0, height: 200), from: 0, movesSheet: false)
 
         #expect(position.top(isExpanded: true) == 0)
-        #expect(position.endDrag(start: start, predictedTranslation: 900, isExpanded: true))
+        let endsExpanded = position.endDrag(start: start, predictedTranslation: 900, isExpanded: true)
+        #expect(endsExpanded)
     }
 
     @Test func aFlickCarriesToTheFarStop() {
         var position = makePosition()
         drag(&position, by: CGSize(width: 0, height: -40))
-        #expect(position.endDrag(start: start, predictedTranslation: -400, isExpanded: false))
+        let endsExpanded = position.endDrag(start: start, predictedTranslation: -400, isExpanded: false)
+        #expect(endsExpanded)
 
         drag(&position, by: CGSize(width: 0, height: -40))
-        #expect(position.endDrag(start: start, predictedTranslation: -40, isExpanded: false) == false)
+        let nextEndsExpanded = position.endDrag(start: start, predictedTranslation: -40, isExpanded: false)
+        #expect(!nextEndsExpanded)
     }
 
     @Test func aCancelledDragSettlesOnTheNearestStop() {
         var position = makePosition()
         drag(&position, by: CGSize(width: 0, height: -200))
-        #expect(position.endDrag(start: start, predictedTranslation: nil, isExpanded: false))
+        let endsExpanded = position.endDrag(start: start, predictedTranslation: nil, isExpanded: false)
+        #expect(endsExpanded)
 
         drag(&position, by: CGSize(width: 0, height: -100))
-        #expect(position.endDrag(start: start, predictedTranslation: nil, isExpanded: true) == false)
+        let nextEndsExpanded = position.endDrag(start: start, predictedTranslation: nil, isExpanded: true)
+        #expect(!nextEndsExpanded)
     }
 
     @Test func aReleasedDragNoLongerMovesTheSheet() {
@@ -112,7 +118,8 @@ struct ExploreSheetPositionTests {
         drag(&position, by: CGSize(width: 0, height: 150))
 
         #expect(position.top(isExpanded: true) == 0)
-        #expect(position.endDrag(start: start, predictedTranslation: 900, isExpanded: true))
+        let endsExpanded = position.endDrag(start: start, predictedTranslation: 900, isExpanded: true)
+        #expect(endsExpanded)
     }
 
     @Test func isDraggedFromTakingHoldUntilTheFingerLifts() {
@@ -144,7 +151,8 @@ struct ExploreSheetPositionTests {
         drag(&position, by: CGSize(width: 0, height: -100))
         drag(&position, by: CGSize(width: 0, height: -50), startingAt: next)
 
-        #expect(position.endDrag(start: start, predictedTranslation: nil, isExpanded: true))
+        let endsExpanded = position.endDrag(start: start, predictedTranslation: nil, isExpanded: true)
+        #expect(endsExpanded)
         #expect(position.top(isExpanded: false) == 250)
     }
 

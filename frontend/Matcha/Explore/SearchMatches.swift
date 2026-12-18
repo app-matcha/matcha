@@ -29,6 +29,7 @@ struct SearchMatches: View {
                 ) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.v2Text)
+                        .accessibilityHidden(true)
                 }
             }
             .buttonStyle(.plain)

@@ -31,6 +31,7 @@ struct RecentSearches: View {
                     ) {
                         Image(systemName: "clock.fill")
                             .foregroundStyle(.v2Text)
+                            .accessibilityHidden(true)
                     }
                 }
                 .buttonStyle(.plain)
