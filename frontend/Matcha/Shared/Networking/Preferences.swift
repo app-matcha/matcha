@@ -3,14 +3,34 @@
 //  Matcha
 //
 
-/// The body of `GET` and `PUT v1/me/preferences`.
+/// The body of `GET` and `PUT v1/me/preferences`. The app edits only the cravings and the location setting;
+/// the `PUT` replaces every field, so the others go back exactly as the server sent them.
 nonisolated struct Preferences: Codable, Sendable {
-    var cravings: [String]
-    // swiftlint:disable:next unused_declaration
-    var dietary: [String]  // Not edited in the app; decoded only so the PUT sends it back unchanged.
-    // swiftlint:disable:next unused_declaration
-    var priceLevels: [Int]  // Not edited in the app; decoded only so the PUT sends it back unchanged.
-    // swiftlint:disable:next unused_declaration
-    var notificationsEnabled: Bool  // Not edited in the app; decoded only so the PUT sends it back unchanged.
-    var useLocation: Bool
+    let cravings: [String]
+    let dietary: [String]
+    let priceLevels: [Int]
+    let notificationsEnabled: Bool
+    let useLocation: Bool
+
+    /// These preferences with the cravings replaced.
+    func replacing(cravings: [String]) -> Self {
+        Self(
+            cravings: cravings,
+            dietary: dietary,
+            priceLevels: priceLevels,
+            notificationsEnabled: notificationsEnabled,
+            useLocation: useLocation,
+        )
+    }
+
+    /// These preferences with the location setting replaced.
+    func replacing(useLocation: Bool) -> Self {
+        Self(
+            cravings: cravings,
+            dietary: dietary,
+            priceLevels: priceLevels,
+            notificationsEnabled: notificationsEnabled,
+            useLocation: useLocation,
+        )
+    }
 }

@@ -29,19 +29,18 @@ final class LiveProfileService: ProfileService {
     }
 
     func syncCravings(_ cravings: [String]) async throws {
-        try await updatePreferences { $0.cravings = cravings }
+        try await updatePreferences { current in current.replacing(cravings: cravings) }
     }
 
     func syncUseLocation(_ useLocation: Bool) async throws {
-        try await updatePreferences { $0.useLocation = useLocation }
+        try await updatePreferences { current in current.replacing(useLocation: useLocation) }
     }
 
     /// The API replaces every preference at once, so this reads them, changes some and writes them all back.
     /// A failed read sends nothing, as writing would wipe the choices it couldn't read.
-    private func updatePreferences(_ change: (inout Preferences) -> Void) async throws {
-        var preferences = try await api.fetch(API.preferences())
-        change(&preferences)
-        try await api.send(API.replacePreferences(preferences))
+    private func updatePreferences(_ change: (Preferences) -> Preferences) async throws {
+        let current = try await api.fetch(API.preferences())
+        try await api.send(API.replacePreferences(change(current)))
     }
 
     private func remember(_ response: MeResponse) -> UserProfile {
