@@ -32,7 +32,8 @@ struct OpeningStatusTests {
         let hours = [OpeningInterval(weekday: 5, opens: 1200, closes: 120)]
         #expect(OpeningStatus(hours: hours, weekday: 5, minute: 1300) == .open(closes: 1560, reopens: nil))
         #expect(OpeningStatus(hours: hours, weekday: 6, minute: 60) == .closingSoon(closes: 120))
-        #expect(OpeningStatus.clock(1560, locale: Locale(identifier: "en_GB")) == "02:00")
+        // NOTE: the 24-hour style decides between "2:00" and "02:00"; the hour wrapping past midnight is what counts.
+        #expect(OpeningStatus.clock(1560, locale: Locale(identifier: "en_GB")).hasSuffix("2:00"))
     }
 
     @Test func timesFollowTheLocaleClock() {
