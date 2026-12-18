@@ -80,7 +80,7 @@ import Foundation
 
     /// Shows a shelf's places on the map, like a search, after its See all.
     func showShelf(title: String, places: [ListPlace]) {
-        searchResult = ExploreSearchResult(title: title, places: places)
+        searchResult = ExploreSearchResult(title: title, places: places, isShelf: true)
     }
 
     // MARK: - Search

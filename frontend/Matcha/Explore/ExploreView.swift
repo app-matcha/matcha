@@ -67,7 +67,9 @@ struct ExploreView: View {
                             withAnimation(animation) { isExpanded = false }
                         }
                     } else if let result = viewModel.searchResult {
-                        ExploreSearchResults(result: result)
+                        ExploreSearchResults(result: result) {
+                            withAnimation(animation) { viewModel.clearSearch() }
+                        }
                     } else {
                         ExploreLists(viewModel: viewModel, onShowOnMap: showOnMap) {
                             await viewModel.load(near: await LocationService.shared.current())
