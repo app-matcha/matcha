@@ -206,6 +206,43 @@ Areas come from `src/main/resources/catalog/areas-lisbon.geojson`: Lisbon's 24
 parishes from CAOP 2025 (Direção-Geral do Território), loaded at startup.
 Restaurants are assigned to the area that contains them.
 
+## Admin page
+
+Curators edit the catalog and the lists at `/admin` on the API's own domain
+(for example `https://api.matcha.app/admin`). It is a small static page in
+`src/main/resources/admin` that calls the `/v1/admin` endpoints in
+`contracts/openapi.yaml`; there is nothing to build or deploy separately.
+
+What it does:
+
+- Places: search every place in any status, add a place no scrape found (as a
+  draft), edit its name, location, address, phone, links, price, tags, opening
+  hours and hot or new mark, upload and reorder its photos (photo 1 is the hero),
+  dishes with photos and menu photos, then publish, pause or close it. It shows
+  what a draft still needs before it can be published.
+- Lists: write or edit a list with the same fields as its YAML file, add places
+  by searching, and pick each place's photos (and the cover) by clicking them.
+  Saving works like an import: a list asked to be live stays a draft while
+  anything stops it, and the page lists what.
+
+Uploaded photos go to the public `restaurant-photos` bucket under `curated/`,
+which needs `SUPABASE_SERVICE_ROLE_KEY`.
+
+Signing in uses a Supabase email code, so set:
+
+| Variable | What |
+| --- | --- |
+| `SUPABASE_ANON_KEY` | The project's publishable (anon) key; the page signs in with it |
+| `MATCHA_ADMIN_EMAILS` | Comma-separated emails that may use the page; anyone else gets 403 |
+
+Only existing accounts can sign in (the page never creates one). An admin needs
+a Supabase account with that email: sign in once with it in the app, or add the
+user in the Supabase dashboard (Authentication, Users, Add user). Edits made on
+the page are recorded in `catalog_restaurant_change` with source `curator` and
+announced with `restaurant.updated` like any other curator change. Once a list
+is edited on the page, the database is its source of truth: importing its old
+YAML file again would overwrite the edits.
+
 ## Layout
 
 ```

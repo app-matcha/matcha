@@ -37,6 +37,16 @@ class SupabasePhotoStore(
             }
         val bytes = photo.body ?: return null
         val type = photo.headers.contentType?.takeIf { it.type == "image" } ?: return null
+        return upload(key, bytes, type.toString())
+    }
+
+    override fun upload(
+        key: String,
+        bytes: ByteArray,
+        contentType: String,
+    ): String? {
+        if (supabase.serviceRoleKey.isBlank()) return null
+        val type = MediaType.parseMediaType(contentType)
         ensureBucket()
         val path = "$key.${type.subtype.substringBefore('+')}"
         storage
