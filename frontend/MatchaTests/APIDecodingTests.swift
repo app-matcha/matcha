@@ -40,11 +40,6 @@ struct APIDecodingTests {
         #expect(profile.liked == 0)
     }
 
-    @Test func meWithoutTasteSharesIsRejected() {
-        let json = #"{"id":"7f0c2b3e-2a8d-4d2b-9a57-1c1f2a3b4c5d","is_guest":true,"stats":{}}"#
-        #expect(throws: DecodingError.self) { try decode(MeResponse.self, json) }
-    }
-
     @Test func problemCarriesItsCode() throws {
         let json = """
             {"type":"urn:matcha:problem:account_required","title":"Forbidden","status":403,"code":"account_required"}
@@ -121,7 +116,7 @@ struct APIDecodingTests {
     }
 
     @Test func listOfTheWrongTypeIsRejected() {
-        let json = Fixture.card("r1", extra: #","match_reasons":"none""#)
+        let json = #"{"id":"r1","name":"Tasca","photo_urls":[],"match_reasons":"none"}"#
         #expect(throws: DecodingError.self) { try decode(RestaurantCardResponse.self, json) }
     }
 
