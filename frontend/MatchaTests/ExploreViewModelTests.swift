@@ -39,9 +39,11 @@ struct ExploreViewModelTests {
 
         viewModel.showShelf(title: "Hot right now", places: viewModel.hot)
         #expect(viewModel.pins().allSatisfy { SampleData.hotRestaurantIDs.contains($0.restaurantID) })
+        #expect(viewModel.query == "Hot right now")
 
         viewModel.clearSearch()
         #expect(viewModel.searchResult == nil)
+        #expect(viewModel.query.isEmpty)
     }
 
     @Test func typingSuggestsACuisineAndMatches() async throws {

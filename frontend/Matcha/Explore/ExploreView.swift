@@ -89,7 +89,10 @@ struct ExploreView: View {
             .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .onChange(of: isSearching) { _, searching in
-                if searching { withAnimation(animation) { isExpanded = true } }
+                guard searching else { return }
+                // A shelf's name in the field is a label, not something typed, so typing starts from an empty field.
+                if viewModel.searchResult?.isShelf == true { viewModel.clearSearch() }
+                withAnimation(animation) { isExpanded = true }
             }
             // Pulling the sheet down from the top while typing closes search, as the close button does, rather
             // than leaving the keyboard over everything under the field.

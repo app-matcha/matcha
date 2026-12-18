@@ -78,9 +78,11 @@ import Foundation
         (searchResult?.places ?? places).filter { $0.coordinate != nil }
     }
 
-    /// Shows a shelf's places on the map, like a search, after its See all.
+    /// Shows a shelf's places on the map, like a search, after its See all. The shelf's name goes in the search
+    /// field, so the field says what is showing and its clear button brings every list back.
     func showShelf(title: String, places: [ListPlace]) {
-        searchResult = ExploreSearchResult(title: title, places: places)
+        query = title
+        searchResult = ExploreSearchResult(title: title, places: places, isShelf: true)
     }
 
     // MARK: - Search
