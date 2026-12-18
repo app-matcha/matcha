@@ -17,15 +17,30 @@ final class LiveListsService: ListsService {
 
     func lists() async throws -> [PlaceList] {
         let summaries = try await api.fetch(API.lists(city: "lisbon"))
+        let slugs = (summaries.filter(\.featured) + summaries.filter { !$0.featured }).map(\.slug)
         var lists: [PlaceList] = []
-        for summary in summaries.filter(\.featured) + summaries.filter({ !$0.featured }) {
-            let detail = try await api.fetch(API.list(slug: summary.slug))
+        for detail in try await listDetails(of: slugs) {
             for item in detail.items {
                 cache.remember(item.restaurant.restaurant)
             }
             lists.append(detail.list)
         }
         return lists
+    }
+
+    /// Asks for every list at once and answers in the order of `slugs`.
+    private func listDetails(of slugs: [String]) async throws -> [ListDetailResponse] {
+        let api = api
+        return try await withThrowingTaskGroup(of: (Int, ListDetailResponse).self) { group in
+            for (index, slug) in slugs.enumerated() {
+                group.addTask { try await (index, api.fetch(API.list(slug: slug))) }
+            }
+            var details: [Int: ListDetailResponse] = [:]
+            for try await (index, detail) in group {
+                details[index] = detail
+            }
+            return slugs.indices.compactMap { details[$0] }
+        }
     }
 
     /// The server doesn't confirm visits yet, so there are none.
