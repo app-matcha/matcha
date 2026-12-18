@@ -49,7 +49,7 @@ extension SampleData {
         lede: "Five Asian stops, from a bowl of Lanzhou noodles to a whole market.",
         closing: "Visit all five to earn the badge.",
         cover: urls("https://lh3.googleusercontent.com/gps-cs-s/ALf8eb7YAGQHZ_1k68ixJeDfofcjcWmgCYWSkk8YTkFE8jTfhpYZAyak8UHqiB_F1vB77IMNPnYY2SFpneoBcbA_HsszNeNtlzlmj3TPCxxv6LnQNz6RSDw2q-OZyWd1G6OF5kG2zwHp=w1200-h1200-k-no-rj-l85").first,
-        badge: ListBadge(art: .coinAsian, face: Color(red: 1, green: 0.294, blue: 0.294), lip: Color(red: 0.839, green: 0.192, blue: 0.192)),
+        badge: .asian,
         endsAt: Calendar.current.dateInterval(of: .month, for: .now)?.end,
         places: [
             ListPlace(
@@ -127,7 +127,7 @@ extension SampleData {
         lede: "Seven Japanese tables in Lisbon, from fourteen seats in Picoas to a twelfth floor with a view.",
         closing: "Booked yet?",
         cover: urls("https://lh3.googleusercontent.com/gps-cs-s/ALf8eb5em85UAO7ACeITVClxc2-bU6zvgftT8Nqa4obG98_UuPjil_IzGQA5YID0tVZFcftSglxV2cEXkK5WkGct56oV_0hxQTTRVKj1PpzfBmJqUwFaxKOpzYvx61FNsh5mPvGQeNiE5KJIaoiX=w1200-h1200-k-no-rj-l85").first,
-        badge: ListBadge(art: .coinSushi, face: Color(red: 0.11, green: 0.69, blue: 0.965), lip: Color(red: 0.071, green: 0.529, blue: 0.769)),
+        badge: .sushi,
         endsAt: nil,
         places: [
             ListPlace(
@@ -231,7 +231,7 @@ extension SampleData {
         lede: "Five Italian tables in Lisbon, each one good at a different thing.",
         closing: "Hungry yet?",
         cover: urls("https://lh3.googleusercontent.com/gps-cs-s/ALf8eb7kSPybmKqBrIjAdoEEMl859NF8Gl3WofXlVD3FAdzXB6NPee-fQo7ceK_H5-yhovsIM_3npoHclmiLX50GnfMyBUpfmv8A_aK4aoCrzGfw2mYQL56d5o1o_t7gTBgrNDXUeg=w1200-h1200-k-no-rj-l85").first,
-        badge: ListBadge(art: .coinItalian, face: Color(red: 0.345, green: 0.8, blue: 0.008), lip: Color(red: 0.275, green: 0.639, blue: 0.008)),
+        badge: .italian,
         endsAt: nil,
         places: [
             ListPlace(
@@ -309,7 +309,7 @@ extension SampleData {
         lede: "Seven places that have been open forever. Everyone from Lisbon knows them, or should.",
         closing: "How many have you been to?",
         cover: urls("https://lh3.googleusercontent.com/gps-cs-s/ANWiy9TdhoKOtwEIMRw87hn2jFtGUipeqNqk2boJGO5NTvwShdH9UEUVROvWRtKK_Lh3Q1T9yRIoXj4KNMdcooiVnVNyYna_G7XLI1XFlHs8OLC3SAtqfuQXZ4oAFy3RAlWF53kVlbKkvjMzv8P0=w1200-h1200-k-no-rj-l85").first,
-        badge: ListBadge(art: .coinOldSchool, face: Color(red: 0.169, green: 0.439, blue: 0.788), lip: Color(red: 0.122, green: 0.337, blue: 0.627)),
+        badge: .oldSchool,
         endsAt: nil,
         places: [
             ListPlace(
@@ -413,7 +413,7 @@ extension SampleData {
         lede: "Three places where the right order is a bit of everything for the table.",
         closing: "Who are you bringing?",
         cover: urls("https://lh3.googleusercontent.com/gps-cs-s/ANWiy9QuUXjk_Vvp7Guf6y2m9HP1-OlIoNHVDDFosSh_T3RQXoXxEG3QKa4wNerLsA7sCHP338DIoVj4rf82IOBzUtEdDQGQutonBBac3Ri7ptIcrvT4GV8mnFuXesyDtdV05tI-aqZY6EecPacj=w1200-h1200-k-no-rj-l85").first,
-        badge: ListBadge(art: .coinPetiscos, face: Color(red: 1, green: 0.588, blue: 0), lip: Color(red: 0.851, green: 0.498, blue: 0)),
+        badge: .petiscos,
         endsAt: nil,
         places: [
             ListPlace(
@@ -465,7 +465,7 @@ extension SampleData {
         lede: "Four dining rooms for the dinners you plan ahead.",
         closing: "What are you celebrating?",
         cover: urls("https://lh3.googleusercontent.com/gps-cs-s/ANWiy9T-p9k5NSPddW_698accL_Qjy9-xd32wBfDZpZM0tvMZiiqxhXeZremGwh_uO_x2FnEjBsl0aj2m-rwIxGjOSzXSgFJuP7_IlZjBvPYbSgA-0RzP-XwIoVIuzJYoV6yBXlA9IZ7pj5P5uLp=w1200-h1200-k-no-rj-l85").first,
-        badge: ListBadge(art: .coinTasting, face: Color(red: 0.478, green: 0.294, blue: 0.769), lip: Color(red: 0.361, green: 0.212, blue: 0.6)),
+        badge: .tasting,
         endsAt: nil,
         places: [
             ListPlace(
@@ -530,7 +530,7 @@ extension SampleData {
         lede: "Five tables a few minutes from the market.",
         closing: "Which one first?",
         cover: urls("https://lh3.googleusercontent.com/gps-cs-s/ANWiy9S10LXzIghBzQFmt8AB9u8t7iDmlFVkP3B53eyg1lUTwyD8698HJAG4qktrgntPFT6mV3p4rA1YI_fOTF5tQQJ8Qs9aXlReedUfZhefjSGgvDCC9bj7GUu4Fg9FEgyJc-pwYCXB=w1200-h1200-k-no-rj-l85").first,
-        badge: ListBadge(art: .coinCais, face: Color(red: 0.91, green: 0.251, blue: 0.431), lip: Color(red: 0.745, green: 0.204, blue: 0.353)),
+        badge: .cais,
         endsAt: nil,
         places: [
             ListPlace(
@@ -608,7 +608,7 @@ extension SampleData {
         lede: "Six places in and around Príncipe Real, one for each kind of night.",
         closing: "Picked one?",
         cover: urls("https://lh3.googleusercontent.com/gps-cs-s/ALf8eb7Lw8mDqxm-o4RvgtnkGOAZsXV8qFG3IX_5fcZHaJMrJ9HBAdHO4iplm6Y6tvOGJrxbS9e0_U_aiB8RDzAxFNjNZdE9qTeNOADWDk27J4HVP4U0tGsPSrHxlYm9Llfur5HijqulktR8Arf-=w1200-h1200-k-no-rj-l85").first,
-        badge: ListBadge(art: .coinPrincipe, face: Color(red: 1, green: 0.784, blue: 0), lip: Color(red: 0.878, green: 0.659, blue: 0)),
+        badge: .principe,
         endsAt: nil,
         places: [
             ListPlace(

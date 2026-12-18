@@ -9,28 +9,31 @@ import Testing
 
 @MainActor
 struct ExploreViewModelTests {
-    private func makeViewModel() throws -> ExploreViewModel {
+    private func makeViewModel() async throws -> ExploreViewModel {
         let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        return ExploreViewModel(service: ListsService(), defaults: defaults)
+        let viewModel = ExploreViewModel(service: ListsService(usesBackend: false), defaults: defaults)
+        await viewModel.load()
+        return viewModel
     }
 
-    @Test func listsEachPlaceOnce() throws {
-        let viewModel = try makeViewModel()
+    @Test func listsEachPlaceOnce() async throws {
+        let viewModel = try await makeViewModel()
         let ids = viewModel.places.map(\.restaurantID)
 
         #expect(Set(ids).count == ids.count)
         #expect(ids.contains("ryoshi"))
     }
 
-    @Test func featuredListIsTheRankedOne() throws {
-        let viewModel = try makeViewModel()
+    @Test func featuredListIsTheRankedOne() async throws {
+        let viewModel = try await makeViewModel()
 
         #expect(viewModel.featuredList?.kind == .ranked)
         #expect(viewModel.otherLists.contains { $0.id == viewModel.featuredList?.id } == false)
     }
 
-    @Test func mapShowsEveryPlaceOrTheShelfBeingShown() throws {
-        let viewModel = try makeViewModel()
+    @Test func mapShowsEveryPlaceOrTheShelfBeingShown() async throws {
+        let viewModel = try await makeViewModel()
+        #expect(viewModel.phase == .loaded)
         #expect(viewModel.pins().allSatisfy { $0.coordinate != nil })
         #expect(viewModel.pins().count > viewModel.hot.count)
 
@@ -41,21 +44,23 @@ struct ExploreViewModelTests {
         #expect(viewModel.searchResult == nil)
     }
 
-    @Test func typingSuggestsACuisineAndMatches() throws {
-        let viewModel = try makeViewModel()
+    @Test func typingSuggestsACuisineAndMatches() async throws {
+        let viewModel = try await makeViewModel()
         viewModel.query = "sus"
+        await viewModel.search()
 
         #expect(viewModel.suggestedCuisine == "Sushi")
         #expect(viewModel.matchingLists.map(\.id) == ["sushi-worth-booking"])
 
         viewModel.query = "ryo"
+        await viewModel.search()
         #expect(viewModel.matchingPlaces.map(\.restaurantID) == ["ryoshi"])
     }
 
-    @Test func searchShowsOnTheMapAndIsRemembered() throws {
-        let viewModel = try makeViewModel()
+    @Test func searchShowsOnTheMapAndIsRemembered() async throws {
+        let viewModel = try await makeViewModel()
         viewModel.query = "Japanese"
-        viewModel.submit()
+        await viewModel.submit()
 
         let pins = viewModel.pins().map(\.restaurantID)
         #expect(pins.contains("ryoshi"))
@@ -67,8 +72,8 @@ struct ExploreViewModelTests {
         #expect(viewModel.query.isEmpty)
     }
 
-    @Test func recentSearchesKeepTheNewestFiveWithoutRepeats() throws {
-        let viewModel = try makeViewModel()
+    @Test func recentSearchesKeepTheNewestFiveWithoutRepeats() async throws {
+        let viewModel = try await makeViewModel()
         for text in ["a", "b", "c", "d", "e", "f", "B"] {
             viewModel.remember(text)
         }

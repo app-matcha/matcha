@@ -35,7 +35,9 @@ struct ExploreView: View {
                     if let result = viewModel.searchResult {
                         ExploreSearchResults(result: result)
                     } else {
-                        ExploreLists(viewModel: viewModel, onShowOnMap: showOnMap)
+                        ExploreLists(viewModel: viewModel, onShowOnMap: showOnMap) {
+                            await viewModel.load(near: await LocationService.shared.current())
+                        }
                     }
                 } accessory: {
                     MapUserLocationButton(scope: mapScope)
@@ -70,6 +72,7 @@ struct ExploreView: View {
             .onChange(of: pins.map(\.id)) {
                 withAnimation(animation) { position = .automatic }
             }
+            .task { await viewModel.load(near: await LocationService.shared.current()) }
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
             .navigationDestination(for: ListRoute.self) { route in
                 if let list = viewModel.list(id: route.listID) {

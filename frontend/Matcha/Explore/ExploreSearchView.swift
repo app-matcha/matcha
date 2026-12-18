@@ -47,6 +47,14 @@ struct ExploreSearchView: View {
         }
         .background(.v2Bg)
         .onAppear { isFocused = true }
+        .task(id: viewModel.query) {
+            do {
+                try await Task.sleep(for: .milliseconds(300))
+            } catch {
+                return
+            }
+            await viewModel.search()
+        }
     }
 
     private var field: some View {
@@ -66,8 +74,10 @@ struct ExploreSearchView: View {
             .submitLabel(.search)
             .autocorrectionDisabled()
             .onSubmit {
-                viewModel.submit()
-                onClose()
+                Task {
+                    await viewModel.submit()
+                    onClose()
+                }
             }
             if !viewModel.query.isEmpty {
                 Button {
@@ -94,8 +104,10 @@ struct ExploreSearchView: View {
             sectionTitle(Text("Recent", comment: "Explore search: title above the user's recent searches"))
             ForEach(viewModel.recentSearches, id: \.self) { text in
                 Button {
-                    viewModel.runRecent(text)
-                    onClose()
+                    Task {
+                        await viewModel.runRecent(text)
+                        onClose()
+                    }
                 } label: {
                     SearchResultRow(
                         title: Text(verbatim: text),
@@ -113,8 +125,10 @@ struct ExploreSearchView: View {
     @ViewBuilder private var matches: some View {
         if let cuisine = viewModel.suggestedCuisine {
             Button {
-                viewModel.showCuisine(cuisine)
-                onClose()
+                Task {
+                    await viewModel.showCuisine(cuisine)
+                    onClose()
+                }
             } label: {
                 SearchResultRow(
                     title: Text(verbatim: cuisine),
@@ -162,7 +176,8 @@ struct ExploreSearchView: View {
                 .buttonStyle(.plain)
             }
         }
-        if viewModel.suggestedCuisine == nil && viewModel.matchingPlaces.isEmpty && viewModel.matchingLists.isEmpty {
+        if viewModel.query.trimmingCharacters(in: .whitespaces).count >= 2, viewModel.suggestedCuisine == nil,
+           viewModel.matchingPlaces.isEmpty, viewModel.matchingLists.isEmpty {
             ContentUnavailableView.search(text: viewModel.query)
         }
     }
@@ -177,10 +192,14 @@ struct ExploreSearchView: View {
 }
 
 #Preview("Light") {
-    ExploreSearchView(viewModel: ExploreViewModel(), onOpenPlace: { _ in }, onOpenList: { _ in }, onClose: {})
+    @Previewable @State var viewModel = ExploreViewModel()
+    ExploreSearchView(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onClose: {})
+        .task { await viewModel.load() }
 }
 
 #Preview("Dark") {
-    ExploreSearchView(viewModel: ExploreViewModel(), onOpenPlace: { _ in }, onOpenList: { _ in }, onClose: {})
+    @Previewable @State var viewModel = ExploreViewModel()
+    ExploreSearchView(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onClose: {})
+        .task { await viewModel.load() }
         .preferredColorScheme(.dark)
 }
