@@ -62,6 +62,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                     .padding(.bottom, 24)
             }
             .scrollDisabled(stop != .expanded)
+            // Lowered, only the search field shows; the lists would otherwise peek through the tab bar.
+            .opacity(stop == .lowered && dragOffset == 0 ? 0 : 1)
             .scrollIndicators(.hidden)
             // Pulling the expanded list down past its top brings the sheet back halfway, like the system sheets do.
             .onScrollGeometryChange(for: Bool.self) {

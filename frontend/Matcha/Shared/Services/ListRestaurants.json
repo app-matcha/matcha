@@ -25,37 +25,37 @@
    {
     "weekday": 1,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 2,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 3,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 4,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 5,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 6,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 7,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    }
   ],
   "dishes": [
@@ -118,7 +118,46 @@
   "name": "Lupita",
   "cuisine_line": "Pizza",
   "area": "Cais do Sodré",
-  "address": "Rua de São Paulo 79, Cais do Sodré"
+  "address": "Rua de São Paulo 79, Cais do Sodré",
+  "price_range": "€10–20",
+  "price_level": 2,
+  "hours": [
+   {
+    "weekday": 1,
+    "opens": "12:00",
+    "closes": "23:30"
+   },
+   {
+    "weekday": 2,
+    "opens": "12:00",
+    "closes": "23:30"
+   },
+   {
+    "weekday": 3,
+    "opens": "12:00",
+    "closes": "23:30"
+   },
+   {
+    "weekday": 4,
+    "opens": "12:00",
+    "closes": "23:30"
+   },
+   {
+    "weekday": 5,
+    "opens": "12:00",
+    "closes": "23:30"
+   },
+   {
+    "weekday": 6,
+    "opens": "12:00",
+    "closes": "23:30"
+   },
+   {
+    "weekday": 7,
+    "opens": "12:00",
+    "closes": "23:30"
+   }
+  ]
  },
  {
   "id": "sala-de-corte",
@@ -367,7 +406,57 @@
   "name": "Māteria Pizza & Amore",
   "cuisine_line": "Pizza · Italian",
   "area": "Areeiro",
-  "address": "Av. de Paris 4B, Areeiro"
+  "address": "Av. de Paris 4B, Areeiro",
+  "phone": "+351 912 509 604",
+  "price_range": "€15–25",
+  "price_level": 2,
+  "hours": [
+   {
+    "weekday": 1,
+    "opens": "18:00",
+    "closes": "23:00"
+   },
+   {
+    "weekday": 3,
+    "opens": "18:00",
+    "closes": "23:00"
+   },
+   {
+    "weekday": 4,
+    "opens": "18:00",
+    "closes": "23:00"
+   },
+   {
+    "weekday": 5,
+    "opens": "12:30",
+    "closes": "15:00"
+   },
+   {
+    "weekday": 5,
+    "opens": "18:00",
+    "closes": "24:00"
+   },
+   {
+    "weekday": 6,
+    "opens": "12:30",
+    "closes": "15:00"
+   },
+   {
+    "weekday": 6,
+    "opens": "18:00",
+    "closes": "24:00"
+   },
+   {
+    "weekday": 7,
+    "opens": "12:30",
+    "closes": "15:00"
+   },
+   {
+    "weekday": 7,
+    "opens": "18:00",
+    "closes": "23:00"
+   }
+  ]
  },
  {
   "id": "galeto",
@@ -594,37 +683,37 @@
    {
     "weekday": 1,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 2,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 3,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 4,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 5,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 6,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 7,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    }
   ],
   "dishes": [
@@ -692,7 +781,7 @@
    {
     "weekday": 1,
     "opens": "19:30",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 2,
@@ -702,7 +791,7 @@
    {
     "weekday": 2,
     "opens": "19:30",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 3,
@@ -712,7 +801,7 @@
    {
     "weekday": 3,
     "opens": "19:30",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 4,
@@ -722,7 +811,7 @@
    {
     "weekday": 4,
     "opens": "19:30",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 5,
@@ -732,7 +821,7 @@
    {
     "weekday": 5,
     "opens": "19:30",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 6,
@@ -789,22 +878,22 @@
    {
     "weekday": 1,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 2,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 3,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 4,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 5,
@@ -819,7 +908,7 @@
    {
     "weekday": 7,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    }
   ],
   "dishes": [
@@ -968,7 +1057,8 @@
   "id": "cafe-de-sao-bento",
   "name": "Café de São Bento",
   "cuisine_line": "Steak · Portuguese",
-  "address": "Rua de São Bento 212"
+  "address": "Rua de São Bento 212",
+  "phone": "+351 913 658 343"
  },
  {
   "id": "o-velho-eurico",
@@ -1112,17 +1202,17 @@
    {
     "weekday": 1,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 2,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 3,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    },
    {
     "weekday": 4,
@@ -1142,7 +1232,7 @@
    {
     "weekday": 7,
     "opens": "12:00",
-    "closes": "00:00"
+    "closes": "24:00"
    }
   ],
   "dishes": [
@@ -1775,7 +1865,47 @@
   "id": "jncquoi-asia",
   "name": "JNcQUOI Asia",
   "cuisine_line": "Asian",
-  "address": "Av. da Liberdade 144"
+  "address": "Av. da Liberdade 144",
+  "phone": "+351 210 513 000",
+  "price_range": "€50+",
+  "price_level": 4,
+  "hours": [
+   {
+    "weekday": 1,
+    "opens": "12:00",
+    "closes": "24:00"
+   },
+   {
+    "weekday": 2,
+    "opens": "12:00",
+    "closes": "24:00"
+   },
+   {
+    "weekday": 3,
+    "opens": "12:00",
+    "closes": "24:00"
+   },
+   {
+    "weekday": 4,
+    "opens": "12:00",
+    "closes": "24:00"
+   },
+   {
+    "weekday": 7,
+    "opens": "12:00",
+    "closes": "24:00"
+   },
+   {
+    "weekday": 5,
+    "opens": "12:00",
+    "closes": "01:00"
+   },
+   {
+    "weekday": 6,
+    "opens": "12:00",
+    "closes": "01:00"
+   }
+  ]
  },
  {
   "id": "go-juu",
@@ -2145,7 +2275,9 @@
   "name": "Mercado Oriental",
   "cuisine_line": "Food court · Asian",
   "area": "Martim Moniz",
-  "address": "Rua da Palma 41, Martim Moniz"
+  "address": "Rua da Palma 41, Martim Moniz",
+  "price_range": "€5–15",
+  "price_level": 1
  },
  {
   "id": "sabores-do-sichuan",
@@ -2223,6 +2355,9 @@
   "name": "Benja Cantina",
   "cuisine_line": "Street food · Chinese",
   "area": "Campo Pequeno",
-  "address": "Av. Sacadura Cabral 30C, Campo Pequeno"
+  "address": "Av. Sacadura Cabral 30C, Campo Pequeno",
+  "phone": "+351 913 447 881",
+  "price_range": "€10–15",
+  "price_level": 2
  }
 ]
