@@ -5,27 +5,37 @@
 
 import SwiftUI
 
-/// The pull-up sheet over the Explore map. Collapsed it leaves the map showing; expanded it covers it.
+/// The pull-up sheet over the Explore map. It rests at three heights: lowered to just its search field, halfway
+/// with the lists peeking over the map, or expanded over the whole map. It follows the finger and settles on the
+/// stop nearest to where a drag or flick would land.
 struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
+    /// True when the sheet covers the map; setting it false brings the sheet back halfway.
     @Binding var isExpanded: Bool
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
-    /// Rides on the map just above the collapsed sheet's top-right corner, such as the location button.
+    /// Rides on the map just above the sheet's top-right corner, such as the location button.
     @ViewBuilder let accessory: Accessory
 
+    private enum Stop {
+        case lowered, halfway, expanded
+    }
+
+    @State private var stop = Stop.halfway
     @State private var height = 0.0
+    @State private var headerHeight = 0.0
     @State private var accessoryHeight = 0.0
     @GestureState private var dragOffset = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// How far down the screen the collapsed sheet starts.
-    private let collapsedTop = 0.52
+    /// How far down the screen the halfway sheet starts.
+    private let halfwayTop = 0.5
+    private let pullToCollapse = 70.0
 
     var body: some View {
         VStack(spacing: 12) {
             VStack(spacing: 12) {
                 Button {
-                    withAnimation(animation) { isExpanded.toggle() }
+                    settle(on: stop == .expanded ? .halfway : .expanded)
                 } label: {
                     Capsule()
                         .fill(.v2Line)
@@ -35,29 +45,29 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(
-                    isExpanded
+                    stop == .expanded
                         ? Text("Show map", comment: "Explore: sheet handle that lowers the list to show the map")
                         : Text("Show list", comment: "Explore: sheet handle that raises the list over the map")
                 )
                 header
                     .padding(.horizontal, .screenMargin)
             }
+            .padding(.bottom, 4)
             .contentShape(.rect)
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { headerHeight = $0 }
             .gesture(drag)
 
             ScrollView {
                 content
                     .padding(.bottom, 24)
             }
-            .scrollDisabled(!isExpanded)
+            .scrollDisabled(stop != .expanded)
             .scrollIndicators(.hidden)
-            // Pulling the expanded list down past its top lowers the sheet, like the system sheets do.
+            // Pulling the expanded list down past its top brings the sheet back halfway, like the system sheets do.
             .onScrollGeometryChange(for: Bool.self) {
-                $0.contentOffset.y + $0.contentInsets.top < -Self.pullToCollapse
+                $0.contentOffset.y + $0.contentInsets.top < -pullToCollapse
             } action: { _, pulled in
-                if pulled && isExpanded {
-                    withAnimation(animation) { isExpanded = false }
-                }
+                if pulled && stop == .expanded { settle(on: .halfway) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -70,38 +80,47 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
         .contentShape(UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
         .overlay(alignment: .topTrailing) {
-            if !isExpanded {
+            if stop != .expanded {
                 accessory
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { accessoryHeight = $0 }
                     .offset(y: -accessoryHeight - 12)
                     .padding(.trailing, .screenMargin)
             }
         }
-        .gesture(drag, isEnabled: !isExpanded)
+        .gesture(drag, isEnabled: stop != .expanded)
         .offset(y: offset)
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+        .onChange(of: isExpanded) { _, expanded in
+            if expanded != (stop == .expanded) {
+                withAnimation(animation) { stop = expanded ? .expanded : .halfway }
+            }
+        }
     }
 
-    private static let pullToCollapse = 70.0
-    /// How far a slow drag has to go to switch, as a share of the distance between the two stops.
-    private static let switchShare = 0.2
-
-    private var collapsedOffset: Double { height * collapsedTop }
-
-    private var restingOffset: Double {
-        isExpanded ? 0 : collapsedOffset
+    private func position(of stop: Stop) -> Double {
+        switch stop {
+        case .expanded: 0
+        case .halfway: height * halfwayTop
+        case .lowered: max(height * halfwayTop, height - headerHeight)
+        }
     }
 
-    /// Follows the finger between the two stops, and gives way only a little past them.
+    /// Follows the finger between the highest and lowest stops, and gives way only a little past them.
     private var offset: Double {
-        let target = restingOffset + dragOffset
+        let target = position(of: stop) + dragOffset
+        let lowest = position(of: .lowered)
         if target < 0 { return target / 4 }
-        if target > collapsedOffset { return collapsedOffset + (target - collapsedOffset) / 4 }
+        if target > lowest { return lowest + (target - lowest) / 4 }
         return target
     }
 
     private var animation: Animation? {
         reduceMotion ? nil : .snappy
+    }
+
+    private func settle(on newStop: Stop) {
+        withAnimation(animation) { stop = newStop }
+        isExpanded = newStop == .expanded
     }
 
     private var drag: some Gesture {
@@ -110,17 +129,12 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 state = value.translation.height
             }
             .onEnded { value in
-                // A flick goes by where it would land; a slow drag by how far it went.
-                let predicted = value.predictedEndTranslation.height
-                let travel = abs(predicted) > abs(value.translation.height) ? predicted : value.translation.height
-                let threshold = collapsedOffset * Self.switchShare
-                withAnimation(animation) {
-                    if travel < -threshold {
-                        isExpanded = true
-                    } else if travel > threshold {
-                        isExpanded = false
-                    }
-                }
+                // Settles on the stop nearest to where the sheet would land, so a flick carries it further.
+                let landing = position(of: stop) + value.predictedEndTranslation.height
+                let nearest = [Stop.expanded, .halfway, .lowered].min {
+                    abs(position(of: $0) - landing) < abs(position(of: $1) - landing)
+                } ?? stop
+                settle(on: nearest)
             }
     }
 }
