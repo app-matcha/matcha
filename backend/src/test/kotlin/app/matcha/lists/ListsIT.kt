@@ -43,7 +43,7 @@ class ListsIT(
         val (slug, placeId) =
             jdbc.queryForObject("select slug, external_id from catalog_restaurant where id = ?", { rs, _ ->
                 rs.getString("slug") to rs.getString("external_id")
-            }, id)!!
+            }, id)
         return Place(id, slug, placeId)
     }
 

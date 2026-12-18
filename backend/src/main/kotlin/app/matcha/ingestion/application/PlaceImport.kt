@@ -110,7 +110,7 @@ class PlaceImport(
         run: Run,
     ) {
         try {
-            run.outcomes += requireNotNull(tx.execute { importOne(source, group) })
+            run.outcomes += tx.execute { importOne(source, group) }
         } catch (e: RuntimeException) {
             run.failed++
             log.warn("Import of {}:{} failed", source, group.first().place.externalId, e)

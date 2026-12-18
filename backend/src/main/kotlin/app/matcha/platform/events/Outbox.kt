@@ -5,7 +5,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.event.EventListener
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.modulith.events.IncompleteEventPublications
+import org.springframework.modulith.events.FailedEventPublications
 import org.springframework.modulith.events.ResubmissionOptions
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -27,7 +27,7 @@ data class OutboxProperties(
 
 @Component
 class Outbox(
-    private val incomplete: IncompleteEventPublications,
+    private val failed: FailedEventPublications,
     private val jdbc: JdbcTemplate,
     private val properties: OutboxProperties,
     transactionManager: PlatformTransactionManager,
@@ -46,7 +46,7 @@ class Outbox(
     }
 
     fun resubmit(minAge: Duration) {
-        incomplete.resubmitIncompletePublications(
+        failed.resubmit(
             ResubmissionOptions
                 .defaults()
                 .withBatchSize(properties.batchSize)

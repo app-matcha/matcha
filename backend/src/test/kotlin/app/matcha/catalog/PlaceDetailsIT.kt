@@ -161,7 +161,7 @@ class PlaceDetailsIT(
                 org.springframework.context.support
                     .GenericApplicationContext(),
             )
-        val run = { csv: String ->
+        val run: (String) -> Unit = { csv ->
             val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
             details.run(command.read("google", file))
         }

@@ -136,16 +136,12 @@ class PlaceDetailsImport(
                 tally.live++
             }
 
-            restaurant.status != RestaurantStatus.DRAFT -> {
-                Unit
-            }
-
-            gaps.isEmpty() -> {
+            restaurant.status == RestaurantStatus.DRAFT && gaps.isEmpty() -> {
                 curation.publish(restaurant.id)
                 tally.published++
             }
 
-            else -> {
+            restaurant.status == RestaurantStatus.DRAFT -> {
                 gaps.forEach { tally.missing.merge(it, 1, Int::plus) }
             }
         }

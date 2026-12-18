@@ -35,7 +35,10 @@ detekt {
 
 kotlin {
     compilerOptions {
-        freeCompilerArgs.addAll("-Xjsr305=strict", "-Xannotation-default-target=param-property")
+        allWarningsAsErrors = true
+        extraWarnings = true
+        progressiveMode = true
+        freeCompilerArgs.add("-Xjsr305=strict")
     }
 }
 

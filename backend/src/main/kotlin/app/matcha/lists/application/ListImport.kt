@@ -60,7 +60,7 @@ class ListImport(
     private val restaurants: RestaurantCards,
     private val tx: TransactionTemplate,
 ) {
-    fun run(files: List<ListFile>): List<ListImportResult> = files.map { file -> tx.execute { import(file) }!! }
+    fun run(files: List<ListFile>): List<ListImportResult> = files.map { file -> tx.execute { import(file) } }
 
     private fun import(file: ListFile): ListImportResult {
         val slug = file.slug?.trim().orEmpty()
