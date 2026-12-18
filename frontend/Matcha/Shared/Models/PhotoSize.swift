@@ -3,20 +3,17 @@
 //  Matcha
 //
 
-/// How large a remote photo is decoded, so a small spot doesn't hold and scale a screen-size image.
+/// How large a remote photo is decoded: `small` for map pins and row photos, `medium` for cards about half the
+/// screen wide, `large` for anything about as wide as the screen. A small spot then doesn't hold and scale a
+/// screen-size image.
 nonisolated enum PhotoSize: Sendable {
-    /// Map pins and the photo of a row.
-    case small
-    /// A card in a shelf, about half the screen wide.
-    case medium
-    /// Anything about as wide as the screen.
-    case large
+    case small, medium, large
 
     /// The longer side, in pixels.
     var maxPixelSize: Int {
         switch self {
         case .small: 320
-        case .medium: 640
+        case .medium: 800
         case .large: 1600
         }
     }

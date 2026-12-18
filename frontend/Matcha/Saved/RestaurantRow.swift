@@ -26,7 +26,7 @@ struct RestaurantRow: View {
 
     var body: some View {
         HStack {
-            RestaurantPhoto(restaurant: restaurant)
+            RestaurantPhoto(restaurant: restaurant, size: .small)
                 .frame(width: photoSize, height: photoSize)
                 .clipShape(.rect(cornerRadius: 12))
                 .accessibilityHidden(true)

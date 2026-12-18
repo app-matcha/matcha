@@ -11,7 +11,7 @@ struct ExploreSearchResults: View {
 
     var body: some View {
         if result.places.isEmpty {
-            ContentUnavailableView.search(text: result.title)
+            ContentUnavailableView.search(text: result.query)
         } else {
             PlaceResultList(places: result.places)
         }

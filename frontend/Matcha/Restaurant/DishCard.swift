@@ -12,7 +12,7 @@ struct DishCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Color.v2Subtle
                 .aspectRatio(1, contentMode: .fit)
-                .overlay { DishPhoto(dish: dish) }
+                .overlay { DishPhoto(dish: dish, size: .medium) }
                 .clipShape(.rect(cornerRadius: 24))
                 .accessibilityHidden(true)
             Text(dish.name)

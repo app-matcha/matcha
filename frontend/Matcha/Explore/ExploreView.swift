@@ -23,14 +23,15 @@ struct ExploreView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ZStack(alignment: .top) {
-                ExploreMap(pins: pins, position: $position, scope: mapScope) { place in
+                ExploreMap(pins: viewModel.pins, position: $position, scope: mapScope) { place in
                     path.append(RestaurantRoute(restaurantID: place.restaurantID))
                 }
+                .equatable()
                 // Keeps the Apple Maps logo, Legal link and automatic framing above the sheet.
                 .safeAreaPadding(.bottom, mapBottomInset)
                 // NOTE: automatic framing fits the pins' points, not their photos, so without this margin the pins
                 // nearest an edge show only half, cut off by the sheet or the status bar.
-                .safeAreaPadding(pinMargin)
+                .safeAreaPadding(min(pinMargin, PlacePin.maxSize / 2 + 6))
                 .ignoresSafeArea()
                 .accessibilityHidden(isExpanded)
                 // Hidden under the expanded sheet, the map takes no touches, so no flick on the list can pan it.
@@ -57,7 +58,7 @@ struct ExploreView: View {
                     // the sheet's content.
                     .padding(.horizontal, -8)
                 } content: {
-                    if isSearching {
+                    if showsSuggestions {
                         ExploreSearchSuggestions(viewModel: viewModel) { place in
                             open(RestaurantRoute(restaurantID: place.restaurantID))
                         } onOpenList: { list in
@@ -79,26 +80,29 @@ struct ExploreView: View {
                         .buttonBorderShape(.circle)
                         .tint(.v2Text)
                 }
-                .accessibilityAction(.escape, lower)
+                // VoiceOver's escape gesture; lowering the sheet also leaves search.
+                .accessibilityAction(.escape) { withAnimation(animation) { isExpanded = false } }
+                // Read before the map's pins.
+                .accessibilitySortPriority(1)
                 // Laid out from the top of the screen, so the expanded sheet covers the status bar itself.
                 .ignoresSafeArea(edges: .top)
             }
-            // NOTE: the whole screen keeps its size when the keyboard opens, and the sheet's content gets room for
-            // the keyboard instead. Were only the sheet to ignore the keyboard, the screen around it would shrink
-            // and the sheet, now the taller of the two, would be placed partly above the top of the screen.
+            // NOTE: the whole screen ignores the keyboard, not only the sheet, which would otherwise outgrow the
+            // shrunk screen and sit partly above its top; the sheet's content makes room for the keyboard instead.
             .ignoresSafeArea(.keyboard)
             .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .onChange(of: isSearching) { _, searching in
                 if searching { withAnimation(animation) { isExpanded = true } }
             }
-            // Pulling the sheet down from the top while typing closes search, as the close button does, rather
-            // than leaving the keyboard over everything under the field.
+            // Lowering the sheet over suggestions closes search, as the close button does, rather than leaving
+            // the keyboard or a half-typed search over the lists.
             .onChange(of: isExpanded) { _, expanded in
-                if !expanded && isSearching { cancelSearch() }
+                if !expanded && (isSearching || viewModel.hasUnrunQuery) { cancelSearch() }
             }
-            .onChange(of: pins.map(\.id)) {
-                withAnimation(animation) { position = .automatic }
+            .onChange(of: viewModel.pins.map(\.id)) { _, ids in
+                // A search that found nothing leaves the map where it was.
+                if !ids.isEmpty { withAnimation(animation) { position = .automatic } }
             }
             // NOTE: the task runs again each time a pushed page pops; reloading then would move the map and the lists
             // under the user.
@@ -118,8 +122,10 @@ struct ExploreView: View {
         .onGeometryChange(for: Double.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
     }
 
-    private var pins: [ListPlace] {
-        viewModel.pins()
+    /// Suggestions stay up after the keyboard goes while what is typed hasn't been searched for, such as on the
+    /// way back from a place opened from them.
+    private var showsSuggestions: Bool {
+        isSearching || (isExpanded && viewModel.hasUnrunQuery)
     }
 
     private var animation: Animation? {
@@ -138,6 +144,8 @@ struct ExploreView: View {
 
     /// Lowers the sheet onto the search that just ran, so its pins show.
     private func showResults() {
+        // A page opened while the search was running stays in front.
+        guard path.isEmpty else { return }
         isSearching = false
         withAnimation(animation) { isExpanded = false }
     }
@@ -146,15 +154,6 @@ struct ExploreView: View {
     private func open(_ route: some Hashable) {
         isSearching = false
         path.append(route)
-    }
-
-    /// VoiceOver's escape gesture: out of search first, then down from over the map.
-    private func lower() {
-        if isSearching {
-            cancelSearch()
-        } else if isExpanded {
-            withAnimation(animation) { isExpanded = false }
-        }
     }
 
     private func cancelSearch() {

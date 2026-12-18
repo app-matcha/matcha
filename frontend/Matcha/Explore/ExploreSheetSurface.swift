@@ -11,34 +11,27 @@ import SwiftUI
 /// below the status bar and the location button fading are all worked out from it on every frame, so they can't
 /// fall out of step with the sheet, whether it is animating, dragged or caught mid-move.
 struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, Animatable {
+    /// `position`'s top edge, passed on its own so that SwiftUI animates it.
     var top: Double
-    /// True when the sheet rests over the whole map, which is when its list scrolls.
-    let isExpanded: Bool
-    /// The sheet's full height, for how much of the list shows below the top edge.
-    let height: Double
+    @Binding var position: ExploreSheetPosition
+    /// True when the sheet covers the whole map, which is when its list scrolls by hand.
+    @Binding var isExpanded: Bool
     let topInset: Double
     /// Where the keyboard's top edge sits on screen, or infinity without one.
     let keyboardTop: Double
     let header: Header
     let content: Content
     let accessory: Accessory
-    let onSetExpanded: (Bool) -> Void
-    /// A drag moved. `presentedTop` is where the sheet's top edge was drawn at that moment, and `movesSheet` is
-    /// false for a drag that belongs to the expanded list.
-    let onDragChanged: (_ start: CGPoint, _ translation: CGSize, _ presentedTop: Double, _ movesSheet: Bool) -> Void
-    /// A drag ended. `predictedTranslation` is how far it would travel if it kept its speed, or nil if the system
-    /// cancelled it.
-    let onDragEnded: (_ start: CGPoint, _ predictedTranslation: Double?) -> Void
 
     @State private var searchBarHeight = 0.0
     /// Where the list's bottom edge sits on screen when the sheet is expanded.
     @State private var expandedListBottom = 0.0
     @State private var scrollPosition = ScrollPosition(edge: .top)
     @State private var isScrollingByHand = false
-    /// Where the finger of the drag that is on went down.
     @GestureState private var dragStart: CGPoint?
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The last stretch below the top of the screen, over which the sheet turns from a card into a page.
     private let foldDistance = 96.0
@@ -57,7 +50,7 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
     var body: some View {
         VStack(spacing: spacing) {
             VStack(spacing: 0) {
-                ExploreSheetHandle { onSetExpanded(true) }
+                ExploreSheetHandle { isExpanded = true }
                     .frame(height: handleHeight)
                     .clipped()
                     .opacity(1 - fold)
@@ -95,7 +88,7 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
             .onScrollGeometryChange(for: Bool.self) {
                 $0.contentOffset.y + $0.contentInsets.top < -pullToCollapse
             } action: { _, isPulledPastTop in
-                if isPulledPastTop && isExpanded && isScrollingByHand { onSetExpanded(false) }
+                if isPulledPastTop && isExpanded && isScrollingByHand { isExpanded = false }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -103,10 +96,9 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
             shape
                 .fill(.v2Bg)
                 .shadow(color: .black.opacity(0.12), radius: 12, y: -2)
-                // NOTE: runs a sheet's height past the bottom rather than ignoring the bottom safe area. A view
-                // only extends into a safe area it touches, so when the sheet springs or is pulled a little above
-                // the top of the screen, its surface would let go of the tab bar's area and show the map there.
-                .padding(.bottom, -height)
+                // NOTE: runs a sheet's height past the bottom rather than ignoring the bottom safe area: a view only
+                // fills a safe area it touches, so a sheet sprung above the top would bare the map under the tab bar.
+                .padding(.bottom, -position.height)
                 .ignoresSafeArea(edges: .horizontal)
         }
         // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
@@ -119,14 +111,13 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
                 .allowsHitTesting(!isExpanded)
                 .accessibilityHidden(isExpanded)
         }
-        // NOTE: one gesture that is always on, alongside whatever is under the finger. As an ordinary gesture it
-        // loses to the shelves' sideways scrolling, and one that turns on or off as the sheet expands can be
-        // swapped in the middle of a touch.
+        // NOTE: one gesture, always on, alongside whatever is under the finger: an ordinary one loses to the shelves'
+        // sideways scrolling, and one toggled as the sheet expands can be swapped in the middle of a touch.
         .simultaneousGesture(sheetDrag)
         .accessibilityActions {
             if isExpanded {
                 Button {
-                    onSetExpanded(false)
+                    isExpanded = false
                 } label: {
                     Text("Show map", comment: "Explore: VoiceOver action that lowers the list to show the map")
                 }
@@ -141,7 +132,7 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
         // turn so that a drag that did end is handled first, with its flick.
         .onChange(of: dragStart) { start, newStart in
             if let start, newStart == nil {
-                Task { @MainActor in onDragEnded(start, nil) }
+                Task { @MainActor in endDrag(start: start, predictedTranslation: nil) }
             }
         }
     }
@@ -161,7 +152,7 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
 
     private var shape: UnevenRoundedRectangle {
         let radius = restingCornerRadius * (1 - fold)
-        return UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius)
+        return .rect(topLeadingRadius: radius, topTrailingRadius: radius)
     }
 
     private var usesAssistiveScrolling: Bool {
@@ -169,7 +160,7 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
     }
 
     private var visibleContentHeight: Double {
-        max(0, height - top - headerHeight - spacing)
+        max(0, position.height - top - headerHeight - spacing)
     }
 
     private var sheetDrag: some Gesture {
@@ -179,10 +170,24 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
                 start = drag.startLocation
             }
             .onChanged { drag in
-                // Expanded, the list scrolls, so only the header moves the sheet.
-                let startsOnHeader = drag.startLocation.y < top + headerHeight
-                onDragChanged(drag.startLocation, drag.translation, top, !isExpanded || startsOnHeader)
+                // Expanded, the list scrolls, so only the header and the gap under it move the sheet.
+                let startsOnHeader = drag.startLocation.y < top + headerHeight + spacing
+                position.dragChanged(
+                    start: drag.startLocation,
+                    translation: drag.translation,
+                    presentedTop: top,
+                    movesSheet: !isExpanded || startsOnHeader
+                )
             }
-            .onEnded { onDragEnded($0.startLocation, $0.predictedEndTranslation.height) }
+            .onEnded { endDrag(start: $0.startLocation, predictedTranslation: $0.predictedEndTranslation.height) }
+    }
+
+    private func endDrag(start: CGPoint, predictedTranslation: Double?) {
+        // Animated even when the sheet goes back to the stop it left.
+        withAnimation(reduceMotion ? nil : .snappy) {
+            if let expanded = position.endDrag(start: start, predictedTranslation: predictedTranslation) {
+                isExpanded = expanded
+            }
+        }
     }
 }

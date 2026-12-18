@@ -23,7 +23,7 @@ struct SavedRestaurantCard: View {
                 .aspectRatio(1, contentMode: .fit)
                 .overlay {
                     if redactionReasons.isEmpty {
-                        RestaurantPhoto(restaurant: restaurant)
+                        RestaurantPhoto(restaurant: restaurant, size: .medium)
                     }
                 }
                 .clipShape(.rect(cornerRadius: 20))

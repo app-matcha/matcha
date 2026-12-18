@@ -71,9 +71,8 @@ struct SystemSearchBar: UIViewRepresentable {
 
         /// Lowers the keyboard once SwiftUI has finished the update that asked for it.
         func lowerKeyboard() {
-            // NOTE: giving up the keyboard moves it at once, which redraws SwiftUI's views and reports its new frame.
-            // Inside `updateUIView` both land in the middle of SwiftUI's own update, which it reports as a cycle and
-            // can hang on until the system kills the app.
+            // NOTE: resigning moves the keyboard at once; inside `updateUIView` that lands mid-update, which SwiftUI
+            // reports as a cycle and can hang on until the system kills the app.
             Task { @MainActor in
                 guard let searchBar, !parent.isFocused, searchBar.isFirstResponder else { return }
                 searchBar.resignFirstResponder()
@@ -101,7 +100,10 @@ struct SystemSearchBar: UIViewRepresentable {
 
         func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
             searchBar.setShowsCancelButton(false, animated: true)
-            if parent.isFocused { parent.isFocused = false }
+            // NOTE: the bar also loses the keyboard when its tab is left, which happens during a SwiftUI update.
+            Task { @MainActor in
+                if parent.isFocused && !searchBar.isFirstResponder { parent.isFocused = false }
+            }
         }
 
         func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {

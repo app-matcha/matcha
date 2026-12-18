@@ -795,6 +795,9 @@
     "Couldn’t load Explore" : {
       "comment" : "Explore: message when the places fail to load"
     },
+    "Couldn’t search. Check your connection and try again." : {
+      "comment" : "Explore search: message under the field when a search can't reach the server"
+    },
     "Earned" : {
       "comment" : "Badges: title above the earned badges"
     },
@@ -805,7 +808,7 @@
       "comment" : "Tab bar: Explore tab, the map and the lists"
     },
     "Hot right now" : {
-      "comment" : "Explore: title of the hot places shelf"
+      "comment" : "Explore: title of the hot shelf and of its page"
     },
     "I finished %@ on Matcha 🍵" : {
       "comment" : "Badge share: message sent with the share card; the value is the list's title"
@@ -855,7 +858,7 @@
       "comment" : "Badge earned: banner above the coin"
     },
     "New in Lisbon" : {
-      "comment" : "Explore: title of the new places shelf"
+      "comment" : "Explore: title of the new shelf and of its page"
     },
     "Picked by Matcha · %lld places" : {
       "comment" : "List page: kicker above the intro; the value is the number of places",

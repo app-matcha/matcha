@@ -6,18 +6,17 @@
 import CoreGraphics
 
 /// Where the top edge of Explore's sheet belongs: at one of its two stops, or under a finger.
-nonisolated struct ExploreSheetPosition: Equatable {
-    enum DragRole: Equatable {
-        /// Leaves the sheet where it is: it began sideways, on a shelf, or on the expanded list, which scrolls.
+nonisolated struct ExploreSheetPosition {
+    enum DragRole {
+        /// Leaves the sheet where it is: the drag began sideways or on the expanded list, which scrolls, or the
+        /// sheet was sent to a stop while the finger was still down.
         case ignored
-        /// Moves the sheet. `origin` is where its top edge was drawn as the drag began, which mid-animation is
-        /// neither stop; `top` is where the drag has it, before it gives way at the ends.
+        /// Moves the sheet. `origin` is where its top edge was as the drag began, which mid-animation is neither
+        /// stop; `top` is where the drag has it, before it gives way at the ends.
         case moving(origin: Double, top: Double)
-        /// The sheet was sent to a stop while the finger was still down, so the rest of the drag doesn't move it.
-        case released
     }
 
-    struct Drag: Equatable {
+    struct Drag {
         /// Where the finger went down, which tells one drag from another.
         let start: CGPoint
         var role: DragRole
@@ -26,10 +25,9 @@ nonisolated struct ExploreSheetPosition: Equatable {
     /// How far down the screen the resting sheet starts: high enough that the second shelf shows under the first,
     /// low enough to leave the map its pins.
     static let restingTopFraction = 0.3
-    /// How much of a drag past either stop is ignored.
+    /// Past either stop the sheet moves this many times less than the finger.
     private static let resistance = 4.0
 
-    /// The sheet's full height.
     var height: Double
     private(set) var drag: Drag?
 
@@ -57,29 +55,38 @@ nonisolated struct ExploreSheetPosition: Equatable {
     mutating func dragChanged(start: CGPoint, translation: CGSize, presentedTop: Double, movesSheet: Bool) {
         if drag?.start != start {
             let isSideways = abs(translation.width) > abs(translation.height)
-            let moving = DragRole.moving(origin: presentedTop, top: presentedTop + translation.height)
+            let origin = undrawn(presentedTop)
+            let moving = DragRole.moving(origin: origin, top: origin + translation.height)
             drag = Drag(start: start, role: movesSheet && !isSideways ? moving : .ignored)
         } else if case .moving(let origin, _)? = drag?.role {
             drag?.role = .moving(origin: origin, top: origin + translation.height)
         }
     }
 
-    /// Whether the sheet ends expanded when the drag lets go, or nil if the drag doesn't move the sheet.
+    /// Ends the drag that began at `start`.
     ///
     /// - Parameter predictedTranslation: How far the drag would travel if it kept its speed, so a flick carries the
     ///   sheet to the far stop; nil for a drag that was cancelled, which settles from where it is.
-    func endsExpanded(predictedTranslation: Double?) -> Bool? {
-        guard case .moving(let origin, let top)? = drag?.role else { return nil }
+    /// - Returns: Whether the sheet ends expanded, or nil if this drag didn't move it.
+    mutating func endDrag(start: CGPoint, predictedTranslation: Double?) -> Bool? {
+        // NOTE: a cancelled drag reports late, when the next one may have begun.
+        guard let drag, drag.start == start else { return nil }
+        self.drag = nil
+        guard case .moving(let origin, let top) = drag.role else { return nil }
         let landing = predictedTranslation.map { origin + $0 } ?? top
         return landing < restingTop / 2
     }
 
     /// The sheet is going to a stop: a drag that is still on stops moving it.
     mutating func release() {
-        if drag != nil { drag?.role = .released }
+        drag?.role = .ignored
     }
 
-    mutating func endDrag() {
-        drag = nil
+    /// The top edge a drag would need for the sheet to be drawn at `top`: the reverse of the give past the stops,
+    /// so a sheet caught while it springs back from past a stop stays under the finger.
+    private func undrawn(_ top: Double) -> Double {
+        if top < 0 { return top * Self.resistance }
+        if top > restingTop { return restingTop + (top - restingTop) * Self.resistance }
+        return top
     }
 }

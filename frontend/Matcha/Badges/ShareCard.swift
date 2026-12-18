@@ -71,7 +71,7 @@ struct ShareCard: View {
     private func row(_ place: ListPlace) -> some View {
         HStack(spacing: 10) {
             if let url = place.photos.first {
-                RemotePhoto(url: url)
+                RemotePhoto(url: url, size: .small)
                     .frame(width: 30, height: 30)
                     .clipShape(.circle)
                     .overlay { Circle().strokeBorder(.white, lineWidth: 2) }

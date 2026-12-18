@@ -38,9 +38,9 @@ final class PhotoLoader {
         return await task.value?.image
     }
 
-    func prefetch(_ urls: some Sequence<URL>) {
-        for url in urls where cached(url) == nil && inFlight[Self.key(url, .large)] == nil {
-            Task { await load(url) }
+    func prefetch(_ urls: some Sequence<URL>, size: PhotoSize = .large) {
+        for url in urls where cached(url, size: size) == nil && inFlight[Self.key(url, size)] == nil {
+            Task { await load(url, size: size) }
         }
     }
 

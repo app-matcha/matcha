@@ -8,7 +8,7 @@ import SwiftUI
 /// The pull-up sheet over the Explore map. It rests over the lower part of the map or expanded over the whole
 /// screen, follows the finger, and settles on the stop nearest to where a drag or flick would land.
 ///
-/// This decides where the sheet's top edge should be; `ExploreSheetSurface` draws the sheet there.
+/// This holds the drag; `ExploreSheetSurface` is handed the resulting top edge, so that SwiftUI animates it.
 struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     /// True when the sheet covers the map.
     @Binding var isExpanded: Bool
@@ -31,23 +31,13 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     var body: some View {
         ExploreSheetSurface(
             top: position.top(isExpanded: isExpanded),
-            isExpanded: isExpanded,
-            height: position.height,
+            position: $position,
+            isExpanded: $isExpanded.animation(animation),
             topInset: topInset,
             keyboardTop: keyboardTop,
             header: header,
             content: content,
-            accessory: accessory,
-            onSetExpanded: setExpanded,
-            onDragChanged: { start, translation, presentedTop, movesSheet in
-                position.dragChanged(
-                    start: start,
-                    translation: translation,
-                    presentedTop: presentedTop,
-                    movesSheet: movesSheet
-                )
-            },
-            onDragEnded: endDrag
+            accessory: accessory
         )
         .onGeometryChange(for: Double.self) { $0.size.height } action: { position.height = $0 }
         // NOTE: fixed to the resting stop. Following the sheet as it rises would refit the map's region into a
@@ -57,7 +47,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         } action: {
             mapBottomInset = $0
         }
-        // The sheet was sent to a stop from outside, by a tap on the search field say.
+        // A drag still under the finger stops moving the sheet once it is sent to a stop.
         .onChange(of: isExpanded) {
             withAnimation(animation) { position.release() }
         }
@@ -65,21 +55,5 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
 
     private var animation: Animation? {
         reduceMotion ? nil : .snappy
-    }
-
-    private func setExpanded(_ expanded: Bool) {
-        withAnimation(animation) {
-            isExpanded = expanded
-            position.release()
-        }
-    }
-
-    private func endDrag(start: CGPoint, predictedTranslation: Double?) {
-        // NOTE: a cancelled drag reports late, when the next one may have begun.
-        guard position.drag?.start == start else { return }
-        if let expanded = position.endsExpanded(predictedTranslation: predictedTranslation) {
-            setExpanded(expanded)
-        }
-        position.endDrag()
     }
 }
