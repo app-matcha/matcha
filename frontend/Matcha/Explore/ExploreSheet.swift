@@ -224,7 +224,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         withAnimation(animation, completionCriteria: .logicallyComplete) {
             stop = newStop
         } completion: {
-            hasArrivedAtTop = stop == .expanded
+            // Fades in rather than popping, since the spring settles a moment after the sheet looks still.
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) { hasArrivedAtTop = stop == .expanded }
         }
     }
 
