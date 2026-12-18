@@ -59,8 +59,7 @@ struct ExploreViewModelTests {
 
     @Test func searchShowsOnTheMapAndIsRemembered() async throws {
         let viewModel = try await makeViewModel()
-        viewModel.query = "Japanese"
-        #expect(await viewModel.submit())
+        #expect(await viewModel.search(for: "Japanese"))
 
         let pins = viewModel.pins.map(\.restaurantID)
         #expect(pins.contains("ryoshi"))
@@ -74,30 +73,38 @@ struct ExploreViewModelTests {
 
     @Test func clearingTheFieldTakesTheSearchOffTheMap() async throws {
         let viewModel = try await makeViewModel()
-        viewModel.query = "Japanese"
-        #expect(await viewModel.submit())
+        #expect(await viewModel.search(for: "Japanese"))
 
         viewModel.query = ""
         #expect(viewModel.searchResult == nil)
         #expect(viewModel.pins.count == viewModel.places.count { $0.coordinate != nil })
     }
 
-    @Test func aSuggestedCuisineRunsAsASearch() async throws {
+    @Test func aSuggestedCuisineRunsAsASearchAndFillsTheField() async throws {
         let viewModel = try await makeViewModel()
         viewModel.query = "sus"
         #expect(viewModel.hasUnrunQuery)
         #expect(await viewModel.search(for: "Sushi"))
 
+        #expect(viewModel.query == "Sushi")
         #expect(viewModel.searchResult?.query == "Sushi")
         #expect(viewModel.hasUnrunQuery == false)
         #expect(viewModel.recentSearches == ["Sushi"])
     }
 
+    @Test func typingAfterASearchOffersSuggestionsAgain() async throws {
+        let viewModel = try await makeViewModel()
+        #expect(await viewModel.search(for: "Japanese"))
+
+        viewModel.query = "sus"
+        #expect(viewModel.hasUnrunQuery)
+        #expect(viewModel.searchResult?.query == "Japanese")
+    }
+
     @Test func tooShortASearchDoesNotRun() async throws {
         let viewModel = try await makeViewModel()
-        viewModel.query = " a "
 
-        #expect(await viewModel.submit() == false)
+        #expect(await viewModel.search(for: " a ") == false)
         #expect(viewModel.searchResult == nil)
         #expect(viewModel.recentSearches.isEmpty)
     }

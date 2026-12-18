@@ -12,6 +12,9 @@ import UIKit
 /// so this wraps `UISearchBar` to look and behave like search in Saved: the glass field, its clear button and the
 /// round close button beside it while typing.
 struct SystemSearchBar: UIViewRepresentable {
+    /// How far the bar insets its field on each side, for lining the field up with what is around it.
+    static let fieldInset = 8.0
+
     @Binding var text: String
     /// True while the field is being typed in; setting it false lowers the keyboard.
     @Binding var isFocused: Bool
@@ -73,7 +76,7 @@ struct SystemSearchBar: UIViewRepresentable {
         func lowerKeyboard() {
             // NOTE: resigning moves the keyboard at once; inside `updateUIView` that lands mid-update, which SwiftUI
             // reports as a cycle and can hang on until the system kills the app.
-            Task { @MainActor in
+            Task {
                 guard let searchBar, !parent.isFocused, searchBar.isFirstResponder else { return }
                 searchBar.resignFirstResponder()
             }
@@ -86,7 +89,7 @@ struct SystemSearchBar: UIViewRepresentable {
             let keyboard = window.convert(frame, from: nil)
             let top = keyboard.minY < window.bounds.maxY ? keyboard.minY : .infinity
             // NOTE: the keyboard can move while SwiftUI is updating, and state can't be written then.
-            Task { @MainActor in parent.keyboardTop = top }
+            Task { parent.keyboardTop = top }
         }
 
         func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
@@ -101,13 +104,13 @@ struct SystemSearchBar: UIViewRepresentable {
         func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
             searchBar.setShowsCancelButton(false, animated: true)
             // NOTE: the bar also loses the keyboard when its tab is left, which happens during a SwiftUI update.
-            Task { @MainActor in
+            Task {
                 if parent.isFocused && !searchBar.isFirstResponder { parent.isFocused = false }
             }
         }
 
         func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
-            searchBar.resignFirstResponder()
+            // The keyboard stays until the search runs; one that can't, such as a single letter, leaves it up.
             parent.onSubmit()
         }
 

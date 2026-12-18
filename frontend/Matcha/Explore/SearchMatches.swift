@@ -11,15 +11,13 @@ struct SearchMatches: View {
     let viewModel: ExploreViewModel
     let onOpenPlace: (ListPlace) -> Void
     let onOpenList: (PlaceList) -> Void
-    /// Called after a search runs from the suggested cuisine.
-    let onSearch: () -> Void
+    /// Called with the suggested cuisine, to search for it.
+    let onSearch: (String) -> Void
 
     var body: some View {
         if let cuisine = viewModel.suggestedCuisine {
             Button {
-                Task {
-                    if await viewModel.search(for: cuisine) { onSearch() }
-                }
+                onSearch(cuisine)
             } label: {
                 SearchResultRow(
                     title: Text(verbatim: cuisine),
@@ -65,7 +63,7 @@ struct SearchMatches: View {
                             comment: "Explore search: under a matching list; the value is its number of places"
                         )
                     ) {
-                        ListPhoto(url: list.cover, showsIcon: false, size: .small)
+                        ListPhoto(url: list.cover, size: .small)
                     }
                 }
                 .buttonStyle(.plain)
@@ -84,37 +82,4 @@ struct SearchMatches: View {
             ContentUnavailableView.search(text: viewModel.query)
         }
     }
-}
-
-#Preview("Light") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    ScrollView {
-        LazyVStack(alignment: .leading, spacing: 16) {
-            SearchMatches(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: {})
-        }
-        .padding(.horizontal, .screenMargin)
-    }
-    .background(.v2Bg)
-    .task {
-        await viewModel.load()
-        viewModel.query = "sea"
-        await viewModel.findMatches()
-    }
-}
-
-#Preview("Dark") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    ScrollView {
-        LazyVStack(alignment: .leading, spacing: 16) {
-            SearchMatches(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: {})
-        }
-        .padding(.horizontal, .screenMargin)
-    }
-    .background(.v2Bg)
-    .task {
-        await viewModel.load()
-        viewModel.query = "sea"
-        await viewModel.findMatches()
-    }
-    .preferredColorScheme(.dark)
 }

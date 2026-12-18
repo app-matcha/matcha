@@ -8,8 +8,8 @@ import SwiftUI
 /// The user's recent searches in Explore, each running again on a tap.
 struct RecentSearches: View {
     let viewModel: ExploreViewModel
-    /// Called after a recent search runs again.
-    let onSearch: () -> Void
+    /// Called with the recent search to run again.
+    let onSearch: (String) -> Void
 
     var body: some View {
         if !viewModel.recentSearches.isEmpty {
@@ -22,10 +22,7 @@ struct RecentSearches: View {
             .padding(.top, 8)
             ForEach(viewModel.recentSearches, id: \.self) { text in
                 Button {
-                    Task {
-                        viewModel.query = text
-                        if await viewModel.search(for: text) { onSearch() }
-                    }
+                    onSearch(text)
                 } label: {
                     SearchResultRow(
                         title: Text(verbatim: text),
@@ -39,25 +36,4 @@ struct RecentSearches: View {
             }
         }
     }
-}
-
-#Preview("Light") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    LazyVStack(alignment: .leading, spacing: 16) {
-        RecentSearches(viewModel: viewModel) {}
-    }
-    .padding()
-    .background(.v2Bg)
-    .task { viewModel.remember("Ramen") }
-}
-
-#Preview("Dark") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    LazyVStack(alignment: .leading, spacing: 16) {
-        RecentSearches(viewModel: viewModel) {}
-    }
-    .padding()
-    .background(.v2Bg)
-    .task { viewModel.remember("Ramen") }
-    .preferredColorScheme(.dark)
 }

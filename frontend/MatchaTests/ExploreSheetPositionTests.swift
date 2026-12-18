@@ -114,6 +114,20 @@ struct ExploreSheetPositionTests {
         #expect(position.endDrag(start: start, predictedTranslation: 900) == nil)
     }
 
+    @Test func isDraggedFromTakingHoldUntilTheFingerLifts() {
+        var position = makePosition()
+        drag(&position, by: CGSize(width: 40, height: -10))
+        #expect(position.isDragged == false)
+        _ = position.endDrag(start: start, predictedTranslation: nil)
+
+        drag(&position, by: CGSize(width: 0, height: -40))
+        #expect(position.isDragged)
+        position.release()
+        #expect(position.isDragged)
+        _ = position.endDrag(start: start, predictedTranslation: nil)
+        #expect(position.isDragged == false)
+    }
+
     @Test func aNewTouchStartsANewDrag() {
         var position = makePosition()
         drag(&position, by: CGSize(width: 0, height: -100))

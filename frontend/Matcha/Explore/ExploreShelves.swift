@@ -38,26 +38,3 @@ struct ExploreShelves: View {
         }
     }
 }
-
-#Preview("Light") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    NavigationStack {
-        ScrollView {
-            ExploreShelves(viewModel: viewModel) { _ in }
-        }
-        .background(.v2Bg)
-    }
-    .task { await viewModel.load() }
-}
-
-#Preview("Dark") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    NavigationStack {
-        ScrollView {
-            ExploreShelves(viewModel: viewModel) { _ in }
-        }
-        .background(.v2Bg)
-    }
-    .task { await viewModel.load() }
-    .preferredColorScheme(.dark)
-}

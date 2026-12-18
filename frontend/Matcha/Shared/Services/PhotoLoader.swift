@@ -16,11 +16,17 @@ final class PhotoLoader {
     private var inFlight: [NSString: Task<DecodedPhoto?, Never>] = [:]
 
     init() {
-        cache.totalCostLimit = 192 * 1024 * 1024
+        // Room for about forty screen-size photos: every photo of the three cards the deck keeps ready.
+        cache.totalCostLimit = 320 * 1024 * 1024
     }
 
     func cached(_ url: URL, size: PhotoSize = .large) -> CGImage? {
         cache.object(forKey: Self.key(url, size))?.image
+    }
+
+    /// The largest decode of the photo in memory, whatever its size, to show while the size asked for loads.
+    func cachedAtAnySize(_ url: URL) -> CGImage? {
+        PhotoSize.allCases.reversed().lazy.compactMap { self.cached(url, size: $0) }.first
     }
 
     @discardableResult

@@ -8,12 +8,13 @@ import CoreGraphics
 /// Where the top edge of Explore's sheet belongs: at one of its two stops, or under a finger.
 nonisolated struct ExploreSheetPosition {
     enum DragRole {
-        /// Leaves the sheet where it is: the drag began sideways or on the expanded list, which scrolls, or the
-        /// sheet was sent to a stop while the finger was still down.
+        /// Leaves the sheet where it is: the drag began sideways or on the expanded list, which scrolls.
         case ignored
         /// Moves the sheet. `origin` is where its top edge was as the drag began, which mid-animation is neither
         /// stop; `top` is where the drag has it, before it gives way at the ends.
         case moving(origin: Double, top: Double)
+        /// Had hold of the sheet until it was sent to a stop with the finger still down.
+        case released
     }
 
     struct Drag {
@@ -39,9 +40,13 @@ nonisolated struct ExploreSheetPosition {
         height * Self.restingTopFraction
     }
 
-    /// True while a drag has hold of the sheet.
+    /// True from when a drag takes hold of the sheet until the finger lifts, even if the sheet is sent to a stop
+    /// in between.
     var isDragged: Bool {
-        if case .moving? = drag?.role { true } else { false }
+        switch drag?.role {
+        case .moving, .released: true
+        case .ignored, nil: false
+        }
     }
 
     /// The top edge, measured from the top of the screen. It follows the finger between the stops and gives way
@@ -84,7 +89,7 @@ nonisolated struct ExploreSheetPosition {
 
     /// The sheet is going to a stop: a drag that is still on stops moving it.
     mutating func release() {
-        drag?.role = .ignored
+        if case .moving? = drag?.role { drag?.role = .released }
     }
 
     /// The top edge a drag would need for the sheet to be drawn at `top`: the reverse of the give past the stops,

@@ -28,7 +28,7 @@ struct ListCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { PhotoScrim() }
         }
-        .background { ListPhoto(url: list.cover) }
+        .background { ListPhoto(url: list.cover, size: .medium) }
         .clipShape(.rect(cornerRadius: 20))
         .contentShape(.rect(cornerRadius: 20))
         .accessibilityElement(children: .combine)

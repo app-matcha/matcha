@@ -15,8 +15,8 @@ struct ExploreView: View {
     @State private var mapBottomInset = 0.0
     @State private var keyboardTop = Double.infinity
     @State private var topInset = 0.0
-    /// Half a map pin, with room for its ring and shadow.
-    @ScaledMetric(relativeTo: .body) private var pinMargin = 28.0
+    /// How far a map pin reaches from its point: half its photo, then its ring's shadow.
+    @ScaledMetric(relativeTo: .body) private var pinReach = 28.0
     @State private var position = MapCameraPosition.region(ExploreMap.lisbon)
     @Namespace private var mapScope
 
@@ -24,7 +24,7 @@ struct ExploreView: View {
         NavigationStack(path: $path) {
             ExploreSheet(
                 isExpanded: $isExpanded,
-                mapBottomInset: $mapBottomInset,
+                // Only the search field's own keyboard makes the list leave room.
                 keyboardTop: isSearching ? keyboardTop : .infinity,
                 topInset: topInset
             ) {
@@ -36,20 +36,18 @@ struct ExploreView: View {
                         localized: "Search restaurants",
                         comment: "Explore: placeholder of the search field"
                     ),
-                    onSubmit: submit,
+                    onSubmit: { search(viewModel.query) },
                     onCancel: cancelSearch
                 )
-                // NOTE: the system bar insets its field by 8 points on each side; this lines the field up with
-                // the sheet's content.
-                .padding(.horizontal, -8)
+                .padding(.horizontal, -SystemSearchBar.fieldInset)
             } content: {
                 if showsSuggestions {
                     ExploreSearchSuggestions(viewModel: viewModel) { place in
                         open(RestaurantRoute(restaurantID: place.restaurantID))
                     } onOpenList: { list in
                         open(ListRoute(listID: list.id))
-                    } onSearch: {
-                        showResults()
+                    } onSearch: { text in
+                        search(text)
                     }
                 } else if let result = viewModel.searchResult {
                     ExploreSearchResults(result: result)
@@ -69,6 +67,13 @@ struct ExploreView: View {
             .accessibilityAction(.escape) { withAnimation(animation) { isExpanded = false } }
             // Read before the map's pins.
             .accessibilitySortPriority(1)
+            // NOTE: fixed to the resting stop. Following the sheet as it rises would refit the map's region into a
+            // sliver and zoom far out.
+            .onGeometryChange(for: Double.self) {
+                $0.size.height * (1 - ExploreSheetPosition.restingTopFraction) + $0.safeAreaInsets.bottom
+            } action: {
+                mapBottomInset = $0
+            }
             // Laid out from the top of the screen, so the expanded sheet covers the status bar itself.
             .ignoresSafeArea(edges: .top)
             // NOTE: behind the sheet, not beside it. The map's padding gives it a least height, which as a sibling
@@ -82,7 +87,7 @@ struct ExploreView: View {
                 .safeAreaPadding(.bottom, mapBottomInset)
                 // NOTE: automatic framing fits the pins' points, not their photos, so without this margin the pins
                 // nearest an edge show only half, cut off by the sheet or the status bar.
-                .safeAreaPadding(min(pinMargin, PlacePin.maxSize / 2 + 6))
+                .safeAreaPadding(min(pinReach, PlacePin.maxReach))
                 .ignoresSafeArea()
                 .accessibilityHidden(isExpanded)
                 // Hidden under the expanded sheet, the map takes no touches, so no flick on the list can pan it.
@@ -96,9 +101,14 @@ struct ExploreView: View {
                 if searching { withAnimation(animation) { isExpanded = true } }
             }
             // Lowering the sheet over suggestions closes search, as the close button does, rather than leaving
-            // the keyboard or a half-typed search over the lists.
+            // the keyboard or a half-typed search over the lists. Over a search that ran, it goes back to it.
             .onChange(of: isExpanded) { _, expanded in
-                if !expanded && (isSearching || viewModel.hasUnrunQuery) { cancelSearch() }
+                guard !expanded else { return }
+                if viewModel.hasUnrunQuery || viewModel.searchResult == nil {
+                    cancelSearch()
+                } else {
+                    isSearching = false
+                }
             }
             .onChange(of: viewModel.pins.map(\.id)) { _, ids in
                 // A search that found nothing leaves the map where it was.
@@ -136,9 +146,9 @@ struct ExploreView: View {
         await viewModel.load(near: await LocationService.shared.current())
     }
 
-    private func submit() {
+    private func search(_ text: String) {
         Task {
-            if await viewModel.submit() { showResults() }
+            if await viewModel.search(for: text) { showResults() }
         }
     }
 

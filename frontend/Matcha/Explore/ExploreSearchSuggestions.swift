@@ -11,8 +11,8 @@ struct ExploreSearchSuggestions: View {
     let viewModel: ExploreViewModel
     let onOpenPlace: (ListPlace) -> Void
     let onOpenList: (PlaceList) -> Void
-    /// Called after a search runs from a suggestion.
-    let onSearch: () -> Void
+    /// Called with the search a suggestion stands for.
+    let onSearch: (String) -> Void
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 16) {
@@ -38,7 +38,7 @@ struct ExploreSearchSuggestions: View {
 #Preview("Light") {
     @Previewable @State var viewModel = ExploreViewModel()
     ScrollView {
-        ExploreSearchSuggestions(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: {})
+        ExploreSearchSuggestions(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: { _ in })
     }
     .background(.v2Bg)
     .task {
@@ -50,7 +50,7 @@ struct ExploreSearchSuggestions: View {
 #Preview("Dark") {
     @Previewable @State var viewModel = ExploreViewModel()
     ScrollView {
-        ExploreSearchSuggestions(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: {})
+        ExploreSearchSuggestions(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: { _ in })
     }
     .background(.v2Bg)
     .task {
