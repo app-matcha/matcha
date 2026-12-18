@@ -13,7 +13,7 @@ struct AccountPromptSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var isEmailShown = false
-    @ScaledMetric(relativeTo: .headline) private var textButtonHeight = 44.0
+    @ScaledMetric(relativeTo: .body) private var textButtonHeight = 44.0
 
     var body: some View {
         NavigationStack {
@@ -39,12 +39,12 @@ struct AccountPromptSheet: View {
                         dismiss()
                     } label: {
                         Text(gate.dismissTitle)
-                            .font(.matchaLabel)
-                            .foregroundStyle(.v2Text2)
                             .frame(maxWidth: .infinity, minHeight: textButtonHeight)
                             .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderless)
+                    .controlSize(.large)
+                    .tint(.secondary)
                 }
                 .padding(.horizontal, .screenMargin)
                 .padding(.vertical)

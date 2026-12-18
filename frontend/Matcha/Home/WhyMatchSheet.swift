@@ -39,14 +39,8 @@ struct WhyMatchSheet: View {
                         } icon: {
                             Image(systemName: "hand.thumbsdown")
                         }
-                        .font(.matchaLabel)
-                        .foregroundStyle(.v2Text2)
-                        .padding(16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.v2Subtle, in: .rect(cornerRadius: 16))
-                        .contentShape(.rect(cornerRadius: 16))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bordered)
                 }
                 .padding(.horizontal, .screenMargin)
                 .padding(.bottom, 24)

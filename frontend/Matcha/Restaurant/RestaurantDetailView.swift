@@ -154,13 +154,7 @@ struct RestaurantDetailView: View {
                         item: url,
                         subject: Text(verbatim: restaurant.name),
                         preview: SharePreview(restaurant.name)
-                    ) {
-                        Label {
-                            Text("Share", comment: "Restaurant detail: shares the place")
-                        } icon: {
-                            Image(systemName: "square.and.arrow.up")
-                        }
-                    }
+                    )
                 }
             }
             .sheet(isPresented: $viewModel.isBookingPresented) {

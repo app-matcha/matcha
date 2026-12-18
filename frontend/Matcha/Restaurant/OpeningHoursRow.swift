@@ -9,41 +9,23 @@ struct OpeningHoursRow: View {
     let hours: [OpeningInterval]
     let status: OpeningStatus
 
-    @State private var isExpanded = false
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Button {
-                withAnimation(.snappy) { isExpanded.toggle() }
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "clock.fill")
-                        .foregroundStyle(tint)
-                        .accessibilityHidden(true)
-                    StatusText(status: status)
-                        .foregroundStyle(tint)
-                    Image(systemName: "chevron.down")
-                        .font(.matchaCaption)
-                        .foregroundStyle(.v2Text2)
-                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                        .accessibilityHidden(true)
-                }
-                .font(.matchaBodyStrong)
-                .contentShape(.rect)
+        DisclosureGroup {
+            WeekHours(hours: hours)
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "clock.fill")
+                    .accessibilityHidden(true)
+                StatusText(status: status)
             }
-            .buttonStyle(.plain)
-            .accessibilityValue(isExpanded
-                ? Text("Expanded", comment: "Restaurant detail: VoiceOver state of the weekly hours when shown")
-                : Text("Collapsed", comment: "Restaurant detail: VoiceOver state of the weekly hours when hidden"))
+            .font(.matchaBodyStrong)
+            .foregroundStyle(tint)
             .accessibilityHint(Text(
                 "Shows the opening hours for the week",
                 comment: "Restaurant detail: hint on the opening state"
             ))
-
-            if isExpanded {
-                WeekHours(hours: hours)
-            }
         }
+        .tint(.v2Text2)
     }
 
     private var tint: Color {

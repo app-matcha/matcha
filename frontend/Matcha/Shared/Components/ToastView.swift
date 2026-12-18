@@ -23,11 +23,11 @@ struct ToastView: View {
                 Button(action: action) {
                     Text(actionTitle)
                         .font(.matchaBodyStrong)
-                        .foregroundStyle(.v2ToastAction)
                         .frame(minHeight: minHeight)
                         .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
+                .tint(.v2ToastAction)
             }
         }
         .padding(.horizontal, 16)
