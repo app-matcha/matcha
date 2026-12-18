@@ -97,12 +97,6 @@ struct ExploreView: View {
             .onChange(of: isExpanded) { _, expanded in
                 if !expanded && isSearching { cancelSearch() }
             }
-            // Clearing the field of a search that ran takes its pins off the map too.
-            .onChange(of: viewModel.query) { _, query in
-                if query.isEmpty && viewModel.searchResult != nil {
-                    withAnimation(animation) { viewModel.clearSearch() }
-                }
-            }
             .onChange(of: pins.map(\.id)) {
                 withAnimation(animation) { position = .automatic }
             }

@@ -11,47 +11,53 @@ import ImageIO
 final class PhotoLoader {
     static let shared = PhotoLoader()
 
-    private let cache = NSCache<NSURL, DecodedPhoto>()
-    private var inFlight: [URL: Task<DecodedPhoto?, Never>] = [:]
+    /// Keyed by the photo's size and address, as the same photo is kept once per size it's shown at.
+    private let cache = NSCache<NSString, DecodedPhoto>()
+    private var inFlight: [NSString: Task<DecodedPhoto?, Never>] = [:]
 
     init() {
-        cache.countLimit = 60
+        cache.totalCostLimit = 192 * 1024 * 1024
     }
 
-    func cached(_ url: URL) -> CGImage? {
-        cache.object(forKey: url as NSURL)?.image
+    func cached(_ url: URL, size: PhotoSize = .large) -> CGImage? {
+        cache.object(forKey: Self.key(url, size))?.image
     }
 
     @discardableResult
-    func load(_ url: URL) async -> CGImage? {
-        if let image = cached(url) { return image }
-        if let task = inFlight[url] { return await task.value?.image }
+    func load(_ url: URL, size: PhotoSize = .large) async -> CGImage? {
+        let key = Self.key(url, size)
+        if let photo = cache.object(forKey: key) { return photo.image }
+        if let task = inFlight[key] { return await task.value?.image }
         let task = Task {
-            let photo = await Self.download(url)
-            if let photo { cache.setObject(photo, forKey: url as NSURL) }
-            inFlight[url] = nil
+            let photo = await Self.download(url, maxPixelSize: size.maxPixelSize)
+            if let photo { cache.setObject(photo, forKey: key, cost: photo.image.bytesPerRow * photo.image.height) }
+            inFlight[key] = nil
             return photo
         }
-        inFlight[url] = task
+        inFlight[key] = task
         return await task.value?.image
     }
 
     func prefetch(_ urls: some Sequence<URL>) {
-        for url in urls where cached(url) == nil && inFlight[url] == nil {
+        for url in urls where cached(url) == nil && inFlight[Self.key(url, .large)] == nil {
             Task { await load(url) }
         }
     }
 
+    private static func key(_ url: URL, _ size: PhotoSize) -> NSString {
+        "\(size.maxPixelSize) \(url.absoluteString)" as NSString
+    }
+
     @concurrent
-    private nonisolated static func download(_ url: URL) async -> DecodedPhoto? {
+    private nonisolated static func download(_ url: URL, maxPixelSize: Int) async -> DecodedPhoto? {
         guard let (data, _) = try? await URLSession.shared.data(from: url),
               let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        // NOTE: decoding here, at about screen size, keeps the full-size decode off the main thread when it's drawn.
+        // NOTE: decoding here, at the size it's shown, keeps the decode off the main thread when it's drawn.
         let options = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: 1600
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
         ] as CFDictionary
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options).map { DecodedPhoto(image: $0) }
     }

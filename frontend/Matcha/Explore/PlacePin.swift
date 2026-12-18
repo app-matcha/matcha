@@ -14,7 +14,7 @@ struct PlacePin: View {
 
     var body: some View {
         Button(action: action) {
-            ListPhoto(url: place.photos.first, showsIcon: false)
+            ListPhoto(url: place.photos.first, showsIcon: false, size: .small)
             .frame(width: size, height: size)
             .clipShape(.circle)
             .contentShape(.circle)

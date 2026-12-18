@@ -10,10 +10,11 @@ struct ListPhoto: View {
     let url: URL?
     /// Small spots like pins and rows leave the icon out.
     var showsIcon = true
+    var size = PhotoSize.large
 
     var body: some View {
         if let url {
-            RemotePhoto(url: url)
+            RemotePhoto(url: url, size: size)
         } else {
             Color.v2Subtle
                 .overlay {

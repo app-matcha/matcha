@@ -73,6 +73,16 @@ struct ExploreViewModelTests {
         #expect(viewModel.query.isEmpty)
     }
 
+    @Test func clearingTheFieldTakesTheSearchOffTheMap() async throws {
+        let viewModel = try await makeViewModel()
+        viewModel.query = "Japanese"
+        #expect(await viewModel.submit())
+
+        viewModel.query = ""
+        #expect(viewModel.searchResult == nil)
+        #expect(viewModel.pins().count == viewModel.places.count { $0.coordinate != nil })
+    }
+
     @Test func recentSearchesKeepTheNewestFiveWithoutRepeats() async throws {
         let viewModel = try await makeViewModel()
         for text in ["a", "b", "c", "d", "e", "f", "B"] {

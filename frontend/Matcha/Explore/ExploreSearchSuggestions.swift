@@ -100,7 +100,7 @@ struct ExploreSearchSuggestions: View {
                             comment: "Explore search: under a matching list; the value is its number of places"
                         )
                     ) {
-                        ListPhoto(url: list.cover, showsIcon: false)
+                        ListPhoto(url: list.cover, showsIcon: false, size: .small)
                     }
                 }
                 .buttonStyle(.plain)

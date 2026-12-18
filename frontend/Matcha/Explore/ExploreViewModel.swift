@@ -26,7 +26,10 @@ import Foundation
     private(set) var searchResult: ExploreSearchResult?
     var query = "" {
         didSet {
-            if query != oldValue { searchRun += 1 }
+            guard query != oldValue else { return }
+            searchRun += 1
+            // Clearing the field of a search that ran takes its pins off the map too.
+            if query.isEmpty && searchResult != nil { clearSearch() }
         }
     }
 

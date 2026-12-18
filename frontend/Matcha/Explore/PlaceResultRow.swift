@@ -15,7 +15,7 @@ struct PlaceResultRow: View {
             subtitle: Text(verbatim: place.metaLine)
                 .accessibilityLabel(Text(verbatim: place.spokenMetaLine))
         ) {
-            ListPhoto(url: place.photos.first, showsIcon: false)
+            ListPhoto(url: place.photos.first, showsIcon: false, size: .small)
         }
     }
 }
