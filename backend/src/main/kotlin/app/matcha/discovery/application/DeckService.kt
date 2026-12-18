@@ -22,7 +22,6 @@ import java.util.UUID
 data class DeckCard(
     @get:JsonUnwrapped val card: RestaurantCard,
     val tasteFit: Int?,
-    val matchReasons: List<MatchReason>?,
     val tier: String,
 )
 
@@ -94,8 +93,8 @@ class DeckService(
         val cards =
             top.mapNotNull { ranked ->
                 loaded[ranked.candidate.id]?.let { card ->
-                    val reasons = ranked.fit?.let { taste.reasons(card, ranked.traits) + listOfNotNull(dietary) }
-                    DeckCard(card, ranked.fit, reasons, ranked.tier.value)
+                    val reasons = ranked.fit?.let { taste.reasons(card, ranked.traits) + listOfNotNull(dietary) }.orEmpty()
+                    DeckCard(card.copy(matchReasons = reasons), ranked.fit, ranked.tier.value)
                 }
             }
         val deck = DeckView(UUID.randomUUID(), if (taste.isKnown) TASTE else NEAREST, cards)

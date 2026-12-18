@@ -1670,6 +1670,7 @@ components:
       required:
       - id
       - is_guest
+      - taste_shares
       properties:
         id:
           type: string
@@ -1823,10 +1824,12 @@ components:
             $ref: '#/components/schemas/RestaurantCard'
     RestaurantCard:
       type: object
-      description: taste_fit is absent until the user's taste is known.
+      description: taste_fit is absent until the user's taste is known. match_reasons is empty outside decks.
       required:
       - id
       - name
+      - photo_urls
+      - match_reasons
       properties:
         id:
           type: string
@@ -1891,6 +1894,11 @@ components:
       required:
       - id
       - name
+      - photo_urls
+      - menu_photo_urls
+      - match_reasons
+      - dishes
+      - hours
       properties:
         id:
           type: string

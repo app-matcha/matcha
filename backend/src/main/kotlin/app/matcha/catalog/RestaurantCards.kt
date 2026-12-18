@@ -21,6 +21,8 @@ data class RestaurantCard(
     val heroPhotoUrl: String?,
     val photoUrls: List<String>,
     val location: Point?,
+    /** Why the card fits the person; only decks fill it in, everywhere else it is empty. */
+    val matchReasons: List<MatchReason> = emptyList(),
 )
 
 data class CardQuery(
