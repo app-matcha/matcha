@@ -9,7 +9,7 @@ Lisbon first.
 | ----------- | ---------------------------------------------------------------- |
 | `frontend/` | SwiftUI iOS app (iOS 26.2+) — see [frontend/README.md](frontend/README.md) |
 | `backend/`  | Kotlin and Spring Boot API (Java 25, Gradle) — see [backend/README.md](backend/README.md) |
-| `supabase/` | Local Supabase config, auth email templates and legacy migrations |
+| `supabase/` | Local Supabase config, and auth email templates (Flyway owns the schema) |
 | `contracts/` | OpenAPI and AsyncAPI contracts for the API and domain events     |
 | `design/`   | Design source files (not tracked in git)                          |
 
