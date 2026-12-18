@@ -46,7 +46,7 @@ swiftlint lint --strict --quiet
 Warnings fail the build. CI runs all three on every pull request that changes `frontend/`, via
 [`.github/workflows/ios.yaml`](../.github/workflows/ios.yaml). Run them before you push, so a
 failure doesn't cost a CI round. The iPhone build job also runs `swiftlint analyze --strict` on
-its build log, for the rules that need the compiler, such as unused imports and declarations.
+its build log, for the rule that needs the compiler: unused declarations.
 
 On a pull request, CI runs the unit tests as a Mac Catalyst app, because a cold simulator takes
 4 to 5 minutes to boot, and compiles the app for the iPhone in a second job. So the code has to

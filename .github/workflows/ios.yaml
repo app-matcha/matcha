@@ -139,10 +139,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild.log
 
-      # NOTE: the analyzer rules (unused_declaration, unused_import) need the compiler's index, so they
-      # run here from the iPhone build's log rather than in the Linux lint job: the Catalyst build in the
-      # Mac job pulls in modules transitively that an iPhone build does not have, which would make a
-      # needed import look unused. The binary is pinned by checksum.
+      # NOTE: the analyzer rule (unused_declaration) needs the compiler's index, so it runs here from
+      # the build log rather than in the Linux lint job. The binary is pinned by checksum.
       - name: Analyze
         shell: bash
         env:

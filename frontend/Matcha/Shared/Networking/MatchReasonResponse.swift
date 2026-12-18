@@ -79,7 +79,6 @@ nonisolated struct MatchReasonResponse: Decodable, Sendable {
     struct Values: Decodable, Sendable {
         let count: Int?
         let tag: String?
-        let level: Int?
         let meters: Int?
         let time: String?
     }

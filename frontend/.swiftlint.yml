@@ -108,10 +108,13 @@ opt_in_rules:
   - xct_specific_matcher
   - yoda_condition
 
-# `swiftlint analyze` (CI's Mac job, from the xcodebuild log) runs these; they need the compiler's index.
+# `swiftlint analyze` (CI's iPhone build job, from the xcodebuild log) runs these; they need the
+# compiler's index. `unused_import` is not one of them: with the MemberImportVisibility and
+# InternalImportsByDefault features on, it calls imports unused that the compiler needs (removing
+# `import OSLog` from DiscoverViewModel, or `import CoreLocation` from a test, broke the build).
+# Those features already make every file import what it uses.
 analyzer_rules:
   - unused_declaration
-  - unused_import
 
 # Formatting (indentation, wrapping, trailing commas, braces) belongs to swift-format and its
 # .swift-format config, so the SwiftLint rules that check layout are off: two tools must never
