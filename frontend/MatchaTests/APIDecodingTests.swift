@@ -93,24 +93,36 @@ struct APIDecodingTests {
         #expect(restaurant.menuURL != nil)
     }
 
+    // NOTE: a server deployed before the contract required these lists leaves the empty ones out.
     @Test(arguments: ["hours", "dishes", "menu_photo_urls"])
-    func detailWithoutARequiredListIsRejected(field: String) throws {
+    func detailWithoutAListReadsItAsEmpty(field: String) throws {
         let detail = try #require(
             JSONSerialization.jsonObject(with: Data(Fixture.detail("r1").utf8)) as? [String: Any]
         )
-        let trimmed = try JSONSerialization.data(withJSONObject: detail.filter { $0.key != field })
-        #expect(throws: DecodingError.self) {
-            try JSONCoding.decoder().decode(RestaurantDetailResponse.self, from: trimmed)
-        }
+        let trimmed = try JSONSerialization.data(withJSONObject: detail.filter { entry in entry.key != field })
+        let restaurant = try JSONCoding.decoder().decode(RestaurantDetailResponse.self, from: trimmed).restaurant
+        let lists = [restaurant.hours.count, restaurant.dishes.count, restaurant.menuPhotoURLs.count]
+        #expect(lists.contains(0))
     }
 
     @Test(arguments: ["photo_urls", "match_reasons"])
-    func cardWithoutARequiredListIsRejected(field: String) throws {
+    func cardWithoutAListReadsItAsEmpty(field: String) throws {
         let card = try #require(JSONSerialization.jsonObject(with: Data(Fixture.card("r1").utf8)) as? [String: Any])
-        let trimmed = try JSONSerialization.data(withJSONObject: card.filter { $0.key != field })
-        #expect(throws: DecodingError.self) {
-            try JSONCoding.decoder().decode(RestaurantCardResponse.self, from: trimmed)
-        }
+        let trimmed = try JSONSerialization.data(withJSONObject: card.filter { entry in entry.key != field })
+        let response = try JSONCoding.decoder().decode(RestaurantCardResponse.self, from: trimmed)
+        let lists = [response.photoUrls.count, response.matchReasons.count]
+        #expect(lists.contains(0))
+    }
+
+    @Test func profileWithoutTasteSharesReadsThemAsEmpty() throws {
+        let profile = try decode(MeResponse.self, #"{"name":"Rita"}"#).profile
+        let shares = profile.tasteShares
+        #expect(shares.isEmpty)
+    }
+
+    @Test func listOfTheWrongTypeIsRejected() {
+        let json = Fixture.card("r1", extra: #","match_reasons":"none""#)
+        #expect(throws: DecodingError.self) { try decode(RestaurantCardResponse.self, json) }
     }
 
     @Test func timeOutsideTheDayIsRejected() {

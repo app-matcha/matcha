@@ -20,6 +20,22 @@ nonisolated struct RestaurantCardResponse: Decodable, Sendable {
     let matchReasons: [MatchReasonResponse]
     let location: Point?
 
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        cuisineLine = try container.decodeIfPresent(String.self, forKey: .cuisineLine)
+        priceLevel = try container.decodeIfPresent(Int.self, forKey: .priceLevel)
+        area = try container.decodeIfPresent(String.self, forKey: .area)
+        distanceM = try container.decodeIfPresent(Int.self, forKey: .distanceM)
+        closesAt = try container.decodeIfPresent(LocalTime.self, forKey: .closesAt)
+        tasteFit = try container.decodeIfPresent(Int.self, forKey: .tasteFit)
+        heroPhotoUrl = try container.decodeIfPresent(URL.self, forKey: .heroPhotoUrl)
+        photoUrls = try container.decodeList([URL].self, forKey: .photoUrls)
+        matchReasons = try container.decodeList([MatchReasonResponse].self, forKey: .matchReasons)
+        location = try container.decodeIfPresent(Point.self, forKey: .location)
+    }
+
     /// The place as Explore's shelves, map and search show it.
     var listPlace: ListPlace {
         listPlace(photos: photoURLs)
@@ -83,6 +99,21 @@ nonisolated struct RestaurantCardResponse: Decodable, Sendable {
             menuURL: detail?.menuUrl,
             menuPhotoURLs: detail?.menuPhotoUrls ?? []
         )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case cuisineLine
+        case priceLevel
+        case area
+        case distanceM
+        case closesAt
+        case tasteFit
+        case heroPhotoUrl
+        case photoUrls
+        case matchReasons
+        case location
     }
 
     struct Point: Decodable, Sendable {

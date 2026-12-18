@@ -12,6 +12,15 @@ nonisolated struct MeResponse: Decodable, Sendable {
     let stats: Stats?
     let tasteShares: [Share]
 
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        name = try container.decodeIfPresent(String.self, forKey: .name)
+        username = try container.decodeIfPresent(String.self, forKey: .username)
+        memberSince = try container.decodeIfPresent(Date.self, forKey: .memberSince)
+        stats = try container.decodeIfPresent(Stats.self, forKey: .stats)
+        tasteShares = try container.decodeList([Share].self, forKey: .tasteShares)
+    }
+
     var profile: UserProfile {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
@@ -24,6 +33,14 @@ nonisolated struct MeResponse: Decodable, Sendable {
             reviews: stats?.reviews ?? 0,
             tasteShares: tasteShares.map { TasteShare(label: $0.category, percent: $0.percent) }
         )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name
+        case username
+        case memberSince
+        case stats
+        case tasteShares
     }
 
     struct Stats: Decodable, Sendable {

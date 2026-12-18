@@ -21,7 +21,8 @@ struct TestServices {
         defaults = try #require(UserDefaults(suiteName: "MatchaTests-\(UUID().uuidString)"))
         restaurants = SampleRestaurantService(scenario: scenario, delay: .zero)
         queue = InteractionQueue(service: interactions) { _ in .zero }
-        // NOTE: the defaults leave Use my location off, so no test asks for the device's location.
+        // NOTE: Use my location is on by default, so the tests turn it off and never ask for the device's location.
+        defaults.set(false, forKey: Constants.useLocationOnKey)
         location = LocationService(defaults: defaults)
     }
 
