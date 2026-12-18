@@ -61,8 +61,8 @@ struct ListPageView: View {
             }
             .padding(.bottom, 32)
         }
-        .onScrollGeometryChange(for: Bool.self) {
-            $0.contentOffset.y + $0.contentInsets.top > headerHeight - 120
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > headerHeight - 120
         } action: { _, past in
             isPastHeader = past
         }

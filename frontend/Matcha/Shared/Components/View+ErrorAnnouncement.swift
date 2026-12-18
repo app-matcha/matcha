@@ -1,5 +1,5 @@
 //
-//  ErrorAnnouncement.swift
+//  View+ErrorAnnouncement.swift
 //  Matcha
 //
 

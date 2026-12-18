@@ -36,8 +36,8 @@ struct BookingDrawer: View {
                                 Text(
                                     "Book on \(provider)",
                                     comment: """
-                                    Booking drawer: opens the booking site; the value is its name, e.g. TheFork
-                                    """
+                                        Booking drawer: opens the booking site; the value is its name, e.g. TheFork
+                                        """
                                 )
                             }
                         }
@@ -78,7 +78,11 @@ struct BookingDrawer: View {
             .padding(.top, 32)
             .padding(.bottom)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+            .onGeometryChange(for: Double.self) { geometry in
+                geometry.size.height
+            } action: { newValue in
+                height = newValue
+            }
         }
         .scrollBounceBehavior(.basedOnSize)
         .presentationDetents([.height(height)])

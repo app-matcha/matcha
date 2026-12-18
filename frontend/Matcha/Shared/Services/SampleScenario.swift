@@ -23,15 +23,15 @@ enum SampleScenario: String, Sendable {
 
     static let defaultsKey = "sampleScenario"
 
-    static var current: SampleScenario {
+    static var current: Self {
         current(from: .standard)
     }
 
-    static func current(from defaults: UserDefaults) -> SampleScenario {
+    static func current(from defaults: UserDefaults) -> Self {
         #if DEBUG
-        defaults.string(forKey: defaultsKey).flatMap(SampleScenario.init(rawValue:)) ?? .normal
+            defaults.string(forKey: defaultsKey).flatMap(Self.init(rawValue:)) ?? .normal
         #else
-        .normal
+            .normal
         #endif
     }
 }

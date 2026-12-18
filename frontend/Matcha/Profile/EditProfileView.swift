@@ -26,10 +26,12 @@ struct EditProfileView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    LabeledTextField(title: LocalizedStringResource(
-                        "Username",
-                        comment: "Edit profile: username field label"
-                    ), error: viewModel.usernameError) {
+                    LabeledTextField(
+                        title: LocalizedStringResource(
+                            "Username",
+                            comment: "Edit profile: username field label"
+                        ), error: viewModel.usernameError
+                    ) {
                         TextField(text: $viewModel.username) {
                             Text("Username", comment: "Edit profile: username field label")
                         }

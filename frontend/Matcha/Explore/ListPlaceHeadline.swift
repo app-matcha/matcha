@@ -59,10 +59,11 @@ struct ListPlaceHeadline: View {
             parts.append(tag)
         }
         if isVisited {
-            parts.append(String(
-                localized: "Visited",
-                comment: "VoiceOver: after a place on a list the user has been to"
-            ))
+            parts.append(
+                String(
+                    localized: "Visited",
+                    comment: "VoiceOver: after a place on a list the user has been to"
+                ))
         }
         return parts.joined(separator: ", ")
     }

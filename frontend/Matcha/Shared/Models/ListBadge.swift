@@ -67,7 +67,7 @@ extension ListBadge {
     static func named(_ slug: String?) -> ListBadge {
         let badges: [(String, ListBadge)] = [
             ("asian", asian), ("sushi", sushi), ("italian", italian), ("old-school", oldSchool),
-            ("petiscos", petiscos), ("tasting", tasting), ("cais", cais), ("principe", principe)
+            ("petiscos", petiscos), ("tasting", tasting), ("cais", cais), ("principe", principe),
         ]
         return badges.first { slug?.contains($0.0) == true }?.1 ?? cais
     }

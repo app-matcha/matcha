@@ -36,15 +36,20 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
     let closesAt: String?
     let tasteFit: Int?
     let heroPhotoUrl: String?
+    // swiftlint:disable:next discouraged_optional_collection - the API leaves the field out
     let photoUrls: [String]?
     let address: String?
     let phone: String?
     let booking: Booking?
     let priceRange: String?
+    // swiftlint:disable:next discouraged_optional_collection - the API leaves the field out
     let hours: [Hours]?
+    // swiftlint:disable:next discouraged_optional_collection - the API leaves the field out
     let dishes: [DishResponse]?
     let menuUrl: String?
+    // swiftlint:disable:next discouraged_optional_collection - the API leaves the field out
     let menuPhotoUrls: [String]?
+    // swiftlint:disable:next discouraged_optional_collection - the API leaves the field out
     let matchReasons: [MatchReasonResponse]?
     let location: Point?
 
@@ -88,13 +93,14 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
             highlight: nil,
             summary: nil,
             matchReasons: (matchReasons ?? []).enumerated().compactMap { $1.reason(id: $0) },
-            dishes: (dishes ?? []).enumerated().map { index, dish in
-                Dish(
-                    id: "\(index)",
-                    name: LocalizedStringResource(stringLiteral: dish.name),
-                    photoURL: dish.photoUrl.flatMap(URL.init(string:))
-                )
-            },
+            dishes: (dishes ?? []).enumerated()
+                .map { index, dish in
+                    Dish(
+                        id: "\(index)",
+                        name: LocalizedStringResource(stringLiteral: dish.name),
+                        photoURL: dish.photoUrl.flatMap(URL.init(string:))
+                    )
+                },
             photos: [],
             address: address ?? "",
             phone: phone ?? "",
@@ -103,10 +109,13 @@ nonisolated struct RestaurantResponse: Decodable, Sendable {
                 if let url = URL(string: photo), !urls.contains(url) { urls.append(url) }
             },
             priceRange: priceRange,
-            hours: (hours ?? []).compactMap { hours in
-                guard let opens = Self.minutes(hours.opens), let closes = Self.minutes(hours.closes) else { return nil }
-                return OpeningInterval(weekday: hours.weekday, opens: opens, closes: closes)
-            },
+            hours: (hours ?? [])
+                .compactMap { hours in
+                    guard let opens = Self.minutes(hours.opens), let closes = Self.minutes(hours.closes) else {
+                        return nil
+                    }
+                    return OpeningInterval(weekday: hours.weekday, opens: opens, closes: closes)
+                },
             menuURL: menuUrl.flatMap(URL.init(string:)),
             menuPhotoURLs: (menuPhotoUrls ?? []).compactMap(URL.init(string:))
         )

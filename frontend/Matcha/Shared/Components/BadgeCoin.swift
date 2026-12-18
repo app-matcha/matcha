@@ -15,14 +15,18 @@ struct BadgeCoin: View {
             let unit = min(size.width, size.height) / 160
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
             let disc = { (radius: Double) in
-                Path(ellipseIn: CGRect(x: center.x - radius * unit, y: center.y - radius * unit,
-                                       width: radius * 2 * unit, height: radius * 2 * unit))
+                Path(
+                    ellipseIn: CGRect(
+                        x: center.x - radius * unit, y: center.y - radius * unit,
+                        width: radius * 2 * unit, height: radius * 2 * unit))
             }
-            context.fill(disc(76), with: .linearGradient(
-                Gradient(colors: [Self.goldLight, Self.gold, Self.goldDark]),
-                startPoint: CGPoint(x: center.x - 76 * unit, y: center.y - 76 * unit),
-                endPoint: CGPoint(x: center.x + 76 * unit, y: center.y + 76 * unit)
-            ))
+            context.fill(
+                disc(76),
+                with: .linearGradient(
+                    Gradient(colors: [Self.goldLight, Self.gold, Self.goldDark]),
+                    startPoint: CGPoint(x: center.x - 76 * unit, y: center.y - 76 * unit),
+                    endPoint: CGPoint(x: center.x + 76 * unit, y: center.y + 76 * unit)
+                ))
             context.fill(disc(68), with: .color(Self.goldShadow.opacity(0.35)))
             context.fill(disc(64), with: .color(badge.face))
             context.stroke(disc(56), with: .color(badge.face.mix(with: .white, by: 0.3)), lineWidth: 4 * unit)

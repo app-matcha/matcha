@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+
 @testable import Matcha
 
 @MainActor
@@ -44,5 +45,4 @@ struct RestaurantDetailViewModelTests {
         #expect(viewModel.restaurant == nil)
         #expect(!viewModel.isLoading)
     }
-
 }

@@ -2,8 +2,117 @@ included:
   - Matcha
   - MatchaTests
 
+# Most of SwiftLint's opt-in rules are on. Left off on purpose:
+# - type_contents_order: a SwiftUI view puts `body` after `init`, which the rule's order forbids.
+# - closure_body_length: a SwiftUI view builder is one long closure; type and function length still apply.
+# - explicit_acl, explicit_type_interface, missing_docs, no_magic_numbers, one_declaration_per_file:
+#   an app, not a library; inferred types and SwiftUI layout numbers read better as they are.
+# - pattern_matching_keywords: swift-format's UseLetInEveryBoundCaseVariable asks for the opposite.
+# - variable_shadowing: `let client = client` is how Swift concurrency captures a value for a Task.
+# - Rules for Quick, Nimble, Interface Builder and Objective-C, which the app does not use.
 opt_in_rules:
+  - accessibility_label_for_image
+  - accessibility_trait_for_button
+  - anonymous_argument_in_multiline_closure
+  - array_init
+  - async_without_await
+  - balanced_xctest_lifecycle
+  - contains_over_filter_count
+  - contains_over_filter_is_empty
+  - contains_over_first_not_nil
+  - contains_over_range_nil_comparison
+  - convenience_type
+  - direct_return
+  - discarded_notification_center_observer
+  - discouraged_assert
+  - discouraged_none_name
+  - discouraged_object_literal
+  - discouraged_optional_boolean
+  - discouraged_optional_collection
+  - empty_collection_literal
+  - empty_count
+  - empty_string
+  - empty_xctest_method
+  - enum_case_associated_values_count
+  - explicit_init
+  - fallthrough
+  - fatal_error_message
+  - file_name
+  - file_name_no_space
+  - file_types_order
+  - final_test_case
+  - first_where
+  - flatmap_over_map_reduce
   - force_unwrapping
+  - function_default_parameter_at_end
+  - identical_operands
+  - implicit_return
+  - implicitly_unwrapped_optional
+  - incompatible_concurrency_annotation
+  - joined_default_parameter
+  - last_where
+  - legacy_multiple
+  - legacy_objc_type
+  - local_doc_comment
+  - lower_acl_than_parent
+  - modifier_order
+  - no_empty_block
+  - non_overridable_class_declaration
+  - nslocalizedstring_key
+  - object_literal
+  - optional_enum_case_matching
+  - overridden_super_call
+  - override_in_extension
+  - prefer_condition_list
+  - prefer_key_path
+  - prefer_self_in_static_references
+  - prefer_self_type_over_type_of_self
+  - prefer_zero_over_explicit_init
+  - private_swiftui_state
+  - prohibited_super_call
+  - raw_value_for_camel_cased_codable_enum
+  - reduce_into
+  - redundant_final
+  - redundant_nil_coalescing
+  - redundant_self
+  - redundant_type_annotation
+  - return_value_from_void_function
+  - self_binding
+  - shorthand_argument
+  - shorthand_optional_binding
+  - single_test_class
+  - sorted_first_last
+  - static_operator
+  - strict_fileprivate
+  - superfluous_else
+  - test_case_accessibility
+  - toggle_bool
+  - unavailable_function
+  - unhandled_throwing_task
+  - unneeded_escaping
+  - unneeded_parentheses_in_closure_argument
+  - unneeded_throws_rethrows
+  - unowned_variable_capture
+  - untyped_error_in_catch
+  - unused_parameter
+  - weak_delegate
+  - xct_specific_matcher
+  - yoda_condition
+
+# Formatting (indentation, wrapping, trailing commas, braces) belongs to swift-format and its
+# .swift-format config, so the SwiftLint rules that check layout are off: two tools must never
+# disagree about where a line breaks.
+disabled_rules:
+  - trailing_comma
+  - opening_brace
+
+file_types_order:
+  # The type a file is named after comes first; its private helpers and previews follow it.
+  order: [main_type, extension, supporting_type, preview_provider, library_content_provider]
+
+no_empty_block:
+  # An empty closure is the no-op action a preview or a default argument passes.
+  disabled_block_types: [closure_blocks]
 
 # The AGENTS.md Swift and SwiftUI rules that a pattern can check. A real exception
 # carries `// swiftlint:disable:next <rule>` with the reason.

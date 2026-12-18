@@ -28,10 +28,11 @@ struct BadgeProgressRing: View {
         }
         .frame(width: size, height: size)
         .accessibilityElement()
-        .accessibilityLabel(Text(
-            "\(visited) of \(total) visited",
-            comment: "List badge progress: places visited out of the list's total"
-        ))
+        .accessibilityLabel(
+            Text(
+                "\(visited) of \(total) visited",
+                comment: "List badge progress: places visited out of the list's total"
+            ))
     }
 
     private var segment: Double { 1 / Double(max(total, 1)) }

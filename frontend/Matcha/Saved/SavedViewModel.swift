@@ -25,9 +25,9 @@ final class SavedViewModel {
 
     var searchResults: [Restaurant] {
         guard !searchText.isEmpty else { return restaurants }
-        return restaurants.filter {
-            $0.name.localizedStandardContains(searchText)
-                || String(localized: $0.cuisine).localizedStandardContains(searchText)
+        return restaurants.filter { restaurant in
+            restaurant.name.localizedStandardContains(searchText)
+                || String(localized: restaurant.cuisine).localizedStandardContains(searchText)
         }
     }
 

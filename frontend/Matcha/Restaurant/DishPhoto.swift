@@ -10,6 +10,7 @@ struct DishPhoto: View {
 
     var body: some View {
         if let photo = dish.photo {
+            // swiftlint:disable:next accessibility_label_for_image - the caller labels or hides the photo
             Image(photo)
                 .resizable()
                 .scaledToFill()

@@ -26,14 +26,17 @@ struct MenuSection: View {
                     }
                     .buttonStyle(.plain)
                     .matchedTransitionSource(id: PhotoViewerItem.menu(index), in: transition)
-                    .accessibilityLabel(Text(
-                        "Menu page \(index + 1) of \(photoURLs.count)",
-                        comment: "Restaurant detail: VoiceOver label of a photo of the menu, e.g. Menu page 1 of 4"
-                    ))
-                    .accessibilityHint(Text(
-                        "Opens full screen",
-                        comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
-                    ))
+                    .accessibilityLabel(
+                        Text(
+                            "Menu page \(index + 1) of \(photoURLs.count)",
+                            comment: "Restaurant detail: VoiceOver label of a photo of the menu, e.g. Menu page 1 of 4"
+                        )
+                    )
+                    .accessibilityHint(
+                        Text(
+                            "Opens full screen",
+                            comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
+                        ))
                 }
             }
             .padding(.horizontal, .screenMargin)

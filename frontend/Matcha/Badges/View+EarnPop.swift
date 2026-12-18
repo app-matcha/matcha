@@ -1,9 +1,15 @@
 //
-//  BadgeEarnPop.swift
+//  View+EarnPop.swift
 //  Matcha
 //
 
 import SwiftUI
+
+private struct CoinPose {
+    var scaleX = 1.0
+    var scaleY = 1.0
+    var rotation = 0.0
+}
 
 extension View {
     /// The coin's squash and stretch when the badge unlocks, then the settle back to size.
@@ -37,10 +43,4 @@ extension View {
             }
         }
     }
-}
-
-private struct CoinPose {
-    var scaleX = 1.0
-    var scaleY = 1.0
-    var rotation = 0.0
 }

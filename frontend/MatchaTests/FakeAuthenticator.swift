@@ -4,6 +4,7 @@
 //
 
 import Foundation
+
 @testable import Matcha
 
 /// Succeeds unless `error` is set, so view model tests never reach Supabase.
@@ -27,29 +28,29 @@ final class FakeAuthenticator: Authenticator {
 
     func sessionChanges() -> AsyncStream<AccountSession?> { sessionStream }
 
-    func startGuestSession() async throws {
+    func startGuestSession() throws {
         guestSessionCount += 1
         try check()
     }
 
-    func sendCode(to email: String) async throws -> EmailCodeRequest {
+    func sendCode(to email: String) throws -> EmailCodeRequest {
         try check()
         return EmailCodeRequest(email: email, linksGuest: !emailHasAccount)
     }
 
-    func resendCode(for request: EmailCodeRequest) async throws {
+    func resendCode(for _: EmailCodeRequest) throws {
         resendCount += 1
         try check()
     }
 
-    func verifyCode(_ code: String, for request: EmailCodeRequest) async throws { try check() }
+    func verifyCode(_: String, for _: EmailCodeRequest) throws { try check() }
 
-    func continueWithApple(idToken: String, nonce: String) async throws {
+    func continueWithApple(idToken _: String, nonce: String) throws {
         appleNonce = nonce
         try check()
     }
 
-    func signOut() async throws { try check() }
+    func signOut() throws { try check() }
 
     func deleteAccount(authorizeWithApple: () async throws -> String) async throws {
         if linksApple { deletedWithAppleCode = try await authorizeWithApple() }

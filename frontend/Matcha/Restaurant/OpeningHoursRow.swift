@@ -32,13 +32,16 @@ struct OpeningHoursRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityValue(isExpanded
-                ? Text("Expanded", comment: "Restaurant detail: VoiceOver state of the weekly hours when shown")
-                : Text("Collapsed", comment: "Restaurant detail: VoiceOver state of the weekly hours when hidden"))
-            .accessibilityHint(Text(
-                "Shows the opening hours for the week",
-                comment: "Restaurant detail: hint on the opening state"
-            ))
+            .accessibilityValue(
+                isExpanded
+                    ? Text("Expanded", comment: "Restaurant detail: VoiceOver state of the weekly hours when shown")
+                    : Text("Collapsed", comment: "Restaurant detail: VoiceOver state of the weekly hours when hidden")
+            )
+            .accessibilityHint(
+                Text(
+                    "Shows the opening hours for the week",
+                    comment: "Restaurant detail: hint on the opening state"
+                ))
 
             if isExpanded {
                 WeekHours(hours: hours)
@@ -130,9 +133,13 @@ private struct WeekHours: View {
 }
 
 #Preview {
-    let hours = (1...6).flatMap {
-        [OpeningInterval(weekday: $0, opens: 720, closes: 930), OpeningInterval(weekday: $0, opens: 1110, closes: 1380)]
-    }
+    let hours = (1...6)
+        .flatMap { weekday in
+            [
+                OpeningInterval(weekday: weekday, opens: 720, closes: 930),
+                OpeningInterval(weekday: weekday, opens: 1110, closes: 1380),
+            ]
+        }
     VStack(alignment: .leading, spacing: 24) {
         OpeningHoursRow(hours: hours, status: .open(closes: 930, reopens: 1110))
         OpeningHoursRow(hours: hours, status: .closingSoon(closes: 930))

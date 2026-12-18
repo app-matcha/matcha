@@ -42,11 +42,11 @@ struct HomeView: View {
                         onSwipe: { _, _ in },
                         onOpen: { _ in }
                     )
-                        .safeAreaInset(edge: .bottom, spacing: 0) {
-                            SwipeActionBar(canRewind: true, onRewind: {}, onSwipe: { _ in })
-                        }
-                        .redacted(reason: .placeholder)
-                        .disabled(true)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        SwipeActionBar(canRewind: true, onRewind: {}, onSwipe: { _ in })
+                    }
+                    .redacted(reason: .placeholder)
+                    .disabled(true)
                 case .loaded:
                     SwipeDeck(cards: viewModel.cards, pendingAction: $pendingAction) { action, restaurantID in
                         viewModel.swipe(action, restaurantID: restaurantID, savedStore: savedStore)
@@ -79,10 +79,13 @@ struct HomeView: View {
                             .padding(.bottom, 16)
                             .transition(.opacity)
                         } else if viewModel.isFewerToastPresented {
-                            ToastView(message: LocalizedStringResource(
-                                "We’ll show fewer like this",
-                                comment: "Home: toast after asking, on the match screen, for fewer places like that one"
-                            ))
+                            ToastView(
+                                message: LocalizedStringResource(
+                                    "We’ll show fewer like this",
+                                    comment:
+                                        "Home: toast after asking, on the match screen, for fewer places like that one"
+                                )
+                            )
                             .padding(.horizontal, .screenMargin)
                             .padding(.bottom, 16)
                             .transition(.opacity)
@@ -97,7 +100,8 @@ struct HomeView: View {
                     }
                     .task(id: viewModel.undoRestaurant?.id) {
                         guard viewModel.undoRestaurant != nil,
-                              (try? await Task.sleep(for: undoToastDuration)) != nil else { return }
+                            (try? await Task.sleep(for: undoToastDuration)) != nil
+                        else { return }
                         withAnimation { viewModel.dismissUndo() }
                     }
                 case .empty:
@@ -188,7 +192,8 @@ struct HomeView: View {
                 } label: {
                     Text("Open Settings", comment: "Home: location alert button that opens the app's settings")
                 }
-                Button(role: .cancel) {} label: {
+                Button(role: .cancel) {
+                } label: {
                     Text("Not Now", comment: "Home: location alert button that closes it")
                 }
             } message: {
@@ -204,8 +209,9 @@ struct HomeView: View {
             .onChange(of: viewModel.undoRestaurant?.id) { toastID, _ in
                 if let saved = viewModel.undoRestaurant { toastRestaurant = saved }
                 guard viewModel.undoRestaurant == nil, viewModel.match == nil, let toastRestaurant,
-                      toastID == toastRestaurant.id, savedStore.isSaved(toastRestaurant.id),
-                      account.claimSavePrompt() else { return }
+                    toastID == toastRestaurant.id, savedStore.isSaved(toastRestaurant.id),
+                    account.claimSavePrompt()
+                else { return }
                 accountGate = .keepSaves(restaurantName: toastRestaurant.name)
             }
             .fullScreenCover(item: $viewModel.match) { restaurant in
@@ -220,7 +226,8 @@ struct HomeView: View {
         }
         .task(id: viewModel.isFewerToastPresented) {
             guard viewModel.isFewerToastPresented,
-                  (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+                (try? await Task.sleep(for: .seconds(4))) != nil
+            else { return }
             withAnimation { viewModel.dismissFewerToast() }
         }
         .onChange(of: scenePhase) { _, phase in

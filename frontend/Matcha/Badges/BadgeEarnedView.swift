@@ -42,7 +42,7 @@ struct BadgeEarnedView: View {
     @State private var isSkipped = false
     @State private var coinFrame: CGRect?
 
-    private nonisolated static let screenSpace = "BadgeEarnedScreen"
+    nonisolated private static let screenSpace = "BadgeEarnedScreen"
     private let coinSize = 196.0
     private let orbit = 156.0
     private let storyDrop = 252.0
@@ -270,7 +270,8 @@ private extension BadgeEarnedView {
             .onEnded { value in
                 dragStart = nil
                 let moved = abs(value.translation.width) > 4
-                let target = moved
+                let target =
+                    moved
                     ? ((angle + value.velocity.width * 0.45) / 180).rounded() * 180
                     : (angle / 180).rounded() * 180 + 180
                 withAnimation(reduceMotion ? Animation.smooth(duration: 0.9) : .spring(duration: 0.9, bounce: 0.35)) {

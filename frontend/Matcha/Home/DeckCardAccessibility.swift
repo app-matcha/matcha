@@ -51,7 +51,7 @@ struct DeckCardAccessibility: ViewModifier {
             restaurant.spokenPriceLevel,
             restaurant.closesAt != nil
                 ? String(localized: "Open now", comment: "Restaurant meta label: the place is open now")
-                : nil
+                : nil,
         ]
         .compactMap(\.self)
         .joined(separator: ", ")

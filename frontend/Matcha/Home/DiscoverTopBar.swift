@@ -72,6 +72,7 @@ struct DiscoverTopBar: View {
             HStack(spacing: 6) {
                 Image(systemName: areaName == nil ? "location.fill" : "mappin")
                     .foregroundStyle(iconColor)
+                    .accessibilityHidden(true)
                 Group {
                     if let areaName {
                         Text(verbatim: areaName)
@@ -85,6 +86,7 @@ struct DiscoverTopBar: View {
                 Image(systemName: "chevron.down")
                     .font(.matchaCaption)
                     .foregroundStyle(isOnPhoto ? Color.v2On : Color.v2Text3)
+                    .accessibilityHidden(true)
             }
             .contentShape(.rect)
         }

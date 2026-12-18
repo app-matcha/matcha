@@ -40,8 +40,9 @@ final class AppleSignInViewModel {
             return false
         case .success(let authorization):
             guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-                  let tokenData = credential.identityToken,
-                  let idToken = String(data: tokenData, encoding: .utf8) else {
+                let tokenData = credential.identityToken,
+                let idToken = String(data: tokenData, encoding: .utf8)
+            else {
                 showError()
                 return false
             }
@@ -62,8 +63,9 @@ final class AppleSignInViewModel {
     static func authorizationCode(using controller: AuthorizationController) async throws -> String {
         let result = try await controller.performRequests([ASAuthorizationAppleIDProvider().createRequest()])
         guard case .appleID(let credential) = result,
-              let codeData = credential.authorizationCode,
-              let code = String(data: codeData, encoding: .utf8) else {
+            let codeData = credential.authorizationCode,
+            let code = String(data: codeData, encoding: .utf8)
+        else {
             throw ASAuthorizationError(.failed)
         }
         return code

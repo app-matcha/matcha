@@ -42,10 +42,12 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle(isOn: Binding(
-                        get: { viewModel.useLocationOn },
-                        set: { isOn in Task { await viewModel.setUseLocation(isOn) } }
-                    )) {
+                    Toggle(
+                        isOn: Binding(
+                            get: { viewModel.useLocationOn },
+                            set: { isOn in Task { await viewModel.setUseLocation(isOn) } }
+                        )
+                    ) {
                         SettingsRow(
                             title: LocalizedStringResource("Use my location", comment: "Settings: preferences toggle"),
                             systemImage: "mappin",
@@ -54,10 +56,11 @@ struct SettingsView: View {
                         )
                     }
                     if viewModel.isLocationBlocked {
-                        BlockedPermissionNote(text: Text(
-                            "Location is turned off for Matcha in iOS Settings.",
-                            comment: "Settings: note under the Use my location toggle when iOS has location off"
-                        ))
+                        BlockedPermissionNote(
+                            text: Text(
+                                "Location is turned off for Matcha in iOS Settings.",
+                                comment: "Settings: note under the Use my location toggle when iOS has location off"
+                            ))
                     }
                 } header: {
                     kicker(Text("Preferences", comment: "Settings: section kicker"))
@@ -195,10 +198,12 @@ struct SettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) {
             if showsSavedToast {
-                ToastView(message: LocalizedStringResource(
-                    "Saved changes",
-                    comment: "Settings: toast after saving the edited profile"
-                ))
+                ToastView(
+                    message: LocalizedStringResource(
+                        "Saved changes",
+                        comment: "Settings: toast after saving the edited profile"
+                    )
+                )
                 .padding(.horizontal, .screenMargin)
                 .padding(.vertical, 24)
                 .transition(.opacity)
@@ -230,16 +235,21 @@ struct SettingsView: View {
     }
 
     private func deleteAccount() {
+        // swiftlint:disable:next unhandled_throwing_task - the only try is in the closure deleteAccount handles
         Task {
             // NOTE: AccountStore forgets a signed-in person when the session ends, but not a guest.
             let deleted = await viewModel.deleteAccount {
                 try await AppleSignInViewModel.authorizationCode(using: authorizationController)
             }
             if deleted {
-                AccessibilityNotification.Announcement(String(localized: LocalizedStringResource(
-                    "Your account was deleted.",
-                    comment: "Settings: VoiceOver announcement after the account is deleted"
-                ))).post()
+                AccessibilityNotification.Announcement(
+                    String(
+                        localized: LocalizedStringResource(
+                            "Your account was deleted.",
+                            comment: "Settings: VoiceOver announcement after the account is deleted"
+                        ))
+                )
+                .post()
                 account.forgetPerson(savedStore: savedStore)
             }
         }

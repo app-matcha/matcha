@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+
 @testable import Matcha
 
 @MainActor
@@ -31,7 +32,7 @@ struct BadgesViewModelTests {
     @Test func profileShowsEarnedFirst() async {
         let viewModel = await makeViewModel()
         #expect(viewModel.highlights.count == 3)
-        #expect(viewModel.highlights.prefix(2).allSatisfy { $0.isComplete })
+        #expect(viewModel.highlights.prefix(2).allSatisfy(\.isComplete))
     }
 
     @Test func badgeIsNewForAWeek() async throws {

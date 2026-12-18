@@ -89,10 +89,13 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     }
 
     var appleMapsURL: URL? {
-        url(base: "https://maps.apple.com/", [
-            URLQueryItem(name: "q", value: name),
-            address.isEmpty ? nil : URLQueryItem(name: "address", value: address)
-        ].compactMap(\.self))
+        url(
+            base: "https://maps.apple.com/",
+            [
+                URLQueryItem(name: "q", value: name),
+                address.isEmpty ? nil : URLQueryItem(name: "address", value: address),
+            ]
+            .compactMap(\.self))
     }
 
     var directionsURL: URL? {
@@ -100,10 +103,12 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     }
 
     var googleMapsURL: URL? {
-        url(base: "https://www.google.com/maps/search/", [
-            URLQueryItem(name: "api", value: "1"),
-            URLQueryItem(name: "query", value: placeQuery)
-        ])
+        url(
+            base: "https://www.google.com/maps/search/",
+            [
+                URLQueryItem(name: "api", value: "1"),
+                URLQueryItem(name: "query", value: placeQuery),
+            ])
     }
 
     private var placeQuery: String {

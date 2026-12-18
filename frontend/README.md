@@ -9,6 +9,8 @@ Supabase Auth.
 - **Xcode 26** with an iOS 26 simulator
 - **SwiftLint**: `brew install swiftlint`. It runs as a build phase, and every
   commit needs `--strict` to pass.
+- **swift-format** comes with Xcode 16 and later, as `swift format`. The style is in
+  [`.swift-format`](.swift-format).
 - **AXe** (optional, for simulator automation): `brew install cameroncooke/axe/axe`
 - **[Sketch](https://www.sketch.com)** (optional), to open the designs in the Matcha workspace
   and give agents the `sketch` MCP server
@@ -29,10 +31,12 @@ xcodebuild -project Matcha.xcodeproj -scheme Matcha \
 xcodebuild -project Matcha.xcodeproj -scheme Matcha \
   -destination 'platform=iOS Simulator,name=iPhone 17' test -quiet
 
+swift format --in-place --recursive Matcha MatchaTests      # format
+swift format lint --strict --recursive Matcha MatchaTests   # what CI checks
 swiftlint lint --strict --quiet
 ```
 
-CI runs both on every pull request that changes `frontend/`, via
+CI runs all three on every pull request that changes `frontend/`, via
 [`.github/workflows/ios.yaml`](../.github/workflows/ios.yaml). Run them before you push, so a
 failure doesn't cost a CI round.
 

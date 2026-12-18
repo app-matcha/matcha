@@ -45,10 +45,12 @@ struct ContactCard: View {
                 LinkRow(systemImage: "phone.fill", text: Text(verbatim: restaurant.phone)) {
                     openURL(phoneURL) { accepted in isCallUnavailable = !accepted }
                 }
-                .accessibilityHint(Text(
-                    "Calls the restaurant",
-                    comment: "Restaurant: VoiceOver hint on the phone number"
-                ))
+                .accessibilityHint(
+                    Text(
+                        "Calls the restaurant",
+                        comment: "Restaurant: VoiceOver hint on the phone number"
+                    )
+                )
                 .contextMenu {
                     Button(
                         String(localized: "Copy Number", comment: "Restaurant: copies the restaurant's phone number"),

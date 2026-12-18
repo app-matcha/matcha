@@ -4,13 +4,18 @@
 //
 
 import Foundation
-@testable import Matcha
 import Testing
 
+@testable import Matcha
+
 struct OpeningStatusTests {
-    private let lunchAndDinner = (1...6).flatMap {
-        [OpeningInterval(weekday: $0, opens: 720, closes: 930), OpeningInterval(weekday: $0, opens: 1110, closes: 1380)]
-    }
+    private let lunchAndDinner = (1...6)
+        .flatMap { weekday in
+            [
+                OpeningInterval(weekday: weekday, opens: 720, closes: 930),
+                OpeningInterval(weekday: weekday, opens: 1110, closes: 1380),
+            ]
+        }
 
     @Test func openAtLunchSaysWhenItReopens() {
         #expect(OpeningStatus(hours: lunchAndDinner, weekday: 1, minute: 780) == .open(closes: 930, reopens: 1110))
@@ -50,10 +55,16 @@ struct OpeningStatusTests {
 
     @MainActor @Test func bookingOptionFallsBackFromLinkToPhoneToWalkIn() {
         var restaurant = SampleData.restaurants[0]
-        guard case .online(let provider, _) = restaurant.bookingOption else { Issue.record("expected online"); return }
+        guard case .online(let provider, _) = restaurant.bookingOption else {
+            Issue.record("expected online")
+            return
+        }
         #expect(provider == "TheFork")
         restaurant.booking = nil
-        guard case .call(let url) = restaurant.bookingOption else { Issue.record("expected call"); return }
+        guard case .call(let url) = restaurant.bookingOption else {
+            Issue.record("expected call")
+            return
+        }
         #expect(url.absoluteString == "tel:+351210000000")
     }
 

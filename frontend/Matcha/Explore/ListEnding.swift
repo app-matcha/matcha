@@ -29,18 +29,20 @@ struct ListEnding: View {
             switch list.kind {
             case .ranked:
                 if progress.isComplete {
-                    title(Text(
-                        "All \(progress.total) visited",
-                        comment: "Ranked list: end title once every place is visited"
-                    ))
+                    title(
+                        Text(
+                            "All \(progress.total) visited",
+                            comment: "Ranked list: end title once every place is visited"
+                        ))
                     Text(verbatim: list.closing)
                         .font(.matchaBody)
                         .foregroundStyle(.v2Text2)
                 } else {
-                    title(Text(
-                        "\(progress.remaining.count) to go",
-                        comment: "Ranked list: end title; the value is how many places are left"
-                    ))
+                    title(
+                        Text(
+                            "\(progress.remaining.count) to go",
+                            comment: "Ranked list: end title; the value is how many places are left"
+                        ))
                     Text(
                         "Still to visit: \(remainingNames). Visit them before the month ends and the badge is yours.",
                         comment: "Ranked list: end text; the value is the names of the places left to visit"
@@ -72,10 +74,13 @@ struct ListEnding: View {
         let ids = unsavedIDs
         for id in ids.reversed() { savedStore.save(id) }
         saveAllTaps += 1
-        AccessibilityNotification.Announcement(String(
-            localized: "Saved \(ids.count) places",
-            comment: "VoiceOver: announced after Save all on a tagged list; the value is how many places were saved"
-        )).post()
+        AccessibilityNotification.Announcement(
+            String(
+                localized: "Saved \(ids.count) places",
+                comment: "VoiceOver: announced after Save all on a tagged list; the value is how many places were saved"
+            )
+        )
+        .post()
     }
 
     private func title(_ text: Text) -> some View {

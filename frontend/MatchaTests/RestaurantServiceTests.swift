@@ -4,6 +4,7 @@
 //
 
 import Testing
+
 @testable import Matcha
 
 @MainActor
@@ -91,8 +92,9 @@ struct RestaurantServiceTests {
         let service = RestaurantService(scenario: .normal, delay: .zero)
         for place in SampleData.lists.flatMap(\.places) {
             #expect(!place.photos.isEmpty, "\(place.restaurantID) has no photo on the list")
-            #expect(service.restaurant(id: place.restaurantID)?.photoURLs.isEmpty == false,
-                    "\(place.restaurantID) has no photo on its page")
+            #expect(
+                service.restaurant(id: place.restaurantID)?.photoURLs.isEmpty == false,
+                "\(place.restaurantID) has no photo on its page")
         }
     }
 

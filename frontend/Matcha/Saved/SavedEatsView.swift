@@ -21,15 +21,17 @@ struct SavedEatsView: View {
                     SavedEmptyState()
                 } else if viewModel.searchText.isEmpty {
                     ScrollView {
-                        SavedGrid(isLoading: viewModel.state == .loading, restaurants: viewModel.restaurants) {
-                            viewModel.remove($0, from: savedStore)
-                        }
+                        SavedGrid(
+                            isLoading: viewModel.state == .loading, restaurants: viewModel.restaurants, onRemove: remove
+                        )
                         .padding([.horizontal, .bottom], .screenMargin)
                     }
                 } else {
-                    SavedSearchResults(restaurants: viewModel.searchResults, searchText: viewModel.searchText) {
-                        viewModel.remove($0, from: savedStore)
-                    }
+                    SavedSearchResults(
+                        restaurants: viewModel.searchResults,
+                        searchText: viewModel.searchText,
+                        onRemove: remove
+                    )
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -62,6 +64,10 @@ struct SavedEatsView: View {
                 content
             }
         }
+    }
+
+    private func remove(_ id: Restaurant.ID) {
+        viewModel.remove(id, from: savedStore)
     }
 }
 

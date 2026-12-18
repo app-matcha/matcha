@@ -11,15 +11,16 @@ struct TasteSection: View {
     private let chipColors: [(face: Color, text: Color)] = [
         (.v2PrimaryTint, .v2PrimaryText),
         (.v2SkyTint, .v2SkyText),
-        (.v2MatchaTint, .v2MatchaText)
+        (.v2MatchaTint, .v2MatchaText),
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            SectionHeader(title: LocalizedStringResource(
-                "Your taste",
-                comment: "Profile: section title above the taste chips"
-            ))
+            SectionHeader(
+                title: LocalizedStringResource(
+                    "Your taste",
+                    comment: "Profile: section title above the taste chips"
+                ))
             if shares.isEmpty {
                 TasteEmptyState()
             } else {

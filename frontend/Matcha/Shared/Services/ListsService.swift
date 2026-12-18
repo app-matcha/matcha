@@ -32,7 +32,9 @@ final class ListsService {
         var lists: [PlaceList] = []
         for summary in summaries.filter(\.featured) + summaries.filter({ !$0.featured }) {
             let detail: ListDetailResponse = try await api.request("GET", "v1/lists/\(summary.slug)")
-            detail.items.forEach { RestaurantService.remember($0.restaurant.restaurant) }
+            for item in detail.items {
+                RestaurantService.remember(item.restaurant.restaurant)
+            }
             lists.append(detail.list)
         }
         return lists
@@ -58,10 +60,11 @@ final class ListsService {
     func search(_ text: String, near: CLLocationCoordinate2D?) async throws -> [ListPlace] {
         guard usesBackend else {
             var seen = Set<Restaurant.ID>()
-            return SampleData.lists.flatMap(\.places).filter {
-                ($0.name.localizedStandardContains(text) || $0.cuisine.localizedStandardContains(text))
-                    && seen.insert($0.restaurantID).inserted
-            }
+            return SampleData.lists.flatMap(\.places)
+                .filter { place in
+                    (place.name.localizedStandardContains(text) || place.cuisine.localizedStandardContains(text))
+                        && seen.insert(place.restaurantID).inserted
+                }
         }
         guard text.count >= 2 else { return [] }
         let response: [RestaurantResponse] = try await api.request(
@@ -89,7 +92,7 @@ final class ListsService {
         guard let near else { return [] }
         return [
             URLQueryItem(name: "lat", value: String(near.latitude)),
-            URLQueryItem(name: "lng", value: String(near.longitude))
+            URLQueryItem(name: "lng", value: String(near.longitude)),
         ]
     }
 }

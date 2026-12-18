@@ -1,5 +1,5 @@
 //
-//  CallUnavailableAlert.swift
+//  View+CallUnavailableAlert.swift
 //  Matcha
 //
 
@@ -17,7 +17,8 @@ extension View {
             } label: {
                 Text("Copy Number", comment: "Restaurant: copies the restaurant's phone number")
             }
-            Button(role: .cancel) {} label: {
+            Button(role: .cancel) {
+            } label: {
                 Text("Not now", comment: "Restaurant: closes the alert shown when a call can't start")
             }
         } message: {

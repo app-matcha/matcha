@@ -11,6 +11,7 @@ struct RestaurantPhoto: View {
 
     var body: some View {
         if let photo = restaurant.photos.dropFirst(index).first ?? restaurant.photos.first {
+            // swiftlint:disable:next accessibility_label_for_image - the caller labels or hides the photo
             Image(photo)
                 .resizable()
                 .scaledToFill()

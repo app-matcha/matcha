@@ -106,7 +106,8 @@ struct MatchView: View {
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
         var body: some View {
-            let layout = dynamicTypeSize.isAccessibilitySize
+            let layout =
+                dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
                 : AnyLayout(HStackLayout(spacing: 16))
             layout {
@@ -115,21 +116,24 @@ struct MatchView: View {
                     if let highlight = restaurant.highlight {
                         MatchReasonRow(kind: .liked, text: Text(highlight))
                     }
-                    if let distance = restaurant.distance?.formatted(
-                        .measurement(width: .abbreviated, usage: .asProvided)
-                    ) {
+                    if let distance = restaurant.distance?
+                        .formatted(
+                            .measurement(width: .abbreviated, usage: .asProvided)
+                        )
+                    {
                         MatchReasonRow(
                             kind: .distance,
                             text: Text("\(distance) away", comment: "Match screen: distance reason, such as 0.9 km")
                         )
                     }
                     if let closesAt = restaurant.closesAt {
-                        let time = Calendar.current.date(
-                            bySettingHour: closesAt.hour ?? 0,
-                            minute: closesAt.minute ?? 0,
-                            second: 0,
-                            of: .now
-                        ) ?? .now
+                        let time =
+                            Calendar.current.date(
+                                bySettingHour: closesAt.hour ?? 0,
+                                minute: closesAt.minute ?? 0,
+                                second: 0,
+                                of: .now
+                            ) ?? .now
                         MatchReasonRow(
                             kind: .openUntil,
                             text: Text(

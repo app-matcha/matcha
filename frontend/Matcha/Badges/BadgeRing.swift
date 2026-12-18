@@ -42,7 +42,7 @@ struct BadgeRing: View {
         90 + Double(index - (count - 1)) * 360 / Double(max(count, 1))
     }
 
-    private nonisolated struct Arc: Shape {
+    nonisolated private struct Arc: Shape {
         let start: Angle
         let end: Angle
 

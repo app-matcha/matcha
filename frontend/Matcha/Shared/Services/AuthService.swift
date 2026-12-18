@@ -37,9 +37,11 @@ final class AuthService: Authenticator {
         return AsyncStream { continuation in
             let task = Task {
                 for await change in changes {
-                    continuation.yield(change.session.map {
-                        AccountSession(userID: $0.user.id, isGuest: $0.user.isAnonymous, email: $0.user.email)
-                    })
+                    continuation.yield(
+                        change.session.map { session in
+                            AccountSession(
+                                userID: session.user.id, isGuest: session.user.isAnonymous, email: session.user.email)
+                        })
                 }
                 continuation.finish()
             }
@@ -49,7 +51,10 @@ final class AuthService: Authenticator {
 
     func startGuestSession() async throws {
         let key = ObjectIdentifier(client)
-        if let pending = Self.pendingGuests[key] { return try await pending.value }
+        if let pending = Self.pendingGuests[key] {
+            try await pending.value
+            return
+        }
         guard client.currentSession == nil else { return }
         let client = client
         let guest = Task { _ = try await client.signInAnonymously() }
@@ -112,7 +117,9 @@ final class AuthService: Authenticator {
             do {
                 try await client.linkIdentityWithIdToken(credentials: credentials)
                 return
-            } catch let error as AuthError where [.identityAlreadyExists, .emailExists].contains(error.errorCode) {}
+            } catch let error as AuthError where [.identityAlreadyExists, .emailExists].contains(error.errorCode) {
+                // NOTE: the Apple ID already has an account, so the guest signs in to it below instead.
+            }
             guest = await guestToken()
         }
         try await client.signInWithIdToken(credentials: credentials)

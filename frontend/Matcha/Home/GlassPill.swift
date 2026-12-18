@@ -11,7 +11,8 @@ struct GlassPill<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        let pill = content
+        let pill =
+            content
             .foregroundStyle(.v2On)
             .environment(\.isOnPhoto, true)
             .padding(.horizontal, 12)

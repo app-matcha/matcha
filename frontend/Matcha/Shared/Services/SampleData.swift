@@ -24,13 +24,13 @@ enum SampleData {
             name: "Cais do Sodré",
             distance: .init(value: 1.6, unit: .kilometers),
             placeCount: 42
-        )
+        ),
     ]
 
     static let defaultAreaID: Area.ID = "principe-real"
 
     static let savedRestaurantIDs: [Restaurant.ID] = [
-        "forno-da-graca", "sardinha-feliz", "ramen-alfama", "taberna-1910", "ramen-koi"
+        "forno-da-graca", "sardinha-feliz", "ramen-alfama", "taberna-1910", "ramen-koi",
     ]
 }
 
@@ -83,7 +83,7 @@ extension SampleData {
                 id: 3,
                 kind: .openUntil,
                 text: LocalizedStringResource("Open till 23:00 tonight", comment: "Why this match: reason about hours")
-            )
+            ),
         ],
         dishes: [
             Dish(
@@ -100,7 +100,7 @@ extension SampleData {
                 id: "sardine-pizza",
                 name: LocalizedStringResource("Sardine pizza", comment: "Dish name on the restaurant detail"),
                 photo: .photoSardines
-            )
+            ),
         ],
         photos: [.photoPizza, .photoSardines, .photoRamen, .photoPizza, .photoSardines],
         address: "Largo da Graça 12, Lisboa",
@@ -146,7 +146,7 @@ extension SampleData {
                     "Vegetarian options, like your filters",
                     comment: "Why this match: reason about dietary filters"
                 )
-            )
+            ),
         ],
         dishes: [
             Dish(
@@ -158,7 +158,7 @@ extension SampleData {
                 id: "miso-ramen",
                 name: LocalizedStringResource("Miso ramen", comment: "Dish name on the restaurant detail"),
                 photo: .photoRamen
-            )
+            ),
         ],
         photos: [.photoRamen, .photoPizza, .photoSardines],
         address: "Rua de São Miguel 20, Lisboa",

@@ -4,7 +4,8 @@ Matcha iOS app: Swift 6.2 and SwiftUI, targeting iOS 26.2 or later, with Supabas
 
 - Build: `xcodebuild -project Matcha.xcodeproj -scheme Matcha -destination 'platform=iOS Simulator,name=iPhone 17' build -quiet`
 - Test: the same command with `test` instead of `build`; one suite with `-only-testing:MatchaTests/<Suite>`.
-- Lint: `swiftlint lint --strict --quiet <files>` must pass before every commit.
+- Format: `swift format --in-place --recursive Matcha MatchaTests` (Xcode 16 or later ships it), then `swift format lint --strict --recursive Matcha MatchaTests` must pass. The style is in `.swift-format`.
+- Lint: `swiftlint lint --strict --quiet <files>` must pass before every commit. Most opt-in rules are on; `.swiftlint.yml` says which are off and why.
 - Simulator UI automation (tap, swipe, type, read the accessibility tree): the AXe CLI, following the `axe` skill. Prefer `--label`/`--id` selectors over coordinates.
 - Sample states: a Debug build takes the launch argument `-sampleScenario <case>` (cases in `Matcha/Shared/Services/SampleScenario.swift`), e.g. `xcrun simctl launch booted <bundle id> -sampleScenario homeEmpty`.
 - The XcodeBuildMCP server (`.mcp.json`, pinned) can also build, run, test and screenshot on the simulator. The commands above work without it.

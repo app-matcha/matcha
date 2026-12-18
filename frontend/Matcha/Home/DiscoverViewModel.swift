@@ -77,7 +77,8 @@ final class DiscoverViewModel {
         do {
             if selectedArea == nil {
                 areas = try await service.areas()
-                selectedArea = areas.first { $0.id == SampleData.defaultAreaID }
+                selectedArea =
+                    areas.first { $0.id == SampleData.defaultAreaID }
                     ?? areas.max { $0.placeCount < $1.placeCount }
             }
             guard let selectedArea else {

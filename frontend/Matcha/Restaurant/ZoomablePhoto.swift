@@ -25,11 +25,12 @@ struct ZoomablePhoto<Content: View>: View {
             .clipped()
             .contentShape(.rect)
             .gesture(
-                TapGesture(count: 2).onEnded {
-                    withAnimation(.snappy) {
-                        settle(scale: scale > 1 ? 1 : Self.doubleTapScale)
+                TapGesture(count: 2)
+                    .onEnded {
+                        withAnimation(.snappy) {
+                            settle(scale: scale > 1 ? 1 : Self.doubleTapScale)
+                        }
                     }
-                }
             )
             .simultaneousGesture(
                 MagnifyGesture()

@@ -16,7 +16,7 @@ final class ProfileService {
         tasteShares: [
             TasteShare(label: String(localized: FoodCategory.pizza.title), percent: 32),
             TasteShare(label: String(localized: FoodCategory.ramen.title), percent: 18),
-            TasteShare(label: String(localized: FoodCategory.seafood.title), percent: 14)
+            TasteShare(label: String(localized: FoodCategory.seafood.title), percent: 14),
         ]
     )
 

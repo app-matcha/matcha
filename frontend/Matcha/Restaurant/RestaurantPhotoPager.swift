@@ -25,14 +25,18 @@ struct RestaurantPhotoPager: View {
                 .buttonStyle(.plain)
                 .matchedTransitionSource(id: PhotoViewerItem.photos(index), in: transition)
                 .disabled(restaurant.photoCount == 0)
-                .accessibilityLabel(Text(
-                    "Photo \(index + 1) of \(restaurant.photoCount)",
-                    comment: "Restaurant detail: VoiceOver label of a top photo, e.g. Photo 2 of 23"
-                ))
-                .accessibilityHint(Text(
-                    "Opens full screen",
-                    comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
-                ))
+                .accessibilityLabel(
+                    Text(
+                        "Photo \(index + 1) of \(restaurant.photoCount)",
+                        comment: "Restaurant detail: VoiceOver label of a top photo, e.g. Photo 2 of 23"
+                    )
+                )
+                .accessibilityHint(
+                    Text(
+                        "Opens full screen",
+                        comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
+                    )
+                )
                 .tag(index)
             }
         }

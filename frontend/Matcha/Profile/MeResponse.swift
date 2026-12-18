@@ -19,6 +19,7 @@ nonisolated struct MeResponse: Decodable, Sendable {
     let username: String?
     let memberSince: String?
     let stats: Stats?
+    // swiftlint:disable:next discouraged_optional_collection - the API leaves the field out
     let tasteShares: [Share]?
 
     var profile: UserProfile {

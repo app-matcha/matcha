@@ -67,7 +67,11 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             }
             .padding(.bottom, 4)
             .contentShape(.rect)
-            .onGeometryChange(for: Double.self) { $0.size.height } action: { headerHeight = $0 }
+            .onGeometryChange(for: Double.self) { geometry in
+                geometry.size.height
+            } action: { newValue in
+                headerHeight = newValue
+            }
             .gesture(drag)
 
             ScrollView {
@@ -85,10 +89,10 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             .opacity(stop == .lowered && dragOffset == 0 ? 0 : 1)
             .scrollIndicators(.hidden)
             // Pulling the expanded list down past its top brings the sheet back halfway, like the system sheets do.
-            .onScrollGeometryChange(for: Bool.self) {
-                $0.contentOffset.y + $0.contentInsets.top < -pullToCollapse
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top < -pullToCollapse
             } action: { _, pulled in
-                if pulled && stop == .expanded { settle(on: .halfway) }
+                if pulled, stop == .expanded { settle(on: .halfway) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -103,14 +107,22 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         .overlay(alignment: .topTrailing) {
             if stop != .expanded {
                 accessory
-                    .onGeometryChange(for: Double.self) { $0.size.height } action: { accessoryHeight = $0 }
+                    .onGeometryChange(for: Double.self) { geometry in
+                        geometry.size.height
+                    } action: { newValue in
+                        accessoryHeight = newValue
+                    }
                     .offset(y: -accessoryHeight - 12)
                     .padding(.trailing, .screenMargin)
             }
         }
         .gesture(drag, isEnabled: stop != .expanded)
         .offset(y: offset)
-        .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+        .onGeometryChange(for: Double.self) { geometry in
+            geometry.size.height
+        } action: { newValue in
+            height = newValue
+        }
         .onChange(of: height - position(of: stop), initial: true) { _, visible in
             visibleHeight = max(0, visible)
         }
@@ -174,9 +186,11 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             .onEnded { value in
                 // Settles on the stop nearest to where the sheet would land, so a flick carries it further.
                 let landing = position(of: stop) + value.predictedEndTranslation.height
-                let nearest = [Stop.expanded, .halfway, .lowered].min {
-                    abs(position(of: $0) - landing) < abs(position(of: $1) - landing)
-                } ?? stop
+                let nearest =
+                    [Stop.expanded, .halfway, .lowered]
+                    .min { first, second in
+                        abs(position(of: first) - landing) < abs(position(of: second) - landing)
+                    } ?? stop
                 settle(on: nearest)
             }
     }

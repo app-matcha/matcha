@@ -125,6 +125,7 @@ struct ExploreSearchView: View {
                     ) {
                         Image(systemName: "clock.fill")
                             .foregroundStyle(.v2Text)
+                            .accessibilityHidden(true)
                     }
                 }
                 .buttonStyle(.plain)
@@ -149,6 +150,7 @@ struct ExploreSearchView: View {
                 ) {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.v2Text)
+                        .accessibilityHidden(true)
                 }
             }
             .buttonStyle(.plain)
@@ -191,7 +193,8 @@ struct ExploreSearchView: View {
             }
         }
         if viewModel.query.trimmingCharacters(in: .whitespaces).count >= 2, viewModel.suggestedCuisine == nil,
-           viewModel.matchingPlaces.isEmpty, viewModel.matchingLists.isEmpty {
+            viewModel.matchingPlaces.isEmpty, viewModel.matchingLists.isEmpty
+        {
             ContentUnavailableView.search(text: viewModel.query)
         }
     }

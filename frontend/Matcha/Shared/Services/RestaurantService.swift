@@ -34,12 +34,13 @@ final class RestaurantService {
     /// The next batch of the deck. The server leaves out what the user already swiped, so asking again continues it.
     func deck(areaID: Area.ID, near: CLLocationCoordinate2D? = nil) async throws -> Deck {
         if usesBackend {
-            let place = near.map {
-                [
-                    URLQueryItem(name: "lat", value: String($0.latitude)),
-                    URLQueryItem(name: "lng", value: String($0.longitude))
-                ]
-            } ?? [URLQueryItem(name: "area_id", value: areaID)]
+            let place =
+                near.map { location in
+                    [
+                        URLQueryItem(name: "lat", value: String(location.latitude)),
+                        URLQueryItem(name: "lng", value: String(location.longitude)),
+                    ]
+                } ?? [URLQueryItem(name: "area_id", value: areaID)]
             let response: DeckResponse = try await api.request(
                 "GET",
                 "v1/deck",
@@ -115,8 +116,8 @@ final class RestaurantService {
         }
     }
 
-    /// The saved places, newest first, or nil without the backend.
-    func savedIDs() async throws -> [Restaurant.ID]? {
+    /// The saved places, newest first, or nil without the backend (not an empty list).
+    func savedIDs() async throws -> [Restaurant.ID]? {  // swiftlint:disable:this discouraged_optional_collection
         guard usesBackend else {
             if scenario == .savedError, !hasFailedSavedIDs {
                 hasFailedSavedIDs = true
@@ -130,12 +131,13 @@ final class RestaurantService {
 
     func areas(near: CLLocationCoordinate2D? = nil) async throws -> [Area] {
         guard usesBackend else { return SampleData.areas }
-        let query = near.map {
-            [
-                URLQueryItem(name: "lat", value: String($0.latitude)),
-                URLQueryItem(name: "lng", value: String($0.longitude))
-            ]
-        } ?? []
+        let query =
+            near.map { location in
+                [
+                    URLQueryItem(name: "lat", value: String(location.latitude)),
+                    URLQueryItem(name: "lng", value: String(location.longitude)),
+                ]
+            } ?? []
         let response: [AreaResponse] = try await api.request("GET", "v1/areas", query: query)
         return response.map(\.area)
     }

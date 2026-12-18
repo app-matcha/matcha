@@ -5,6 +5,7 @@
 
 import Foundation
 import Testing
+
 @testable import Matcha
 
 @MainActor
@@ -23,9 +24,11 @@ struct ListProgressTests {
 
     @Test func earnedOnTheLastVisit() {
         let start = Date(timeIntervalSince1970: 0)
-        let visits = Dictionary(uniqueKeysWithValues: list.places.enumerated().map { index, place in
-            (place.restaurantID, start.addingTimeInterval(Double(index) * 86_400))
-        })
+        let visits = Dictionary(
+            uniqueKeysWithValues: list.places.enumerated()
+                .map { index, place in
+                    (place.restaurantID, start.addingTimeInterval(Double(index) * 86_400))
+                })
         let progress = ListProgress(list: list, visits: visits)
 
         #expect(progress.isComplete)

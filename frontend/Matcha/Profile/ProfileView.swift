@@ -28,15 +28,21 @@ struct ProfileView: View {
                     )
 
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: statColumns)) {
-                        StatColumn(value: profile.liked, label: LocalizedStringResource(
-                            "liked", comment: "Profile: stat label under the number of places liked"
-                        ))
-                        StatColumn(value: profile.saved, label: LocalizedStringResource(
-                            "saved", comment: "Profile: stat label under the number of places saved"
-                        ))
-                        StatColumn(value: profile.reviews, label: LocalizedStringResource(
-                            "reviews", comment: "Profile: stat label under the number of reviews written"
-                        ))
+                        StatColumn(
+                            value: profile.liked,
+                            label: LocalizedStringResource(
+                                "liked", comment: "Profile: stat label under the number of places liked"
+                            ))
+                        StatColumn(
+                            value: profile.saved,
+                            label: LocalizedStringResource(
+                                "saved", comment: "Profile: stat label under the number of places saved"
+                            ))
+                        StatColumn(
+                            value: profile.reviews,
+                            label: LocalizedStringResource(
+                                "reviews", comment: "Profile: stat label under the number of reviews written"
+                            ))
                     }
 
                     if account.isGuest {

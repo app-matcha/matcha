@@ -11,9 +11,10 @@ extension SampleData {
     /// maps.csv and photos.csv. Places missing from the dataset carry only their name, cuisine and address.
     static let listRestaurants: [Restaurant] = loadListRestaurants()
 
-    private nonisolated static func loadListRestaurants() -> [Restaurant] {
+    nonisolated private static func loadListRestaurants() -> [Restaurant] {
         guard let url = Bundle.main.url(forResource: "ListRestaurants", withExtension: "json"),
-              let data = try? Data(contentsOf: url) else { return [] }
+            let data = try? Data(contentsOf: url)
+        else { return [] }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         return ((try? decoder.decode([RestaurantResponse].self, from: data)) ?? []).map(\.restaurant)

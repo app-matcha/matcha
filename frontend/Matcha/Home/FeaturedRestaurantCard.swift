@@ -72,7 +72,7 @@ struct FeaturedRestaurantCard: View {
                             .init(color: .black.opacity(0.45), location: 0),
                             .init(color: .clear, location: 0.25),
                             .init(color: .clear, location: 0.45),
-                            .init(color: .black.opacity(0.8), location: 1)
+                            .init(color: .black.opacity(0.8), location: 1),
                         ],
                         startPoint: .top,
                         endPoint: .bottom

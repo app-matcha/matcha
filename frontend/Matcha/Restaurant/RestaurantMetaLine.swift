@@ -18,10 +18,11 @@ struct RestaurantMetaLine: View {
                     .accessibilityHidden(true)
                 Text(rating, format: .number.precision(.fractionLength(1)))
                     .foregroundStyle(.v2Text)
-                    .accessibilityLabel(Text(
-                        "Rated \(rating, format: .number.precision(.fractionLength(1))) out of 5",
-                        comment: "Restaurant detail: VoiceOver label of the rating, e.g. Rated 4.5 out of 5"
-                    ))
+                    .accessibilityLabel(
+                        Text(
+                            "Rated \(rating, format: .number.precision(.fractionLength(1))) out of 5",
+                            comment: "Restaurant detail: VoiceOver label of the rating, e.g. Rated 4.5 out of 5"
+                        ))
                 if cuisine != nil || hasPrice { Separator() }
             }
             if let cuisine {

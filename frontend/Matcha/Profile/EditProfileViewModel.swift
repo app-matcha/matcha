@@ -52,11 +52,15 @@ final class EditProfileViewModel {
                 "That username is taken.",
                 comment: "Edit profile: error under the username field when someone else has it"
             )
-        } catch let problem as APIProblem where problem.code == "invalid_request"
-            && problem.detail?.hasPrefix("username") == true {
+        } catch let problem as APIProblem
+            where problem.code == "invalid_request"
+            && problem.detail?.hasPrefix("username") == true
+        {
             usernameError = Self.usernameRules
-        } catch let problem as APIProblem where problem.code == "invalid_request"
-            && problem.detail?.hasPrefix("name") == true {
+        } catch let problem as APIProblem
+            where problem.code == "invalid_request"
+            && problem.detail?.hasPrefix("name") == true
+        {
             nameError = Self.nameRules
         } catch {
             saveError = LocalizedStringResource(

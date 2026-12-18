@@ -109,8 +109,8 @@ struct PhotoViewer<Photo: View>: View {
 }
 
 #Preview {
-    PhotoViewer(count: 3, subtitle: Text(verbatim: "Solar dos Presuntos")) {
-        Text(verbatim: "Dish \($0 + 1)")
+    PhotoViewer(count: 3, subtitle: Text(verbatim: "Solar dos Presuntos")) { index in
+        Text(verbatim: "Dish \(index + 1)")
     } photo: { _ in
         Color.orange
     }

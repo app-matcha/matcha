@@ -33,8 +33,8 @@ struct RestaurantDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if restaurant.photoCount > 0 {
-                        RestaurantPhotoPager(restaurant: restaurant, transition: photoTransition) {
-                            viewer = .photos($0)
+                        RestaurantPhotoPager(restaurant: restaurant, transition: photoTransition) { index in
+                            viewer = .photos(index)
                         }
                     }
 
@@ -50,10 +50,11 @@ struct RestaurantDetailView: View {
                                     "What to order",
                                     comment: "Restaurant detail: section title"
                                 ),
-                                trailing: hidden ? Text(
-                                    "See all \(restaurant.dishes.count)",
-                                    comment: "Restaurant detail: opens every dish, e.g. See all 14"
-                                ) : nil,
+                                trailing: hidden
+                                    ? Text(
+                                        "See all \(restaurant.dishes.count)",
+                                        comment: "Restaurant detail: opens every dish, e.g. See all 14"
+                                    ) : nil,
                                 action: hidden ? { isDishGridShown = true } : nil
                             )
                         }
@@ -83,28 +84,29 @@ struct RestaurantDetailView: View {
                             },
                             action: restaurant.menuURL.map { url in { openURL(url) } }
                         )
-                            .padding(.horizontal, .screenMargin)
-                            .padding(.bottom, 16)
-                        MenuSection(photoURLs: restaurant.menuPhotoURLs, transition: photoTransition) {
-                            viewer = .menu($0)
+                        .padding(.horizontal, .screenMargin)
+                        .padding(.bottom, 16)
+                        MenuSection(photoURLs: restaurant.menuPhotoURLs, transition: photoTransition) { index in
+                            viewer = .menu(index)
                         }
-                            .padding(.bottom, 24)
+                        .padding(.bottom, 24)
                     } else if let menuURL = restaurant.menuURL {
                         LinkRow(
                             systemImage: "menucard.fill",
                             text: Text("Full menu", comment: "Restaurant detail: opens the restaurant's menu page")
                         ) { openURL(menuURL) }
-                            .linkCard()
-                            .padding(.horizontal, .screenMargin)
-                            .padding(.bottom, 24)
+                        .linkCard()
+                        .padding(.horizontal, .screenMargin)
+                        .padding(.bottom, 24)
                     }
 
                     if !restaurant.address.isEmpty || ContactCard.phoneURL(restaurant.phone) != nil {
                         VStack(alignment: .leading, spacing: 16) {
-                            SectionHeader(title: LocalizedStringResource(
-                                "When & where",
-                                comment: "Restaurant detail: section title"
-                            ))
+                            SectionHeader(
+                                title: LocalizedStringResource(
+                                    "When & where",
+                                    comment: "Restaurant detail: section title"
+                                ))
                             ContactCard(restaurant: restaurant)
                         }
                         .padding(.horizontal, .screenMargin)
@@ -113,8 +115,8 @@ struct RestaurantDetailView: View {
                 }
             }
             .background(.v2Bg)
-            .onScrollGeometryChange(for: Bool.self) {
-                $0.contentOffset.y + $0.contentInsets.top > Self.heroHeight - 120
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top > Self.heroHeight - 120
             } action: { _, past in
                 isPastHero = past
             }
@@ -220,7 +222,8 @@ struct RestaurantDetailView: View {
                     .accessibilityAddTraits(.isHeader)
 
                 if restaurant.rating != nil || restaurant.priceRange != nil || restaurant.priceLevel > 0
-                    || !restaurant.cuisineTags.isEmpty {
+                    || !restaurant.cuisineTags.isEmpty
+                {
                     RestaurantMetaLine(restaurant: restaurant)
                 }
 

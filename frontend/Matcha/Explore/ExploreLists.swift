@@ -61,7 +61,7 @@ struct ExploreLists: View {
             if !viewModel.otherLists.isEmpty {
                 ListShelf(lists: viewModel.otherLists)
             }
-            if viewModel.hot.isEmpty && viewModel.new.isEmpty && viewModel.lists.isEmpty {
+            if viewModel.hot.isEmpty, viewModel.new.isEmpty, viewModel.lists.isEmpty {
                 Text("Lists are coming soon", comment: "Explore: shown when there are no shelves or lists yet")
                     .font(.matchaBodyStrong)
                     .foregroundStyle(.v2Text2)

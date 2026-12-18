@@ -59,32 +59,40 @@ struct SwipeDeck: View {
         // clear of the bars, and the insets are the gap between that place and the screen. Not a `Color`: a colour
         // used as a view runs into the safe area by itself, which made the slot the whole screen.
         VStack { Spacer(minLength: 0) }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slot = $0 }
-        .overlay {
-            // NOTE: measured inside ignoresSafeArea, where the frame is the full screen; outside it reads the slot.
-            deck(insets: insets)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen = $0 }
-                .ignoresSafeArea()
-        }
-        .onChange(of: cards.first?.id) {
-            photoIndex = 0
-            if focusesNextCard {
-                focusesNextCard = false
-                focusedCardID = cards.first?.id
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGRect.self) { geometry in
+                geometry.frame(in: .global)
+            } action: { newValue in
+                slot = newValue
             }
-        }
-        .onChange(of: pendingAction) {
-            guard let pendingAction else { return }
-            self.pendingAction = nil
-            commit(pendingAction)
-        }
-        .task(id: cards.prefix(depth).map(\.id)) {
-            // NOTE: every photo of the cards in reach, so paging through a card or swiping to the next never waits.
-            PhotoLoader.shared.prefetch(cards.prefix(depth).flatMap(\.photoURLs))
-        }
-        .sensoryFeedback(.impact(weight: .light), trigger: cards.count) { old, new in new < old }
+            .overlay {
+                // NOTE: measured inside ignoresSafeArea, where the frame is the full screen; outside it reads the slot.
+                deck(insets: insets)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onGeometryChange(for: CGRect.self) { geometry in
+                        geometry.frame(in: .global)
+                    } action: { newValue in
+                        screen = newValue
+                    }
+                    .ignoresSafeArea()
+            }
+            .onChange(of: cards.first?.id) {
+                photoIndex = 0
+                if focusesNextCard {
+                    focusesNextCard = false
+                    focusedCardID = cards.first?.id
+                }
+            }
+            .onChange(of: pendingAction) {
+                guard let pendingAction else { return }
+                self.pendingAction = nil
+                commit(pendingAction)
+            }
+            .task(id: cards.prefix(depth).map(\.id)) {
+                // NOTE: every photo of the cards in reach, so paging through a card or swiping to the next never waits.
+                PhotoLoader.shared.prefetch(cards.prefix(depth).flatMap(\.photoURLs))
+            }
+            .sensoryFeedback(.impact(weight: .light), trigger: cards.count) { old, new in new < old }
     }
 
     private func deck(insets: EdgeInsets) -> some View {
@@ -125,13 +133,15 @@ struct SwipeDeck: View {
                 .highPriorityGesture(drag, including: isTop ? .all : .subviews)
                 .allowsHitTesting(isTop && !isFlyingOut)
                 .accessibilityHidden(!isTop)
-                .modifier(DeckCardAccessibility(
-                    restaurant: restaurant,
-                    photoIndex: isTop ? $photoIndex : .constant(0),
-                    focusedCardID: $focusedCardID,
-                    onSwipe: commitFromAccessibility,
-                    onOpen: { onOpen(restaurant) }
-                ))
+                .modifier(
+                    DeckCardAccessibility(
+                        restaurant: restaurant,
+                        photoIndex: isTop ? $photoIndex : .constant(0),
+                        focusedCardID: $focusedCardID,
+                        onSwipe: commitFromAccessibility,
+                        onOpen: { onOpen(restaurant) }
+                    )
+                )
                 .transition(.opacity)
             }
         }
@@ -182,11 +192,12 @@ struct SwipeDeck: View {
             offset = .zero
             return
         }
-        let target = switch action {
-        case .like: CGSize(width: size.width * 1.5, height: offset.height)
-        case .skip: CGSize(width: -size.width * 1.5, height: offset.height)
-        case .save: CGSize(width: offset.width, height: -size.height * 1.5)
-        }
+        let target =
+            switch action {
+            case .like: CGSize(width: size.width * 1.5, height: offset.height)
+            case .skip: CGSize(width: -size.width * 1.5, height: offset.height)
+            case .save: CGSize(width: offset.width, height: -size.height * 1.5)
+            }
         withAnimation(.easeOut(duration: 0.25)) {
             offset = target
             isFlyingOut = true
@@ -204,11 +215,13 @@ struct SwipeDeck: View {
 
     /// A save is announced by its toast.
     private func announce(_ action: SwipeAction) {
-        let message: String? = switch action {
-        case .like: String(localized: "Liked", comment: "Home: VoiceOver announcement after liking the top card")
-        case .skip: String(localized: "Skipped", comment: "Home: VoiceOver announcement after skipping the top card")
-        case .save: nil
-        }
+        let message: String? =
+            switch action {
+            case .like: String(localized: "Liked", comment: "Home: VoiceOver announcement after liking the top card")
+            case .skip:
+                String(localized: "Skipped", comment: "Home: VoiceOver announcement after skipping the top card")
+            case .save: nil
+            }
         if let message {
             AccessibilityNotification.Announcement(message).post()
         }
