@@ -19,6 +19,8 @@ tags:
 - name: Bookings
 - name: Rewards
 - name: Internal
+- name: Admin
+  description: The admin page at /admin. Only accounts whose email is in MATCHA_ADMIN_EMAILS get past 403.
 paths:
   /v1/me:
     get:
@@ -1131,6 +1133,440 @@ paths:
           description: Switching protocols
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /v1/admin/config:
+    get:
+      tags:
+      - Admin
+      operationId: adminConfig
+      summary: What the admin page needs to sign in
+      description: The Supabase URL and its publishable key, which are public. The admin page at /admin signs in with
+        an email code and sends the session's access token to the other /v1/admin endpoints.
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - supabase_url
+                - supabase_anon_key
+                properties:
+                  supabase_url:
+                    type: string
+                  supabase_anon_key:
+                    type: string
+  /v1/admin/me:
+    get:
+      tags:
+      - Admin
+      operationId: adminMe
+      summary: The signed-in admin
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  email:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/restaurants:
+    get:
+      tags:
+      - Admin
+      operationId: adminListRestaurants
+      summary: Places in any status, last changed first
+      parameters:
+      - name: q
+        in: query
+        required: false
+        description: Part of the name or slug
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - draft
+          - live
+          - paused
+          - closed
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRestaurantPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Admin
+      operationId: adminCreateRestaurant
+      summary: Add a place no scrape found, as a draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+                location:
+                  oneOf:
+                  - $ref: '#/components/schemas/Point'
+                  - type: 'null'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRestaurant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/restaurants/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - Admin
+      operationId: adminGetRestaurant
+      summary: Everything a curator can see and change on a place
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRestaurant'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - Admin
+      operationId: adminUpdateRestaurant
+      summary: Save a place
+      description: The whole set of fields is sent. Fields that did not change are left alone; for a live place, the
+        ones that changed are announced with restaurant.updated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRestaurantInput'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRestaurant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/restaurants/{id}/publish:
+    post:
+      tags:
+      - Admin
+      operationId: adminPublishRestaurant
+      summary: Publish a draft or paused place
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRestaurant'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The place is missing something to publish (code not_publishable, with missing) or is not a
+            draft or paused (code invalid_transition)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/admin/restaurants/{id}/pause:
+    post:
+      tags:
+      - Admin
+      operationId: adminPauseRestaurant
+      summary: Hide a live place from the app
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRestaurant'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Only a live place can be paused; code invalid_transition
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/admin/restaurants/{id}/close:
+    post:
+      tags:
+      - Admin
+      operationId: adminCloseRestaurant
+      summary: Mark a place as closed for good
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type:
+                  - string
+                  - 'null'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRestaurant'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/photos:
+    post:
+      tags:
+      - Admin
+      operationId: adminUploadPhoto
+      summary: Upload a photo for a place, a dish or a menu
+      description: Stores the photo in the public restaurant-photos bucket and returns its URL, which the place is
+        then saved with.
+      parameters:
+      - name: restaurant_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG, WebP or HEIC, up to 20 MB
+      responses:
+        '201':
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - url
+                properties:
+                  url:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/lists:
+    get:
+      tags:
+      - Admin
+      operationId: adminListLists
+      summary: Every list in any status
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminListRow'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/lists/{slug}:
+    parameters:
+    - name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+    get:
+      tags:
+      - Admin
+      operationId: adminGetList
+      summary: One list as its file writes it, with each place's photos to pick from
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - Admin
+      operationId: adminSaveList
+      summary: Create or replace a list
+      description: Works like importing its YAML file. A list asked to be live stays a draft while anything stops it,
+        and the issues say what.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminListInput'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - issues
+                - list
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - draft
+                    - live
+                    - archived
+                  issues:
+                    type: array
+                    items:
+                      type: string
+                  list:
+                    $ref: '#/components/schemas/AdminList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags:
+      - Admin
+      operationId: adminDeleteList
+      summary: Delete a list for good
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /health:
     get:
       tags:
@@ -1183,6 +1619,12 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The account is not an admin; code is forbidden
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     NotFound:
       description: Not found
       content:
@@ -1208,6 +1650,11 @@ components:
         code:
           type: string
           description: Machine-readable reason, for example account_required
+        missing:
+          type: array
+          description: With code not_publishable, what the place still needs to go live
+          items:
+            type: string
     Point:
       type: object
       required:
@@ -2066,3 +2513,514 @@ components:
                 - unanimous
                 - majority
                 - tie_break
+    AdminRestaurantRow:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - status
+      - missing
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+          - draft
+          - live
+          - paused
+          - closed
+        area:
+          type: string
+        hero_photo_url:
+          type: string
+        highlight:
+          type: string
+          enum:
+          - hot
+          - new
+        source:
+          type: string
+        external_id:
+          type: string
+        missing:
+          type: array
+          description: What stops the place from going live, as publish names it
+          items:
+            type: string
+    AdminRestaurantPage:
+      type: object
+      required:
+      - total
+      - items
+      properties:
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminRestaurantRow'
+    AdminHours:
+      type: object
+      required:
+      - weekday
+      - opens_minute
+      - closes_minute
+      properties:
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: 1 is Monday
+        opens_minute:
+          type: integer
+          minimum: 0
+          maximum: 1439
+        closes_minute:
+          type: integer
+          minimum: 1
+          maximum: 1440
+          description: At or before opens_minute when it closes after midnight
+    AdminDish:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+        price_cents:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        photo_url:
+          type:
+          - string
+          - 'null'
+    AdminRestaurant:
+      type: object
+      required:
+      - id
+      - slug
+      - status
+      - name
+      - photos
+      - menu_photos
+      - dishes
+      - tags
+      - hours
+      - missing
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+          enum:
+          - draft
+          - live
+          - paused
+          - closed
+        status_reason:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        website:
+          type: string
+        location:
+          $ref: '#/components/schemas/Point'
+        area_id:
+          type: string
+        area_name:
+          type: string
+        price_level:
+          type: integer
+          minimum: 1
+          maximum: 4
+        price_range:
+          type: string
+        menu_url:
+          type: string
+        booking_url:
+          type: string
+        booking_provider:
+          type: string
+        hero_photo_url:
+          type: string
+        photos:
+          type: array
+          description: The gallery in order; lists number these from 2, the hero photo is 1
+          items:
+            type: string
+        menu_photos:
+          type: array
+          items:
+            type: string
+        dishes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminDish'
+        tags:
+          type: array
+          description: Tag slugs
+          items:
+            type: string
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminHours'
+        highlight:
+          type: string
+          enum:
+          - hot
+          - new
+        missing:
+          type: array
+          items:
+            type: string
+        source:
+          type: string
+        external_id:
+          type: string
+        published_at:
+          type: string
+          format: date-time
+        verified_at:
+          type: string
+          format: date-time
+    AdminRestaurantInput:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+        address:
+          type:
+          - string
+          - 'null'
+        phone:
+          type:
+          - string
+          - 'null'
+        website:
+          type:
+          - string
+          - 'null'
+        location:
+          oneOf:
+          - $ref: '#/components/schemas/Point'
+          - type: 'null'
+        price_level:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 4
+        price_range:
+          type:
+          - string
+          - 'null'
+          description: Such as €15–20 or €50+
+        menu_url:
+          type:
+          - string
+          - 'null'
+        booking_url:
+          type:
+          - string
+          - 'null'
+        hero_photo_url:
+          type:
+          - string
+          - 'null'
+          description: Can change but not be cleared
+        photos:
+          type: array
+          items:
+            type: string
+        menu_photos:
+          type: array
+          items:
+            type: string
+        dishes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminDish'
+        tags:
+          type: array
+          items:
+            type: string
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminHours'
+        highlight:
+          type:
+          - string
+          - 'null'
+          enum:
+          - hot
+          - new
+          - null
+    AdminListRow:
+      type: object
+      required:
+      - slug
+      - city
+      - kind
+      - status
+      - title
+      - featured
+      - position
+      - place_count
+      - issues
+      properties:
+        slug:
+          type: string
+        city:
+          type: string
+        kind:
+          type: string
+          enum:
+          - ranked
+          - tagged
+        status:
+          type: string
+          enum:
+          - draft
+          - live
+          - archived
+        title:
+          type: string
+        featured:
+          type: boolean
+        position:
+          type: integer
+        place_count:
+          type: integer
+        starts_at:
+          type: string
+          format: date
+        ends_at:
+          type: string
+          format: date
+        badge:
+          type: string
+        issues:
+          type: array
+          items:
+            type: string
+        cover_photo_url:
+          type: string
+          description: The cover photo, else the first place's first picked photo
+    AdminListPlace:
+      type: object
+      required:
+      - restaurant
+      - name
+      - layout
+      - blurb
+      - photos
+      - photo_urls
+      properties:
+        restaurant:
+          type: string
+          description: The place's slug
+        place_id:
+          type: string
+        name:
+          type: string
+        tag:
+          type: string
+        layout:
+          type: string
+          enum:
+          - lead
+          - inset
+          - pair
+        blurb:
+          type: string
+        order:
+          type: string
+        photos:
+          type: array
+          description: Photo numbers picked for the list, in order
+          items:
+            type: integer
+        restaurant_id:
+          type: string
+          format: uuid
+        restaurant_status:
+          type: string
+        photo_urls:
+          type: array
+          description: The place's photos to pick from; the first is photo 1
+          items:
+            type: string
+    AdminList:
+      type: object
+      required:
+      - slug
+      - city
+      - kind
+      - status
+      - title
+      - featured
+      - position
+      - issues
+      - places
+      properties:
+        slug:
+          type: string
+        city:
+          type: string
+        kind:
+          type: string
+          enum:
+          - ranked
+          - tagged
+        status:
+          type: string
+          enum:
+          - draft
+          - live
+          - archived
+        checked:
+          type: string
+          format: date
+        title:
+          type: string
+        lede:
+          type: string
+        closing:
+          type: string
+        cover:
+          type: string
+          description: <restaurant slug>/<photo number>
+        starts_at:
+          type: string
+          format: date
+          description: First day shown, in Lisbon
+        ends_at:
+          type: string
+          format: date
+          description: Last day shown, in Lisbon
+        badge:
+          type: string
+        featured:
+          type: boolean
+        position:
+          type: integer
+        issues:
+          type: array
+          items:
+            type: string
+        places:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminListPlace'
+    AdminListInput:
+      type: object
+      description: The fields of a list file, as in the dataset's lists/*.yaml. Dates are days in Lisbon.
+      properties:
+        slug:
+          type:
+          - string
+          - 'null'
+        city:
+          type: string
+        kind:
+          type: string
+          enum:
+          - ranked
+          - tagged
+        status:
+          type: string
+          enum:
+          - draft
+          - live
+          - archived
+        checked:
+          type:
+          - string
+          - 'null'
+        title:
+          type: string
+        lede:
+          type:
+          - string
+          - 'null'
+        closing:
+          type:
+          - string
+          - 'null'
+        cover:
+          type:
+          - string
+          - 'null'
+        starts_at:
+          type:
+          - string
+          - 'null'
+        ends_at:
+          type:
+          - string
+          - 'null'
+        badge:
+          type:
+          - string
+          - 'null'
+        featured:
+          type: boolean
+        position:
+          type: integer
+        places:
+          type: array
+          items:
+            type: object
+            properties:
+              restaurant:
+                type: string
+              place_id:
+                type:
+                - string
+                - 'null'
+              name:
+                type:
+                - string
+                - 'null'
+              tag:
+                type:
+                - string
+                - 'null'
+              layout:
+                type: string
+                enum:
+                - lead
+                - inset
+                - pair
+              blurb:
+                type:
+                - string
+                - 'null'
+              order:
+                type:
+                - string
+                - 'null'
+              photos:
+                type: array
+                items:
+                  type: integer

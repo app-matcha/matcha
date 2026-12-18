@@ -29,6 +29,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
     producer:
@@ -78,6 +82,9 @@ matcha:
   supabase:
     url: ${SUPABASE_URL:http://127.0.0.1:54331}
     service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
+    anon-key: ${SUPABASE_ANON_KEY:}
+  admin:
+    emails: ${MATCHA_ADMIN_EMAILS:}
   apple:
     team-id: ${APPLE_TEAM_ID:}
     key-id: ${APPLE_KEY_ID:}

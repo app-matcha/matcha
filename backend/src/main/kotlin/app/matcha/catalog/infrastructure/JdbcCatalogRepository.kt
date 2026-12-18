@@ -291,6 +291,54 @@ class JdbcCatalogRepository(
         }
     }
 
+    override fun browse(
+        text: String?,
+        status: RestaurantStatus?,
+        limit: Int,
+        offset: Int,
+    ): Pair<Int, List<UUID>> {
+        val where =
+            """
+            where (cast(:status as text) is null or r.status = cast(:status as text))
+              and (cast(:pattern as text) is null or r.name ilike cast(:pattern as text) or r.slug ilike cast(:pattern as text))
+            """.trimIndent()
+        val pattern =
+            text
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { "%" + it.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" }
+        val total =
+            jdbc
+                .sql("select count(*) from catalog_restaurant r $where")
+                .param("status", status?.value, java.sql.Types.VARCHAR)
+                .param("pattern", pattern, java.sql.Types.VARCHAR)
+                .query(Int::class.java)
+                .single()
+        val ids =
+            jdbc
+                .sql("select r.id from catalog_restaurant r $where order by r.updated_at desc, r.name limit :limit offset :offset")
+                .param("status", status?.value, java.sql.Types.VARCHAR)
+                .param("pattern", pattern, java.sql.Types.VARCHAR)
+                .param("limit", limit)
+                .param("offset", offset)
+                .query { rs, _ -> rs.getObject("id", UUID::class.java) }
+                .list()
+        return total to ids
+    }
+
+    override fun setHighlight(
+        id: UUID,
+        kind: Highlight?,
+    ) {
+        jdbc.sql("delete from catalog_highlight where restaurant_id = ?").param(id).update()
+        if (kind != null) {
+            jdbc
+                .sql("insert into catalog_highlight (restaurant_id, kind) values (?, ?)")
+                .params(id, kind.value)
+                .update()
+        }
+    }
+
     override fun storedPhoto(
         key: String,
         sourceUrl: String,

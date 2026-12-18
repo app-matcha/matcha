@@ -35,6 +35,8 @@ x-backend-env: &backend-env
   DATABASE_URL: jdbc:postgresql://db.${SUPABASE_PROJECT_REF:?}.supabase.co:5432/postgres?sslmode=verify-full&sslrootcert=/etc/matcha/supabase-ca.crt
   DATABASE_USER: ${DATABASE_USER:-postgres}
   SUPABASE_URL: https://${SUPABASE_PROJECT_REF}.supabase.co
+  SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+  MATCHA_ADMIN_EMAILS: ${MATCHA_ADMIN_EMAILS:-}
   KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:?}
   MANAGEMENT_ADDRESS: 0.0.0.0
 
