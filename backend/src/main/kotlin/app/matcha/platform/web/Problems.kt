@@ -1,5 +1,9 @@
 package app.matcha.platform.web
 
+import app.matcha.platform.errors.ApplicationException
+import app.matcha.platform.errors.ConflictException
+import app.matcha.platform.errors.InvalidRequestException
+import app.matcha.platform.errors.NotFoundException
 import app.matcha.platform.security.AccountClosedException
 import app.matcha.platform.security.AccountRequiredException
 import jakarta.servlet.http.HttpServletResponse
@@ -16,31 +20,6 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 
-open class ProblemException(
-    val status: HttpStatus,
-    val code: String,
-    message: String,
-    /** Extra members of the problem body, such as what is missing. */
-    val properties: Map<String, Any> = emptyMap(),
-    cause: Throwable? = null,
-) : RuntimeException(message, cause)
-
-class NotFoundException(
-    message: String,
-) : ProblemException(HttpStatus.NOT_FOUND, "not_found", message)
-
-class BadRequestException(
-    code: String,
-    message: String,
-) : ProblemException(HttpStatus.BAD_REQUEST, code, message)
-
-class ConflictException(
-    code: String,
-    message: String,
-    properties: Map<String, Any> = emptyMap(),
-    cause: Throwable? = null,
-) : ProblemException(HttpStatus.CONFLICT, code, message, properties, cause)
-
 @RestControllerAdvice
 class Problems : ResponseEntityExceptionHandler() {
     @ExceptionHandler(AccountRequiredException::class)
@@ -53,8 +32,16 @@ class Problems : ResponseEntityExceptionHandler() {
             .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer error=\"invalid_token\"")
             .body(problem(HttpStatus.UNAUTHORIZED, "account_closed", e.message))
 
-    @ExceptionHandler(ProblemException::class)
-    fun problem(e: ProblemException) = problem(e.status, e.code, e.message).apply { e.properties.forEach(::setProperty) }
+    @ExceptionHandler(ApplicationException::class)
+    fun problem(e: ApplicationException): ProblemDetail {
+        val status =
+            when (e) {
+                is NotFoundException -> HttpStatus.NOT_FOUND
+                is InvalidRequestException -> HttpStatus.BAD_REQUEST
+                is ConflictException -> HttpStatus.CONFLICT
+            }
+        return problem(status, e.code, e.message).apply { e.properties.forEach(::setProperty) }
+    }
 
     override fun handleExceptionInternal(
         ex: Exception,

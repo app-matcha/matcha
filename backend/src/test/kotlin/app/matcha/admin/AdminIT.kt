@@ -162,6 +162,18 @@ class AdminIT(
                 status { isBadRequest() }
                 jsonPath("$.code") { value("invalid_request") }
             }
+
+        place.put("price_level", 2)
+        place.putArray("hours").addObject().put("weekday", 8).put("opens_minute", 720).put("closes_minute", 900)
+        mvc
+            .put("/v1/admin/restaurants/$id") {
+                header("Authorization", admin)
+                contentType = MediaType.APPLICATION_JSON
+                content = mapper.writeValueAsString(place)
+            }.andExpect {
+                status { isBadRequest() }
+                jsonPath("$.code") { value("invalid_request") }
+            }
     }
 
     @Test

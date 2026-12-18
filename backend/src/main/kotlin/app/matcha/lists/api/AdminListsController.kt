@@ -6,7 +6,7 @@ import app.matcha.lists.application.AdminListView
 import app.matcha.lists.application.ListAdmin
 import app.matcha.lists.application.ListFile
 import app.matcha.lists.application.ListFilePlace
-import app.matcha.platform.web.BadRequestException
+import app.matcha.platform.errors.InvalidRequestException
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -108,7 +108,7 @@ class AdminListsController(
         text: String,
     ): LocalDate = runCatching { LocalDate.parse(text) }.getOrNull() ?: invalid(field)
 
-    private fun invalid(field: String): Nothing = throw BadRequestException("invalid_request", "$field must be a date such as 2026-12-31")
+    private fun invalid(field: String): Nothing = throw InvalidRequestException("$field must be a date such as 2026-12-31")
 
     private fun String?.blankToNull() = this?.trim()?.takeIf { it.isNotEmpty() }
 }

@@ -20,9 +20,9 @@ import app.matcha.catalog.domain.OpeningInterval
 import app.matcha.catalog.domain.RestaurantDetails
 import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.TagKind
-import app.matcha.platform.web.NotFoundException
-import app.matcha.platform.web.coordinates
-import app.matcha.platform.web.requireValidRequest
+import app.matcha.catalog.pointOf
+import app.matcha.platform.errors.NotFoundException
+import app.matcha.platform.errors.requireValidRequest
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -109,7 +109,7 @@ class CatalogQueries(
     private fun point(
         lat: Double?,
         lng: Double?,
-    ): GeoPoint? = coordinates(lat, lng)?.let { (latitude, longitude) -> GeoPoint(latitude, longitude) }
+    ): GeoPoint? = pointOf(lat, lng)?.let { GeoPoint(it.lat, it.lng) }
 
     fun tags(): List<TagView> = catalog.tags().map { TagView(it.id, it.kind.value, it.slug, it.label) }
 

@@ -3,17 +3,16 @@ package app.matcha.discovery.application
 import app.matcha.catalog.CardCandidate
 import app.matcha.catalog.CardQuery
 import app.matcha.catalog.MatchReason
-import app.matcha.catalog.Point
 import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.RestaurantCards
 import app.matcha.catalog.RestaurantTraits
+import app.matcha.catalog.pointOf
 import app.matcha.discovery.DeckServed
 import app.matcha.discovery.domain.DeckScore
 import app.matcha.discovery.domain.Taste
 import app.matcha.interactions.DeckExclusions
-import app.matcha.platform.web.coordinates
-import app.matcha.platform.web.invalidRequest
-import app.matcha.platform.web.requireValidRequest
+import app.matcha.platform.errors.InvalidRequestException
+import app.matcha.platform.errors.requireValidRequest
 import com.fasterxml.jackson.annotation.JsonUnwrapped
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -65,7 +64,7 @@ class DeckService(
         filters: DeckFilters,
         limit: Int,
     ): DeckView {
-        val near = coordinates(lat, lng)?.let { (latitude, longitude) -> Point(latitude, longitude) }
+        val near = pointOf(lat, lng)
         val hasArea = areaId != null
         val hasLocation = near != null
         requireValidRequest(hasArea != hasLocation) { "Give area_id, or lat and lng" }
@@ -75,7 +74,7 @@ class DeckService(
         requireValidRequest(limit in 1..MAX_CARDS) { "limit must be between 1 and $MAX_CARDS" }
         requireValidRequest(filters.prices.all { it in 1..MAX_PRICE }) { "prices must be between 1 and $MAX_PRICE" }
         val diets =
-            filters.dietary.map { DIETS[it] ?: throw invalidRequest("dietary must be vegetarian, vegan or gluten_free") }
+            filters.dietary.map { DIETS[it] ?: throw InvalidRequestException("dietary must be vegetarian, vegan or gluten_free") }
         val taste = tastes.taste(userId)
         val asked =
             CardQuery(

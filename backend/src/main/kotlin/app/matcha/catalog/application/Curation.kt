@@ -14,7 +14,9 @@ import app.matcha.catalog.domain.PublishRules
 import app.matcha.catalog.domain.Restaurant
 import app.matcha.catalog.domain.RestaurantInfo
 import app.matcha.catalog.domain.RestaurantStatus
-import app.matcha.platform.web.NotFoundException
+import app.matcha.platform.errors.InvalidRequestException
+import app.matcha.platform.errors.NotFoundException
+import app.matcha.platform.errors.requireValidRequest
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -68,8 +70,10 @@ class Curation(
     ) {
         val restaurant = locked(id)
         val clean = name.trim()
-        require(clean.isNotEmpty()) { "A place needs a name" }
-        require(location == null || (location.lat in -MAX_LATITUDE..MAX_LATITUDE && location.lng in -MAX_LONGITUDE..MAX_LONGITUDE)) {
+        requireValidRequest(clean.isNotEmpty()) { "A place needs a name" }
+        requireValidRequest(
+            location == null || (location.lat in -MAX_LATITUDE..MAX_LATITUDE && location.lng in -MAX_LONGITUDE..MAX_LONGITUDE),
+        ) {
             "Latitude must be between -90 and 90 and longitude between -180 and 180"
         }
         val changed =
@@ -90,7 +94,7 @@ class Curation(
         val restaurant = locked(id)
         val tags = catalog.tagsBySlug(slugs)
         val unknown = slugs.toSet() - tags.map { it.slug }.toSet()
-        require(unknown.isEmpty()) { "Unknown tags: ${unknown.joinToString()}" }
+        requireValidRequest(unknown.isEmpty()) { "Unknown tags: ${unknown.joinToString()}" }
         catalog.replaceTags(id, tags.map { it.id })
         announce(restaurant, listOf("tags"))
     }
@@ -107,7 +111,9 @@ class Curation(
                 website = info.website?.trim()?.ifEmpty { null },
                 priceLevel = info.priceLevel,
             )
-        require(clean.priceLevel == null || clean.priceLevel in 1..MAX_PRICE_LEVEL) { "Price level must be between 1 and $MAX_PRICE_LEVEL" }
+        requireValidRequest(clean.priceLevel == null || clean.priceLevel in 1..MAX_PRICE_LEVEL) {
+            "Price level must be between 1 and $MAX_PRICE_LEVEL"
+        }
         clean.website?.let { requireWebUrl(it) }
         val changed =
             buildList {
@@ -128,8 +134,10 @@ class Curation(
         hours: List<OpeningInterval>,
     ) {
         val restaurant = locked(id)
-        require(hours.none { it.opensMinute == it.closesMinute }) { "An opening interval cannot open and close at the same minute" }
-        require(hours.distinctBy { it.weekday to it.opensMinute }.size == hours.size) { "Opening intervals must not repeat" }
+        requireValidRequest(
+            hours.none { it.opensMinute == it.closesMinute },
+        ) { "An opening interval cannot open and close at the same minute" }
+        requireValidRequest(hours.distinctBy { it.weekday to it.opensMinute }.size == hours.size) { "Opening intervals must not repeat" }
         val order = compareBy<OpeningInterval>({ it.weekday }, { it.opensMinute })
         val current =
             catalog
@@ -148,7 +156,10 @@ class Curation(
         provider: String? = null,
     ): Boolean {
         val restaurant = locked(id)
-        val link = url?.takeIf { it.isNotBlank() }?.let(BookingLinks::normalise)
+        val link =
+            url?.takeIf { it.isNotBlank() }?.let {
+                BookingLinks.normalise(it) ?: throw InvalidRequestException("Booking links must be https links")
+            }
         val name = link?.let { provider?.let(BookingLinks::providerName) ?: BookingLinks.provider(it) }
         if (link == restaurant.bookingUrl && name == restaurant.bookingProvider) return false
         catalog.save(restaurant.copy(bookingUrl = link, bookingProvider = name))
@@ -162,7 +173,7 @@ class Curation(
         menuUrl: String?,
     ) {
         val restaurant = locked(id)
-        require(priceRange == null || PRICE_RANGE.matches(priceRange)) { "Price ranges look like €15–20 or €50+" }
+        requireValidRequest(priceRange == null || PRICE_RANGE.matches(priceRange)) { "Price ranges look like €15–20 or €50+" }
         menuUrl?.let { requireWebUrl(it) }
         val changed =
             buildList {
@@ -209,7 +220,7 @@ class Curation(
         dishes: List<Dish>,
     ) {
         val restaurant = locked(id)
-        require(
+        requireValidRequest(
             dishes.all {
                 it.name.isNotBlank() && (it.priceCents == null || it.priceCents >= 0)
             },
@@ -229,14 +240,14 @@ class Curation(
 
     private fun requireWebUrl(url: String) {
         val uri = runCatching { URI(url) }.getOrNull()
-        require(uri != null && uri.scheme in setOf("https", "http") && !uri.host.isNullOrBlank() && uri.userInfo == null) {
+        requireValidRequest(uri != null && uri.scheme in setOf("https", "http") && !uri.host.isNullOrBlank() && uri.userInfo == null) {
             "Websites must be absolute http or https URLs"
         }
     }
 
     private fun requireHttps(url: String) {
         val uri = runCatching { URI(url) }.getOrNull()
-        require(uri != null && uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null) {
+        requireValidRequest(uri != null && uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null) {
             "Photo URLs must be absolute https URLs"
         }
     }

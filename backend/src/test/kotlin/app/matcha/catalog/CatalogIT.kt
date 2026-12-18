@@ -13,6 +13,7 @@ import app.matcha.ingestion.ScrapeRows
 import app.matcha.ingestion.application.ImportReport
 import app.matcha.ingestion.application.PlaceImport
 import app.matcha.ingestion.domain.PlaceFormat
+import app.matcha.platform.errors.InvalidRequestException
 import app.matcha.platform.events.Topic
 import app.matcha.support.Contracts
 import app.matcha.support.IntegrationTest
@@ -168,10 +169,10 @@ class CatalogIT(
         val (_, id) = importDraft()
         val bad = listOf("http://photos.matcha.test/a.jpg", "https://", "javascript:alert(1)", "https://user@photos.matcha.test/a.jpg")
         bad.forEach { url ->
-            assertThatThrownBy { curation.setHeroPhoto(id, url) }.isInstanceOf(IllegalArgumentException::class.java)
+            assertThatThrownBy { curation.setHeroPhoto(id, url) }.isInstanceOf(InvalidRequestException::class.java)
         }
         assertThatThrownBy { curation.setDishes(id, listOf(Dish("Bacalhau", 1800, "http://photos.matcha.test/b.jpg"))) }
-            .isInstanceOf(IllegalArgumentException::class.java)
+            .isInstanceOf(InvalidRequestException::class.java)
     }
 
     @Test
@@ -258,10 +259,10 @@ class CatalogIT(
             RestaurantInfo(null, null, "ftp://forno.pt", null),
             RestaurantInfo(null, null, "https://user@forno.pt", null),
         ).forEach { info ->
-            assertThatThrownBy { curation.setInfo(id, info) }.isInstanceOf(IllegalArgumentException::class.java)
+            assertThatThrownBy { curation.setInfo(id, info) }.isInstanceOf(InvalidRequestException::class.java)
         }
         assertThatThrownBy { curation.setHours(id, listOf(OpeningInterval(1, 720, 720))) }
-            .isInstanceOf(IllegalArgumentException::class.java)
+            .isInstanceOf(InvalidRequestException::class.java)
         curation.setInfo(id, RestaurantInfo("  Rua Augusta 1  ", "", "https://forno.pt", 3))
         val row = jdbc.queryForMap("select address, phone, website, price_level from catalog_restaurant where id = ?", id)
         assertThat(row)

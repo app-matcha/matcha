@@ -4,8 +4,8 @@ import app.matcha.catalog.CuratorPlace
 import app.matcha.catalog.RestaurantPhotos
 import app.matcha.lists.domain.CuratedList
 import app.matcha.lists.domain.ListRepository
-import app.matcha.platform.web.BadRequestException
-import app.matcha.platform.web.NotFoundException
+import app.matcha.platform.errors.InvalidRequestException
+import app.matcha.platform.errors.NotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -123,10 +123,10 @@ class ListAdmin(
         file: ListFile,
     ): AdminListSaved {
         if (file.slug != null && file.slug.trim() != slug) {
-            throw BadRequestException("invalid_request", "The slug in the body must match the one in the path")
+            throw InvalidRequestException("The slug in the body must match the one in the path")
         }
         val result = import.run(listOf(file.copy(slug = slug))).single()
-        if (result.status == null) throw BadRequestException("invalid_list", result.issues.joinToString("; "))
+        if (result.status == null) throw InvalidRequestException(result.issues.joinToString("; "), "invalid_list")
         return AdminListSaved(result.status, result.issues, list(slug))
     }
 

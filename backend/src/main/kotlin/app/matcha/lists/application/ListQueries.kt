@@ -7,7 +7,7 @@ import app.matcha.interactions.SavedPlaces
 import app.matcha.lists.domain.CuratedList
 import app.matcha.lists.domain.ListItem
 import app.matcha.lists.domain.ListRepository
-import app.matcha.platform.web.NotFoundException
+import app.matcha.platform.errors.NotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock

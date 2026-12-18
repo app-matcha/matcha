@@ -17,11 +17,10 @@ import app.matcha.catalog.domain.RestaurantDetails
 import app.matcha.catalog.domain.RestaurantInfo
 import app.matcha.catalog.domain.RestaurantStatus
 import app.matcha.catalog.domain.Slugs
-import app.matcha.platform.web.BadRequestException
-import app.matcha.platform.web.ConflictException
-import app.matcha.platform.web.NotFoundException
-import app.matcha.platform.web.invalidRequest
-import app.matcha.platform.web.requireValidRequest
+import app.matcha.platform.errors.ConflictException
+import app.matcha.platform.errors.InvalidRequestException
+import app.matcha.platform.errors.NotFoundException
+import app.matcha.platform.errors.requireValidRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -132,7 +131,7 @@ class CatalogAdmin(
         val wanted =
             status?.takeIf { it.isNotBlank() }?.let { value ->
                 RestaurantStatus.entries.firstOrNull { it.value == value }
-                    ?: throw invalidRequest("status must be draft, live, paused or closed")
+                    ?: throw InvalidRequestException("status must be draft, live, paused or closed")
             }
         val (total, ids) = catalog.browse(text, wanted, limit.coerceIn(1, MAX_PAGE_SIZE), offset.coerceAtLeast(0))
         val highlights = catalog.highlights(ids)
@@ -170,7 +169,7 @@ class CatalogAdmin(
     /** A place that no scrape found, such as a new opening. It starts as a draft. */
     fun create(input: NewPlaceInput): AdminRestaurantView {
         val name = input.name.trim()
-        require(name.isNotEmpty()) { "A place needs a name" }
+        requireValidRequest(name.isNotEmpty()) { "A place needs a name" }
         val id = UUID.randomUUID()
         catalog.insert(NewRestaurant(id, uniqueSlug(name), name, MANUAL, id.toString()))
         input.location?.let { curation.setPlace(id, name, GeoPoint(it.lat, it.lng)) }
@@ -188,7 +187,7 @@ class CatalogAdmin(
         curation.setMenu(id, input.priceRange.blankToNull(), input.menuUrl.blankToNull())
         val booking = input.bookingUrl.blankToNull()
         if (booking != r.bookingUrl) curation.setBookingLink(id, booking)
-        curation.setHours(id, input.hours.map { OpeningInterval(it.weekday, it.opensMinute, it.closesMinute) })
+        curation.setHours(id, input.hours.map(::openingInterval))
         val tags =
             input.tags
                 .map { it.trim() }
@@ -197,8 +196,7 @@ class CatalogAdmin(
         if (tags.toSet() != current.tags.map { it.slug }.toSet()) curation.setTags(id, tags)
         val hero = input.heroPhotoUrl.blankToNull()
         if (hero != r.heroPhotoUrl) {
-            require(hero != null) { "A place keeps its hero photo; pick another one instead" }
-            curation.setHeroPhoto(id, hero)
+            curation.setHeroPhoto(id, hero ?: throw InvalidRequestException("A place keeps its hero photo; pick another one instead"))
         }
         val gallery = input.photos.map { it.trim() }.filter { it.isNotEmpty() }
         if (gallery != current.photoUrls) curation.setPhotos(id, gallery)
@@ -208,10 +206,17 @@ class CatalogAdmin(
         if (dishes != current.dishes) curation.setDishes(id, dishes)
         val highlight =
             input.highlight.blankToNull()?.let {
-                Highlight.fromValue(it) ?: throw invalidRequest("highlight must be hot, new or empty")
+                Highlight.fromValue(it) ?: throw InvalidRequestException("highlight must be hot, new or empty")
             }
         if (highlight != catalog.highlights(listOf(id))[id]) catalog.setHighlight(id, highlight)
         return restaurant(id)
+    }
+
+    private fun openingInterval(hours: AdminHours): OpeningInterval {
+        requireValidRequest(hours.weekday in 1..OpeningInterval.DAYS_PER_WEEK) { "weekday must be 1 to 7" }
+        requireValidRequest(hours.opensMinute in 0 until OpeningInterval.MINUTES_PER_DAY) { "opens_minute must be within the day" }
+        requireValidRequest(hours.closesMinute in 1..OpeningInterval.MINUTES_PER_DAY) { "closes_minute must be within the day" }
+        return OpeningInterval(hours.weekday, hours.opensMinute, hours.closesMinute)
     }
 
     fun publish(id: UUID): AdminRestaurantView {
@@ -255,7 +260,7 @@ class CatalogAdmin(
         if (restaurantId != null && !catalog.exists(restaurantId)) throw NotFoundException(NO_SUCH_RESTAURANT)
         val key = "curated/${restaurantId ?: "shared"}/${UUID.randomUUID()}"
         return photos.upload(key, bytes, type!!)
-            ?: throw BadRequestException("photo_storage_unavailable", "Photo storage is not set up on this server")
+            ?: throw InvalidRequestException("Photo storage is not set up on this server", "photo_storage_unavailable")
     }
 
     @Transactional(readOnly = true)

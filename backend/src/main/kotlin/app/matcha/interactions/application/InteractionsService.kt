@@ -15,9 +15,9 @@ import app.matcha.interactions.SwipeUndone
 import app.matcha.interactions.domain.InteractionsRepository
 import app.matcha.interactions.domain.Swipe
 import app.matcha.interactions.domain.SwipeAction
-import app.matcha.platform.web.NotFoundException
-import app.matcha.platform.web.invalidRequest
-import app.matcha.platform.web.requireValidRequest
+import app.matcha.platform.errors.InvalidRequestException
+import app.matcha.platform.errors.NotFoundException
+import app.matcha.platform.errors.requireValidRequest
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.modulith.events.ApplicationModuleListener
 import org.springframework.stereotype.Service
@@ -65,7 +65,7 @@ class InteractionsService(
         val swipes =
             inputs.map { input ->
                 val action =
-                    SwipeAction.fromValue(input.action) ?: throw invalidRequest("action must be like, skip or save")
+                    SwipeAction.fromValue(input.action) ?: throw InvalidRequestException("action must be like, skip or save")
                 Swipe(input.id, userId, input.restaurantId, action, input.deckId, input.position, input.dwellMs, input.clientTs)
             }
         val accepted = swipes.filter { restaurants.exists(it.restaurantId) }

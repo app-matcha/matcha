@@ -13,11 +13,11 @@ import app.matcha.identity.domain.Profile
 import app.matcha.identity.domain.ProfileRepository
 import app.matcha.identity.domain.ProfileRules
 import app.matcha.identity.domain.UsernameTakenException
+import app.matcha.platform.errors.ConflictException
+import app.matcha.platform.errors.InvalidRequestException
 import app.matcha.platform.security.AccessTokens
 import app.matcha.platform.security.AccountClosedException
 import app.matcha.platform.security.CurrentUser
-import app.matcha.platform.web.BadRequestException
-import app.matcha.platform.web.ConflictException
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -204,7 +204,7 @@ class ProfileService(
     }
 
     private fun invalidGuestToken() =
-        BadRequestException("invalid_guest_token", "The guest token is invalid, expired or not a guest session")
+        InvalidRequestException("The guest token is invalid, expired or not a guest session", "invalid_guest_token")
 
     private fun completeOnboarding(profile: Profile): Profile {
         if (!profile.canCompleteOnboarding) return profile
@@ -217,7 +217,7 @@ class ProfileService(
     private fun invalid(
         field: String,
         rule: String,
-    ): Nothing = throw BadRequestException("invalid_request", "$field must be $rule")
+    ): Nothing = throw InvalidRequestException("$field must be $rule")
 
     private fun view(profile: Profile): MeView {
         val counts = activity.ifAvailable?.counts(profile.userId)

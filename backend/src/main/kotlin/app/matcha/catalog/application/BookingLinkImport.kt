@@ -1,7 +1,7 @@
 package app.matcha.catalog.application
 
+import app.matcha.catalog.domain.BookingLinks
 import app.matcha.catalog.domain.CatalogRepository
-import app.matcha.platform.web.NotFoundException
 import org.springframework.stereotype.Service
 import java.util.UUID
 
@@ -65,16 +65,11 @@ class BookingLinkImport(
         url: String,
     ): RowResult {
         val remove = url.equals(REMOVE, ignoreCase = true)
-        return try {
-            when {
-                !curation.setBookingLink(id, url.takeUnless { remove }) -> RowResult.UNCHANGED
-                remove -> RowResult.REMOVED
-                else -> RowResult.SET
-            }
-        } catch (ignored: IllegalArgumentException) {
-            RowResult.INVALID
-        } catch (ignored: NotFoundException) {
-            RowResult.UNKNOWN
+        return when {
+            !remove && BookingLinks.normalise(url) == null -> RowResult.INVALID
+            !curation.setBookingLink(id, url.takeUnless { remove }) -> RowResult.UNCHANGED
+            remove -> RowResult.REMOVED
+            else -> RowResult.SET
         }
     }
 

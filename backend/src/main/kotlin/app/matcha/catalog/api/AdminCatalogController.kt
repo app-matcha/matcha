@@ -5,11 +5,8 @@ import app.matcha.catalog.application.AdminRestaurantPage
 import app.matcha.catalog.application.AdminRestaurantView
 import app.matcha.catalog.application.CatalogAdmin
 import app.matcha.catalog.application.NewPlaceInput
-import app.matcha.platform.web.Problems
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
-import org.springframework.http.ProblemDetail
-import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -82,7 +79,4 @@ class AdminCatalogController(
         @RequestPart("file") file: MultipartFile,
         @RequestParam(name = "restaurant_id", required = false) restaurantId: UUID?,
     ): UploadedPhoto = UploadedPhoto(admin.upload(restaurantId, file.bytes, file.contentType))
-
-    @ExceptionHandler(IllegalArgumentException::class)
-    fun invalid(e: IllegalArgumentException): ProblemDetail = Problems.problem(HttpStatus.BAD_REQUEST, "invalid_request", e.message)
 }
