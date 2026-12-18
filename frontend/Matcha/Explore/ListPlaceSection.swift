@@ -12,17 +12,29 @@ struct ListPlaceSection: View {
     let rank: Int?
     let isVisited: Bool
 
+    /// The photos open the restaurant page too, not only the name above them.
+    private var route: RestaurantRoute { RestaurantRoute(restaurantID: place.restaurantID) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if place.layout == .lead {
-                ListLeadPhoto(place: place, rank: rank, isVisited: isVisited)
+                NavigationLink(value: route) {
+                    ListLeadPhoto(place: place, rank: rank, isVisited: isVisited)
+                }
+                .buttonStyle(.plain)
                 ListPlaceHeadline(place: place, rank: nil, showsTag: false)
                     .padding(.horizontal, .screenMargin)
             } else {
                 ListPlaceHeadline(place: place, rank: rank, showsTag: true)
                     .padding(.horizontal, .screenMargin)
-                ListInsetPhotos(photos: Array(place.photos.prefix(place.layout == .pair ? 2 : 1)), isVisited: isVisited)
-                    .padding(.horizontal, .screenMargin)
+                NavigationLink(value: route) {
+                    ListInsetPhotos(
+                        photos: Array(place.photos.prefix(place.layout == .pair ? 2 : 1)),
+                        isVisited: isVisited
+                    )
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, .screenMargin)
             }
             VStack(alignment: .leading, spacing: 16) {
                 Text(verbatim: place.blurb)

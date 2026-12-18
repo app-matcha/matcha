@@ -113,15 +113,7 @@ struct BadgeEarnedView: View {
     }
 
     private func placePhoto(_ place: ListPlace) -> some View {
-        Group {
-            if let photo = place.photos.first {
-                Image(photo)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Color.v2Subtle
-            }
-        }
+        ListPhoto(url: place.photos.first, showsIcon: false)
         .frame(width: 48, height: 48)
         .clipShape(.circle)
         .overlay { Circle().strokeBorder(.white, lineWidth: 3) }

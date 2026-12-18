@@ -137,9 +137,7 @@ struct ExploreSearchView: View {
                     onOpenPlace(place)
                 } label: {
                     SearchResultRow(title: Text(verbatim: place.name), subtitle: Text(verbatim: place.metaLine)) {
-                        if let photo = place.photos.first {
-                            Image(photo).resizable().scaledToFill()
-                        }
+                        ListPhoto(url: place.photos.first, showsIcon: false)
                     }
                 }
                 .buttonStyle(.plain)
@@ -158,7 +156,7 @@ struct ExploreSearchView: View {
                             comment: "Explore search: under a matching list; the value is its number of places"
                         )
                     ) {
-                        Image(list.cover).resizable().scaledToFill()
+                        ListPhoto(url: list.cover, showsIcon: false)
                     }
                 }
                 .buttonStyle(.plain)

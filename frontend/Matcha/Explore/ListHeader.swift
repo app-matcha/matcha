@@ -14,11 +14,7 @@ struct ListHeader: View {
     var body: some View {
         Color.clear
             .frame(height: height)
-            .overlay {
-                Image(progress.list.cover)
-                    .resizable()
-                    .scaledToFill()
-            }
+            .overlay { ListPhoto(url: progress.list.cover) }
             .overlay(PhotoScrim())
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 6) {

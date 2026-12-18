@@ -68,4 +68,21 @@ struct RestaurantServiceTests {
         #expect(restaurant?.name == "Forno da Graça")
         #expect(restaurant?.photos.count == 5)
     }
+
+    @Test func everyListPlaceOpensARestaurantPage() {
+        let service = RestaurantService(scenario: .normal, delay: .zero)
+        for place in SampleData.lists.flatMap(\.places) {
+            let restaurant = service.restaurant(id: place.restaurantID)
+            #expect(restaurant?.address.isEmpty == false, "\(place.restaurantID) has no address")
+            #expect(restaurant?.photoURLs.isEmpty == place.photos.isEmpty, "\(place.restaurantID) photos differ")
+        }
+    }
+
+    @Test func listRestaurantCarriesDatasetDetails() throws {
+        let restaurant = try #require(SampleData.listRestaurants.first { $0.id == "karater-georgian-bistro" })
+        #expect(restaurant.address.hasPrefix("R. do Diário de Notícias 65"))
+        #expect(!restaurant.phone.isEmpty)
+        #expect(restaurant.hours.count == 7)
+        #expect(!restaurant.dishes.isEmpty)
+    }
 }

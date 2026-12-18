@@ -13,13 +13,7 @@ struct PlaceSquareCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Color.v2Subtle
                 .aspectRatio(1, contentMode: .fit)
-                .overlay {
-                    if let photo = place.photos.first {
-                        Image(photo)
-                            .resizable()
-                            .scaledToFill()
-                    }
-                }
+                .overlay { ListPhoto(url: place.photos.first) }
                 .clipShape(.rect(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: place.name)

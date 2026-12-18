@@ -25,10 +25,8 @@ struct ShareCard: View {
                 .padding(.horizontal, 20)
             HStack(spacing: -10) {
                 ForEach(progress.list.places) { place in
-                    if let photo = place.photos.first {
-                        Image(photo)
-                            .resizable()
-                            .scaledToFill()
+                    if let url = place.photos.first {
+                        RemotePhoto(url: url)
                             .frame(width: 34, height: 34)
                             .clipShape(.circle)
                             .overlay { Circle().strokeBorder(.white, lineWidth: 2) }

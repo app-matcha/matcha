@@ -12,11 +12,7 @@ struct FeaturedListCard: View {
     var body: some View {
         Color.clear
             .aspectRatio(16 / 10, contentMode: .fit)
-            .overlay {
-                Image(progress.list.cover)
-                    .resizable()
-                    .scaledToFill()
-            }
+            .overlay { ListPhoto(url: progress.list.cover) }
             .overlay(PhotoScrim())
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 6) {

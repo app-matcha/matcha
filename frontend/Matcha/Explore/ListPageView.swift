@@ -10,6 +10,10 @@ struct ListPageView: View {
     let progress: ListProgress
     let keepReading: [PlaceList]
 
+    /// Once the cover has scrolled away the bar gets its background and title, so text never runs under its buttons.
+    @State private var isPastHeader = false
+    @ScaledMetric(relativeTo: .largeTitle) private var headerHeight = 360.0
+
     private var list: PlaceList { progress.list }
 
     var body: some View {
@@ -57,9 +61,17 @@ struct ListPageView: View {
             }
             .padding(.bottom, 32)
         }
+        .onScrollGeometryChange(for: Bool.self) {
+            $0.contentOffset.y + $0.contentInsets.top > headerHeight - 120
+        } action: { _, past in
+            isPastHeader = past
+        }
         .ignoresSafeArea(edges: .top)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .background(.v2Bg)
+        .navigationTitle(isPastHeader ? Text(verbatim: list.title) : Text(verbatim: ""))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackgroundVisibility(isPastHeader ? .automatic : .hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ShareLink(item: shareMessage) {

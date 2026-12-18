@@ -7,31 +7,15 @@ import Foundation
 
 extension SampleData {
     /// The places on the sample lists, so their restaurant pages open without the backend.
-    static let listRestaurants: [Restaurant] = {
-        var seen = Set<Restaurant.ID>()
-        return lists.flatMap(\.places).filter { seen.insert($0.restaurantID).inserted }.map(restaurant(for:))
-    }()
+    /// ListRestaurants.json holds them in the backend's restaurant detail shape, generated from the dataset repo's
+    /// maps.csv and photos.csv. Places missing from the dataset carry only their name, cuisine and address.
+    static let listRestaurants: [Restaurant] = loadListRestaurants()
 
-    private nonisolated static func restaurant(for place: ListPlace) -> Restaurant {
-        Restaurant(
-            id: place.restaurantID,
-            name: place.name,
-            category: nil,
-            cuisine: LocalizedStringResource(stringLiteral: place.cuisine),
-            priceLevel: place.priceLevel ?? 0,
-            neighbourhood: "",
-            rating: nil,
-            reviewCount: nil,
-            distance: nil,
-            closesAt: nil,
-            tasteFit: nil,
-            highlight: nil,
-            summary: nil,
-            matchReasons: [],
-            dishes: [],
-            photos: place.photos,
-            address: "",
-            phone: ""
-        )
+    private nonisolated static func loadListRestaurants() -> [Restaurant] {
+        guard let url = Bundle.main.url(forResource: "ListRestaurants", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return [] }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return ((try? decoder.decode([RestaurantResponse].self, from: data)) ?? []).map(\.restaurant)
     }
 }

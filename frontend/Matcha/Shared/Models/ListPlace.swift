@@ -4,7 +4,7 @@
 //
 
 import CoreLocation
-import DeveloperToolsSupport
+import Foundation
 
 nonisolated struct ListPlace: Identifiable, Sendable {
     enum Layout: Sendable {
@@ -28,7 +28,8 @@ nonisolated struct ListPlace: Identifiable, Sendable {
     let layout: Layout
     let blurb: String
     let order: String?
-    let photos: [ImageResource]
+    /// Empty for places the dataset doesn't have yet.
+    let photos: [URL]
 
     var id: Restaurant.ID { restaurantID }
 

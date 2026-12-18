@@ -12,11 +12,7 @@ struct ListCard: View {
     var body: some View {
         Color.clear
             .aspectRatio(3 / 2, contentMode: .fit)
-            .overlay {
-                Image(list.cover)
-                    .resizable()
-                    .scaledToFill()
-            }
+            .overlay { ListPhoto(url: list.cover) }
             .overlay(PhotoScrim())
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 2) {
