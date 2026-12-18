@@ -57,7 +57,13 @@ class ExploreIT(
         val hotNear = restaurants.published("Explore Hot Near", at.first + 0.001 to at.second)
         val new = restaurants.published("Explore New", at)
         val plain = restaurants.published("Explore Plain", at)
-        highlights.run(listOf(HighlightRow(hotFar.toString(), "hot"), HighlightRow(hotNear.toString(), "hot"), HighlightRow(new.toString(), "new")))
+        highlights.run(
+            listOf(
+                HighlightRow(hotFar.toString(), "hot"),
+                HighlightRow(hotNear.toString(), "hot"),
+                HighlightRow(new.toString(), "new"),
+            ),
+        )
 
         val shelves = get("/v1/explore", "lat" to at.first.toString(), "lng" to at.second.toString())
 
@@ -82,8 +88,8 @@ class ExploreIT(
         val near = restaurants.published("Zzramen Near", at)
         val bySushi = restaurants.published("Searchable Sushi Spot", at, tags = listOf("sushi"))
 
-        assertThat(get("/v1/search", "q" to "zzRAMEN", "lat" to at.first.toString(), "lng" to at.second.toString()).ids())
-            .containsExactly(near, far)
+        val byName = get("/v1/search", "q" to "zzRAMEN", "lat" to at.first.toString(), "lng" to at.second.toString())
+        assertThat(byName.ids()).containsExactly(near, far)
         assertThat(get("/v1/search", "q" to "sushi", "limit" to "50").ids()).contains(bySushi)
     }
 
