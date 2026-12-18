@@ -11,7 +11,7 @@ import Foundation
         case loading, failed, loaded
     }
 
-    static let recentSearchesKey = "exploreRecentSearches"
+    private static let recentSearchesKey = "exploreRecentSearches"
     private static let recentLimit = 5
 
     private(set) var phase = Phase.loading
@@ -24,11 +24,19 @@ import Foundation
     private(set) var matchingPlaces: [ListPlace] = []
     private(set) var recentSearches: [String]
     private(set) var searchResult: ExploreSearchResult?
-    var query = ""
+    var query = "" {
+        didSet {
+            if query != oldValue { searchRun += 1 }
+        }
+    }
 
     private let service: ListsService
     private let defaults: UserDefaults
     private var near: CLLocationCoordinate2D?
+    /// The query `matchingPlaces` was found for.
+    private var matchedQuery: String?
+    /// Counts searches and changes to the query, so a search that comes back after the user has moved on is dropped.
+    private var searchRun = 0
 
     init(service: ListsService = .init(), defaults: UserDefaults = .standard) {
         self.service = service
@@ -107,37 +115,58 @@ import Foundation
         return lists.filter { $0.title.localizedStandardContains(trimmedQuery) }
     }
 
+    /// False until something is typed, which is when recent searches show.
+    var hasQuery: Bool {
+        !trimmedQuery.isEmpty
+    }
+
+    /// True once the lookup for what is typed has come back with nothing to suggest.
+    var findsNothing: Bool {
+        matchedQuery == trimmedQuery && trimmedQuery.count >= ListsService.minimumSearchLength
+            && suggestedCuisine == nil && matchingPlaces.isEmpty && matchingLists.isEmpty
+    }
+
     /// Finds the places for what is typed so far.
     func search() async {
         let text = trimmedQuery
         guard !text.isEmpty else {
             matchingPlaces = []
+            matchedQuery = nil
             return
         }
-        let found = (try? await service.search(text, near: near)) ?? []
-        if text == trimmedQuery { matchingPlaces = found }
-    }
-
-    /// Shows every place of `cuisine` on the map.
-    func showCuisine(_ cuisine: String) async {
-        remember(cuisine)
-        let found = (try? await service.search(cuisine, near: near)) ?? []
-        searchResult = ExploreSearchResult(title: cuisine, places: found)
+        // A lookup that fails or is cancelled leaves the matches that were showing.
+        guard let found = try? await service.search(text, near: near), text == trimmedQuery else { return }
+        matchingPlaces = found
+        matchedQuery = text
     }
 
     /// Runs the typed query: every place whose name or cuisine matches.
-    func submit() async {
-        let text = trimmedQuery
-        guard !text.isEmpty else { return }
-        remember(text)
-        let found = (try? await service.search(text, near: near)) ?? []
-        searchResult = ExploreSearchResult(title: text, places: found)
+    ///
+    /// - Returns: False if nothing was typed or the user moved on before the search came back.
+    func submit() async -> Bool {
+        await show(trimmedQuery)
+    }
+
+    /// Shows every place of `cuisine` on the map.
+    func showCuisine(_ cuisine: String) async -> Bool {
+        await show(cuisine)
     }
 
     /// A recent search runs again as it was typed.
-    func runRecent(_ text: String) async {
+    func runRecent(_ text: String) async -> Bool {
         query = text
-        await submit()
+        return await show(text)
+    }
+
+    private func show(_ text: String) async -> Bool {
+        guard !text.isEmpty else { return false }
+        remember(text)
+        searchRun += 1
+        let run = searchRun
+        let found = (try? await service.search(text, near: near)) ?? []
+        guard run == searchRun else { return false }
+        searchResult = ExploreSearchResult(title: text, places: found)
+        return true
     }
 
     func remember(_ text: String) {
@@ -148,8 +177,10 @@ import Foundation
     }
 
     func clearSearch() {
+        searchRun += 1
         searchResult = nil
         query = ""
         matchingPlaces = []
+        matchedQuery = nil
     }
 }

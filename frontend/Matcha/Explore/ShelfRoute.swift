@@ -6,7 +6,7 @@
 import Foundation
 
 /// One of Explore's shelves, opened as a page with See all.
-nonisolated enum ShelfRoute: Hashable {
+nonisolated enum ShelfRoute: Hashable, CaseIterable {
     case hot, new
 
     var title: LocalizedStringResource {

@@ -12,7 +12,7 @@ struct ExploreView: View {
     @State private var path = NavigationPath()
     @State private var isExpanded = false
     @State private var isSearching = false
-    @State private var sheetHeight = 0.0
+    @State private var mapBottomInset = 0.0
     @State private var keyboardTop = Double.infinity
     @State private var topInset = 0.0
     /// Half a map pin, with room for its ring and shadow.
@@ -22,12 +22,12 @@ struct ExploreView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ZStack {
+            ZStack(alignment: .top) {
                 ExploreMap(pins: pins, position: $position, scope: mapScope) { place in
                     path.append(RestaurantRoute(restaurantID: place.restaurantID))
                 }
                 // Keeps the Apple Maps logo, Legal link and automatic framing above the sheet.
-                .safeAreaPadding(.bottom, sheetHeight)
+                .safeAreaPadding(.bottom, mapBottomInset)
                 // NOTE: automatic framing fits the pins' points, not their photos, so without this margin the pins
                 // nearest an edge show only half, cut off by the sheet or the status bar.
                 .safeAreaPadding(pinMargin)
@@ -38,7 +38,7 @@ struct ExploreView: View {
 
                 ExploreSheet(
                     isExpanded: $isExpanded,
-                    visibleHeight: $sheetHeight,
+                    mapBottomInset: $mapBottomInset,
                     keyboardTop: isSearching ? keyboardTop : .infinity,
                     topInset: topInset
                 ) {
@@ -59,12 +59,11 @@ struct ExploreView: View {
                 } content: {
                     if isSearching {
                         ExploreSearchSuggestions(viewModel: viewModel) { place in
-                            path.append(RestaurantRoute(restaurantID: place.restaurantID))
+                            open(RestaurantRoute(restaurantID: place.restaurantID))
                         } onOpenList: { list in
-                            path.append(ListRoute(listID: list.id))
+                            open(ListRoute(listID: list.id))
                         } onSearch: {
-                            isSearching = false
-                            withAnimation(animation) { isExpanded = false }
+                            showResults()
                         }
                     } else if let result = viewModel.searchResult {
                         ExploreSearchResults(result: result)
@@ -72,7 +71,7 @@ struct ExploreView: View {
                         ExploreLists(
                             viewModel: viewModel,
                             onSeeAll: { path.append($0) },
-                            onRetry: { await viewModel.load(near: await LocationService.shared.current()) }
+                            onRetry: load
                         )
                     }
                 } accessory: {
@@ -80,14 +79,14 @@ struct ExploreView: View {
                         .buttonBorderShape(.circle)
                         .tint(.v2Text)
                 }
-                .accessibilityAction(.escape) { if isSearching { cancelSearch() } }
+                .accessibilityAction(.escape, lower)
                 // Laid out from the top of the screen, so the expanded sheet covers the status bar itself.
                 .ignoresSafeArea(edges: .top)
-                // NOTE: the sheet keeps its stops when the keyboard opens, so it doesn't jump up and drop back down;
-                // the content gets room for the keyboard instead.
-                .ignoresSafeArea(.keyboard)
             }
-            .onGeometryChange(for: Double.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+            // NOTE: the whole screen keeps its size when the keyboard opens, and the sheet's content gets room for
+            // the keyboard instead. Were only the sheet to ignore the keyboard, the screen around it would shrink
+            // and the sheet, now the taller of the two, would be placed partly above the top of the screen.
+            .ignoresSafeArea(.keyboard)
             .mapScope(mapScope)
             .toolbarVisibility(.hidden, for: .navigationBar)
             .onChange(of: isSearching) { _, searching in
@@ -107,7 +106,9 @@ struct ExploreView: View {
             .onChange(of: pins.map(\.id)) {
                 withAnimation(animation) { position = .automatic }
             }
-            .task { await viewModel.load(near: await LocationService.shared.current()) }
+            // NOTE: the task runs again each time a pushed page pops; reloading then would move the map and the lists
+            // under the user.
+            .task { if viewModel.phase != .loaded { await load() } }
             .navigationDestination(for: RestaurantRoute.self) { RestaurantDetailView(route: $0) }
             .navigationDestination(for: ShelfRoute.self) { ShelfPageView(route: $0, places: viewModel.places(on: $0)) }
             .navigationDestination(for: ListRoute.self) { route in
@@ -119,6 +120,8 @@ struct ExploreView: View {
                 }
             }
         }
+        // NOTE: read outside the screen's own layout, where the status bar's height doesn't change with the keyboard.
+        .onGeometryChange(for: Double.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
     }
 
     private var pins: [ListPlace] {
@@ -129,9 +132,33 @@ struct ExploreView: View {
         reduceMotion ? nil : .snappy
     }
 
+    private func load() async {
+        await viewModel.load(near: await LocationService.shared.current())
+    }
+
     private func submit() {
         Task {
-            await viewModel.submit()
+            if await viewModel.submit() { showResults() }
+        }
+    }
+
+    /// Lowers the sheet onto the search that just ran, so its pins show.
+    private func showResults() {
+        isSearching = false
+        withAnimation(animation) { isExpanded = false }
+    }
+
+    /// Lowers the keyboard before a page is pushed, so the push doesn't have to take it away mid-transition.
+    private func open(_ route: some Hashable) {
+        isSearching = false
+        path.append(route)
+    }
+
+    /// VoiceOver's escape gesture: out of search first, then down from over the map.
+    private func lower() {
+        if isSearching {
+            cancelSearch()
+        } else if isExpanded {
             withAnimation(animation) { isExpanded = false }
         }
     }

@@ -12,22 +12,7 @@ struct ShelfPageView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                ForEach(places) { place in
-                    NavigationLink(value: RestaurantRoute(restaurantID: place.restaurantID)) {
-                        SearchResultRow(
-                            title: Text(verbatim: place.name),
-                            subtitle: Text(verbatim: place.metaLine)
-                                .accessibilityLabel(Text(verbatim: place.spokenMetaLine))
-                        ) {
-                            ListPhoto(url: place.photos.first, showsIcon: false)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, .screenMargin)
-            .padding(.vertical, 8)
+            PlaceResultList(places: places)
         }
         .background(.v2Bg)
         .navigationTitle(Text(route.title))

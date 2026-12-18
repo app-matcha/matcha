@@ -8,7 +8,6 @@ import SwiftUI
 /// The sheet's content when no search is shown: the hot and new shelves, then the lists.
 struct ExploreLists: View {
     let viewModel: ExploreViewModel
-    /// Called with the shelf whose See all was tapped.
     let onSeeAll: (ShelfRoute) -> Void
     var onRetry: () async -> Void = {}
 
@@ -39,11 +38,11 @@ struct ExploreLists: View {
 
     private var shelves: some View {
         LazyVStack(alignment: .leading, spacing: 28) {
-            if !viewModel.hot.isEmpty {
-                PlaceShelf(title: ShelfRoute.hot.title, places: viewModel.hot) { onSeeAll(.hot) }
-            }
-            if !viewModel.new.isEmpty {
-                PlaceShelf(title: ShelfRoute.new.title, places: viewModel.new) { onSeeAll(.new) }
+            ForEach(ShelfRoute.allCases, id: \.self) { shelf in
+                let places = viewModel.places(on: shelf)
+                if !places.isEmpty {
+                    PlaceShelf(title: shelf.title, places: places) { onSeeAll(shelf) }
+                }
             }
             if let featured = viewModel.featuredList {
                 NavigationLink(value: ListRoute(listID: featured.id)) {

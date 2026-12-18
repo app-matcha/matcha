@@ -16,10 +16,10 @@ struct ExploreSearchSuggestions: View {
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 16) {
-            if viewModel.query.trimmingCharacters(in: .whitespaces).isEmpty {
-                recent
-            } else {
+            if viewModel.hasQuery {
                 matches
+            } else {
+                recent
             }
         }
         .padding(.horizontal, .screenMargin)
@@ -39,8 +39,7 @@ struct ExploreSearchSuggestions: View {
             ForEach(viewModel.recentSearches, id: \.self) { text in
                 Button {
                     Task {
-                        await viewModel.runRecent(text)
-                        onSearch()
+                        if await viewModel.runRecent(text) { onSearch() }
                     }
                 } label: {
                     SearchResultRow(
@@ -60,8 +59,7 @@ struct ExploreSearchSuggestions: View {
         if let cuisine = viewModel.suggestedCuisine {
             Button {
                 Task {
-                    await viewModel.showCuisine(cuisine)
-                    onSearch()
+                    if await viewModel.showCuisine(cuisine) { onSearch() }
                 }
             } label: {
                 SearchResultRow(
@@ -84,13 +82,7 @@ struct ExploreSearchSuggestions: View {
                     viewModel.remember(place.name)
                     onOpenPlace(place)
                 } label: {
-                    SearchResultRow(
-                        title: Text(verbatim: place.name),
-                        subtitle: Text(verbatim: place.metaLine)
-                            .accessibilityLabel(Text(verbatim: place.spokenMetaLine))
-                    ) {
-                        ListPhoto(url: place.photos.first, showsIcon: false)
-                    }
+                    PlaceResultRow(place: place)
                 }
                 .buttonStyle(.plain)
             }
@@ -114,8 +106,7 @@ struct ExploreSearchSuggestions: View {
                 .buttonStyle(.plain)
             }
         }
-        if viewModel.query.trimmingCharacters(in: .whitespaces).count >= 2, viewModel.suggestedCuisine == nil,
-           viewModel.matchingPlaces.isEmpty, viewModel.matchingLists.isEmpty {
+        if viewModel.findsNothing {
             ContentUnavailableView.search(text: viewModel.query)
         }
     }

@@ -13,6 +13,9 @@ final class ListsService {
         let new: [ListPlace]
     }
 
+    /// The fewest characters the server searches for.
+    static let minimumSearchLength = 2
+
     private let api: APIClient
     private let usesBackend: Bool
 
@@ -63,7 +66,7 @@ final class ListsService {
                     && seen.insert($0.restaurantID).inserted
             }
         }
-        guard text.count >= 2 else { return [] }
+        guard text.count >= Self.minimumSearchLength else { return [] }
         let response: [RestaurantResponse] = try await api.request(
             "GET",
             "v1/search",

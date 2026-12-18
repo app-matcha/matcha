@@ -45,12 +45,13 @@ struct SystemSearchBar: UIViewRepresentable {
     func updateUIView(_ searchBar: UISearchBar, context: Context) {
         context.coordinator.parent = self
         if searchBar.text != text { searchBar.text = text }
-        searchBar.placeholder = prompt
+        if searchBar.placeholder != prompt { searchBar.placeholder = prompt }
         if !isFocused && searchBar.isFirstResponder { context.coordinator.lowerKeyboard() }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISearchBar, context: Context) -> CGSize? {
-        let width = proposal.width ?? uiView.intrinsicContentSize.width
+        // NOTE: the bar has no width of its own to offer.
+        guard let width = proposal.width, width.isFinite else { return nil }
         let fitting = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         return CGSize(width: width, height: fitting.height)
     }
@@ -69,11 +70,10 @@ struct SystemSearchBar: UIViewRepresentable {
         }
 
         /// Lowers the keyboard once SwiftUI has finished the update that asked for it.
-        ///
-        /// NOTE: giving up the keyboard moves it at once, which makes the system redraw SwiftUI's views and tells us
-        /// its new frame. Inside `updateUIView` both land in the middle of SwiftUI's own update, which it reports as
-        /// a cycle and can hang on until the system kills the app.
         func lowerKeyboard() {
+            // NOTE: giving up the keyboard moves it at once, which redraws SwiftUI's views and reports its new frame.
+            // Inside `updateUIView` both land in the middle of SwiftUI's own update, which it reports as a cycle and
+            // can hang on until the system kills the app.
             Task { @MainActor in
                 guard let searchBar, !parent.isFocused, searchBar.isFirstResponder else { return }
                 searchBar.resignFirstResponder()
@@ -101,7 +101,7 @@ struct SystemSearchBar: UIViewRepresentable {
 
         func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
             searchBar.setShowsCancelButton(false, animated: true)
-            parent.isFocused = false
+            if parent.isFocused { parent.isFocused = false }
         }
 
         func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {

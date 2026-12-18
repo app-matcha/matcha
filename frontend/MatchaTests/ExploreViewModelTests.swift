@@ -61,7 +61,7 @@ struct ExploreViewModelTests {
     @Test func searchShowsOnTheMapAndIsRemembered() async throws {
         let viewModel = try await makeViewModel()
         viewModel.query = "Japanese"
-        await viewModel.submit()
+        #expect(await viewModel.submit())
 
         let pins = viewModel.pins().map(\.restaurantID)
         #expect(pins.contains("ryoshi"))

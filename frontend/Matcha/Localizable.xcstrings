@@ -925,7 +925,7 @@
       "comment" : "Explore: sheet handle that raises the list over the map"
     },
     "Show map" : {
-      "comment" : "Explore: sheet handle that lowers the list to show the map"
+      "comment" : "Explore: VoiceOver action that lowers the list to show the map"
     },
     "Still to visit: %@. Visit them before the month ends and the badge is yours." : {
       "comment" : "Ranked list: end text; the value is the names of the places left to visit"
