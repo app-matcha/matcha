@@ -6,7 +6,7 @@ import app.matcha.ingestion.ScrapeRows
 import app.matcha.ingestion.application.PlaceImport
 import app.matcha.ingestion.domain.PlaceFormat
 import app.matcha.support.IntegrationTest
-import app.matcha.support.TestPhotos
+import app.matcha.support.RecordingPhotoStore
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -22,6 +22,7 @@ class PlaceDetailsIT(
     @Autowired val format: PlaceFormat,
     @Autowired val details: PlaceDetailsImport,
     @Autowired val detailsCsv: PlaceDetailsCsv,
+    @Autowired val photoStore: RecordingPhotoStore,
     @Autowired val jdbc: JdbcTemplate,
 ) {
     @Test
@@ -144,7 +145,7 @@ class PlaceDetailsIT(
             val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
             details.run(Files.newBufferedReader(file).use { detailsCsv.read("google", it) }.rows)
         }
-        val copies = { TestPhotos.copied.filter { it.startsWith("google/$id") } }
+        val copies = { photoStore.copied.filter { it.startsWith("google/$id") } }
         val first = scrape("https://photos.example/inside.jpg")
         import.run("google", "test", format.read(StringReader(first)))
 

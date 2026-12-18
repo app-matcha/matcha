@@ -5,7 +5,7 @@ import app.matcha.catalog.application.Curation
 import app.matcha.contracts.OpenApiContractIT
 import app.matcha.ingestion.ScrapeRows
 import app.matcha.support.IntegrationTest
-import app.matcha.support.TestPhotos
+import app.matcha.support.RecordingPhotoStore
 import app.matcha.support.TestRestaurants
 import app.matcha.support.TestTokens
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
@@ -35,6 +35,7 @@ class AdminIT(
     @Autowired val photos: CuratedPhotos,
     @Autowired val jdbc: JdbcTemplate,
     @Autowired val mapper: JsonMapper,
+    @Autowired val photoStore: RecordingPhotoStore,
 ) {
     private val admin = "Bearer ${TestTokens.admin()}"
 
@@ -219,7 +220,7 @@ class AdminIT(
                 status { isCreated() }
                 jsonPath("$.url") { value(org.hamcrest.Matchers.startsWith("https://photos.test/curated/$id/")) }
             }
-        assertThat(TestPhotos.uploaded.filter { it.startsWith("curated/$id/") }).hasSize(1)
+        assertThat(photoStore.uploaded.filter { it.startsWith("curated/$id/") }).hasSize(1)
 
         mvc
             .multipart("/v1/admin/photos") {

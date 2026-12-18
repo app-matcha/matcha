@@ -1,5 +1,6 @@
 package app.matcha.catalog.application
 
+import app.matcha.catalog.domain.PhotoStorageUnavailableException
 import app.matcha.catalog.domain.PhotoStore
 import app.matcha.catalog.domain.RestaurantFinder
 import app.matcha.platform.errors.InvalidRequestException
@@ -28,8 +29,11 @@ class PhotoUploads(
         if (type == null || type !in PHOTO_TYPES) throw InvalidRequestException("Photos must be JPEG, PNG, WebP or HEIC")
         if (restaurantId != null && !finder.exists(restaurantId)) throw NotFoundException("No such restaurant")
         val key = "curated/${restaurantId ?: "shared"}/${UUID.randomUUID()}"
-        return photos.upload(key, bytes, type)
-            ?: throw InvalidRequestException("Photo storage is not set up on this server", "photo_storage_unavailable")
+        return try {
+            photos.upload(key, bytes, type)
+        } catch (e: PhotoStorageUnavailableException) {
+            throw InvalidRequestException(e.message.orEmpty(), "photo_storage_unavailable")
+        }
     }
 
     private companion object {

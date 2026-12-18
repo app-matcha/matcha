@@ -5,9 +5,11 @@ import app.matcha.platform.events.Topic
 import app.matcha.support.Contracts
 import app.matcha.support.IntegrationTest
 import app.matcha.support.KafkaRecords
+import app.matcha.support.RecordingAuthAccounts
 import app.matcha.support.TestTokens
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
 import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -19,6 +21,7 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
+import java.time.Duration
 import java.util.UUID
 
 @IntegrationTest
@@ -26,6 +29,7 @@ class IdentityIT(
     @Autowired val mvc: MockMvc,
     @Autowired val records: KafkaRecords,
     @Autowired val jdbc: JdbcTemplate,
+    @Autowired val authAccounts: RecordingAuthAccounts,
 ) {
     private fun ResultActionsDsl.matchesContract() = andExpect { match(openApi().isValid(OpenApiContractIT.validator)) }
 
@@ -343,7 +347,10 @@ class IdentityIT(
         assertThat(jdbc.queryForObject("select count(*) from identity_preferences where user_id = ?", Int::class.java, id)).isZero()
 
         assertThat(jdbc.queryForObject("select count(*) from identity_profile where user_id = ?", Int::class.java, id)).isZero()
-        awaitListenerCompleted("SupabaseAuthAdmin", id)
+        await().atMost(Duration.ofSeconds(20)).untilAsserted {
+            assertThat(authAccounts.deleted).contains(id)
+            assertThat(completedPublications("AuthAccountCleanup", id)).isOne()
+        }
 
         mvc
             .get("/v1/me") { header("Authorization", bearer(token)) }
@@ -355,20 +362,13 @@ class IdentityIT(
         mvc.delete("/v1/me") { header("Authorization", bearer(token)) }.andExpect { status { isNoContent() } }
     }
 
-    private fun awaitListenerCompleted(
+    private fun completedPublications(
         listener: String,
         userId: UUID,
-    ) {
-        val deadline =
-            System.nanoTime() +
-                java.time.Duration
-                    .ofSeconds(20)
-                    .toNanos()
-        val sql =
-            "select count(*) from event_publication_archive where listener_id like ? and serialized_event like ? and completion_date is not null"
-        while (jdbc.queryForObject(sql, Int::class.java, "%$listener%", "%$userId%") == 0) {
-            check(System.nanoTime() < deadline) { "$listener did not complete for $userId" }
-            Thread.sleep(100)
-        }
-    }
+    ) = jdbc.queryForObject(
+        "select count(*) from event_publication_archive where listener_id like ? and serialized_event like ? and completion_date is not null",
+        Int::class.java,
+        "%$listener%",
+        "%$userId%",
+    )
 }
