@@ -45,6 +45,44 @@ kotlin {
     }
 }
 
+// NOTE: patched versions of transitive dependencies with known vulnerabilities (osv-scanner in CI).
+// They apply to every configuration, the lint tools' too. Drop an entry once its parent ships the fix.
+val patchedVersions =
+    mapOf(
+        "at.yawk.lz4:lz4-java" to "1.11.4",
+        "org.xerial.snappy:snappy-java" to "1.1.10.9",
+        "com.fasterxml.jackson.core:jackson-core" to "2.22.3",
+        "com.fasterxml.jackson.core:jackson-databind" to "2.22.3",
+        "ch.qos.logback:logback-core" to "1.5.34",
+        "ch.qos.logback:logback-classic" to "1.5.34",
+        "io.opentelemetry:opentelemetry-api" to "1.67.0",
+        "io.opentelemetry:opentelemetry-context" to "1.67.0",
+    )
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        val module = "${requested.group}:${requested.name}"
+        when {
+            // org.lz4 stopped releasing; its fixes ship as the drop-in at.yawk.lz4 fork.
+            module == "org.lz4:lz4-java" -> {
+                useTarget("at.yawk.lz4:lz4-java:${patchedVersions.getValue("at.yawk.lz4:lz4-java")}")
+                because("org.lz4:lz4-java has unfixed vulnerabilities")
+            }
+
+            module == "com.google.guava:guava" -> {
+                val flavor = requested.version.orEmpty().substringAfterLast('-', "jre")
+                useVersion("33.7.2-$flavor")
+                because("GHSA-xxph-c9ww-hj94")
+            }
+
+            module in patchedVersions -> {
+                useVersion(patchedVersions.getValue(module))
+                because("known vulnerabilities in older versions")
+            }
+        }
+    }
+}
+
 dependencies {
     implementation(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
     implementation(platform(libs.spring.modulith.bom))
