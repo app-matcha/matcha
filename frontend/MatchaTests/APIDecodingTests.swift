@@ -11,14 +11,12 @@ import Testing
 @MainActor
 struct APIDecodingTests {
     @Test func meBecomesAProfile() throws {
-        let json = Data(
-            """
+        let json = """
             {"id":"7f0c2b3e-2a8d-4d2b-9a57-1c1f2a3b4c5d","is_guest":false,"name":"Rita","username":"rita.eats",
              "home_area_id":"alfama","member_since":"2026-12-10","stats":{"liked":3,"saved":2,"reviews":1,"leaves":0},
              "taste_shares":[{"category":"Ramen","percent":60},{"category":"Mexican","percent":40}]}
             """
-            .utf8)
-        let profile = try APIClient.decoder.decode(MeResponse.self, from: json).profile
+        let profile = try decode(MeResponse.self, json).profile
         #expect(profile.name == "Rita")
         #expect(profile.username == "rita.eats")
         #expect(profile.memberSinceYear == 2026)
@@ -28,47 +26,56 @@ struct APIDecodingTests {
             profile.tasteShares == [
                 TasteShare(label: "Ramen", percent: 60),
                 TasteShare(label: "Mexican", percent: 40),
-            ])
+            ]
+        )
     }
 
     @Test func newGuestHasBlankProfile() throws {
-        let json = Data(
-            """
+        let json = """
             {"id":"7f0c2b3e-2a8d-4d2b-9a57-1c1f2a3b4c5d","is_guest":true,"member_since":"2026-12-10",
              "stats":{},"taste_shares":[]}
             """
-            .utf8)
-        let profile = try APIClient.decoder.decode(MeResponse.self, from: json).profile
+        let profile = try decode(MeResponse.self, json).profile
         #expect(profile.name.isEmpty)
         #expect(profile.liked == 0)
     }
 
+    @Test func meWithoutTasteSharesIsRejected() {
+        let json = #"{"id":"7f0c2b3e-2a8d-4d2b-9a57-1c1f2a3b4c5d","is_guest":true,"stats":{}}"#
+        #expect(throws: DecodingError.self) { try decode(MeResponse.self, json) }
+    }
+
     @Test func problemCarriesItsCode() throws {
-        let json = Data(
-            """
+        let json = """
             {"type":"urn:matcha:problem:account_required","title":"Forbidden","status":403,"code":"account_required"}
             """
-            .utf8)
-        let problem = try APIClient.decoder.decode(APIProblem.self, from: json)
+        let problem = try decode(APIProblem.self, json)
         #expect(problem.status == 403)
-        #expect(problem.isAccountRequired)
+        #expect(problem.code == .accountRequired)
+        #expect(problem.isPermanent)
+    }
+
+    @Test func problemWithOnlyAStatusIsAboutBlank() throws {
+        let problem = try decode(APIProblem.self, #"{"status":429}"#)
+        #expect(problem.type == "about:blank")
+        #expect(problem.title.isEmpty)
+        #expect(problem.code == nil)
+        #expect(!problem.isPermanent)
     }
 
     @Test func restaurantDetailBecomesARestaurant() throws {
-        let json = Data(
-            """
+        let json = """
             {"id":"0b9f6a7e-3c1d-4e2f-8a5b-6c7d8e9f0a1b","slug":"forno-rossio","name":"Forno Rossio",
              "cuisine_line":"Pizza · Italian","price_level":2,"area":"Santa Maria Maior","closes_at":"24:00",
              "is_open_now":true,"hero_photo_url":"https://photos.matcha.test/a.jpg",
              "photo_urls":["https://photos.matcha.test/a.jpg","https://photos.matcha.test/b.jpg"],
-             "address":"Praça Dom Pedro IV 1","phone":"+351213420607","price_range":"€15–20",
+             "match_reasons":[],"address":"Praça Dom Pedro IV 1","phone":"+351213420607","price_range":"€15–20",
              "dishes":[{"name":"Lobster rice","photo_url":"https://photos.matcha.test/d.jpg"}],
              "hours":[{"weekday":1,"opens":"12:00","closes":"24:00"}],
              "menu_url":"https://forno.example/menu","menu_photo_urls":["https://photos.matcha.test/m.jpg"],
              "booking":{"provider":"TheFork","url":"https://www.thefork.pt/restaurante/forno-rossio-r1"}}
             """
-            .utf8)
-        let restaurant = try APIClient.decoder.decode(RestaurantResponse.self, from: json).restaurant
+        let restaurant = try decode(RestaurantDetailResponse.self, json).restaurant
         #expect(restaurant.name == "Forno Rossio")
         #expect(restaurant.category == .pizza)
         #expect(String(localized: restaurant.cuisine) == "Pizza · Italian")
@@ -86,33 +93,57 @@ struct APIDecodingTests {
         #expect(restaurant.menuURL != nil)
     }
 
+    @Test(arguments: ["hours", "dishes", "menu_photo_urls"])
+    func detailWithoutARequiredListIsRejected(field: String) throws {
+        let detail = try #require(
+            JSONSerialization.jsonObject(with: Data(Fixture.detail("r1").utf8)) as? [String: Any]
+        )
+        let trimmed = try JSONSerialization.data(withJSONObject: detail.filter { $0.key != field })
+        #expect(throws: DecodingError.self) {
+            try JSONCoding.decoder().decode(RestaurantDetailResponse.self, from: trimmed)
+        }
+    }
+
+    @Test(arguments: ["photo_urls", "match_reasons"])
+    func cardWithoutARequiredListIsRejected(field: String) throws {
+        let card = try #require(JSONSerialization.jsonObject(with: Data(Fixture.card("r1").utf8)) as? [String: Any])
+        let trimmed = try JSONSerialization.data(withJSONObject: card.filter { $0.key != field })
+        #expect(throws: DecodingError.self) {
+            try JSONCoding.decoder().decode(RestaurantCardResponse.self, from: trimmed)
+        }
+    }
+
+    @Test func timeOutsideTheDayIsRejected() {
+        let json = Fixture.card("r1", extra: #","closes_at":"25:00""#)
+        #expect(throws: DecodingError.self) { try decode(RestaurantCardResponse.self, json) }
+    }
+
     @Test func deckCardWithoutDetail() throws {
-        let json = Data(
-            """
+        let json = """
             {"deck_id":"5f0c2b3e-2a8d-4d2b-9a57-1c1f2a3b4c5d","algorithm_version":"nearest-1",
              "cards":[{"id":"0b9f6a7e-3c1d-4e2f-8a5b-6c7d8e9f0a1b","name":"Tasca","distance_m":850,"photo_urls":[],
-                       "tier":"nearby"}]}
+                       "match_reasons":[],"tier":"nearby"}]}
             """
-            .utf8)
-        let deck = try APIClient.decoder.decode(DeckResponse.self, from: json)
+        let deck = try decode(DeckResponse.self, json)
         let restaurant = try #require(deck.cards.first?.restaurant)
         #expect(restaurant.distance?.converted(to: .meters).value == 850)
         #expect(restaurant.category == nil)
         #expect(restaurant.closesAt == nil)
         #expect(restaurant.address.isEmpty)
         #expect(restaurant.booking == nil)
+        #expect(restaurant.hours.isEmpty)
     }
 
     @Test func cardDistanceIsRoundedMetresThenKilometres() throws {
         func cardDistance(_ meters: Int) throws -> Measurement<UnitLength>? {
-            let json = Data(#"{"id":"r1","name":"Tasca","distance_m":\#(meters)}"#.utf8)
-            return try APIClient.decoder.decode(RestaurantResponse.self, from: json).restaurant.cardDistance
+            let json = Fixture.card("r1", extra: #","distance_m":\#(meters)"#)
+            return try decode(RestaurantCardResponse.self, json).restaurant.cardDistance
         }
         #expect(try cardDistance(847) == Measurement(value: 850, unit: .meters))
         #expect(try cardDistance(996) == Measurement(value: 1, unit: .kilometers))
         #expect(try cardDistance(2437) == Measurement(value: 2.4, unit: .kilometers))
-        let noDistance = Data(#"{"id":"r1","name":"Tasca"}"#.utf8)
-        #expect(try APIClient.decoder.decode(RestaurantResponse.self, from: noDistance).restaurant.cardDistance == nil)
+        let noDistance = try decode(RestaurantCardResponse.self, Fixture.card("r1"))
+        #expect(noDistance.restaurant.cardDistance == nil)
     }
 
     @Test func swipeIsSentInSnakeCaseWithAnISODate() throws {
@@ -121,10 +152,10 @@ struct APIDecodingTests {
             restaurantId: "0b9f6a7e-3c1d-4e2f-8a5b-6c7d8e9f0a1b",
             deckId: nil,
             position: 3,
-            action: SwipeAction.save.rawValue,
+            action: .save,
             clientTs: Date(timeIntervalSince1970: 1_797_000_000)
         )
-        let json = try #require(String(data: APIClient.encoder.encode(swipe), encoding: .utf8))
+        let json = try #require(String(data: JSONCoding.encoder().encode(swipe), encoding: .utf8))
         #expect(json.contains("\"restaurant_id\":\"0b9f6a7e-3c1d-4e2f-8a5b-6c7d8e9f0a1b\""))
         #expect(json.contains("\"client_ts\":\"2026-12-11T14:40:00Z\""))
         #expect(json.contains("\"action\":\"save\""))
@@ -132,18 +163,45 @@ struct APIDecodingTests {
     }
 
     @Test func matchReasonsBecomeLocalisedRows() throws {
-        let json = Data(
-            """
-            {"id":"r1","name":"Forno","taste_fit":93,"match_reasons":[
+        let reasons = """
+            ,"taste_fit":93,"match_reasons":[
               {"kind":"liked","values":{"count":4,"tag":"pizza"}},
               {"kind":"distance","values":{"meters":350}},
               {"kind":"friends","values":{}}
-            ]}
+            ]
             """
-            .utf8)
-        let restaurant = try APIClient.decoder.decode(RestaurantResponse.self, from: json).restaurant
+        let json = #"{"id":"r1","name":"Forno","photo_urls":[]\#(reasons)}"#
+        let restaurant = try decode(RestaurantCardResponse.self, json).restaurant
         #expect(restaurant.tasteFit == 93)
         #expect(restaurant.matchReasons.map(\.kind) == [.liked, .distance])
         #expect(String(localized: restaurant.matchReasons[0].text) == "You liked 4 pizza spots")
     }
+
+    @Test func unknownMatchReasonIsRejected() {
+        let json = #"{"id":"r1","name":"Forno","photo_urls":[],"match_reasons":[{"kind":"weather"}]}"#
+        #expect(throws: DecodingError.self) { try decode(RestaurantCardResponse.self, json) }
+    }
+
+    @Test(arguments: [
+        ("2026-12-31T23:59:59Z", 1_798_761_599.0),
+        ("2026-12-31T23:59:59.250Z", 1_798_761_599.25),
+        ("2026-12-31", 1_798_675_200.0),
+    ])
+    func datesDecodeWithOrWithoutATime(text: String, seconds: TimeInterval) throws {
+        let stamp = try decode(Stamp.self, #"{"value":"\#(text)"}"#)
+        #expect(stamp.value.timeIntervalSince1970 == seconds)
+    }
+
+    @Test func dateInAnotherFormatIsRejected() {
+        #expect(throws: DecodingError.self) { try decode(Stamp.self, #"{"value":"31/12/2026"}"#) }
+    }
+
+    private func decode<Value: Decodable>(_ type: Value.Type, _ json: String) throws -> Value {
+        try JSONCoding.decoder().decode(type, from: Data(json.utf8))
+    }
+}
+
+/// A body with nothing but a date, to test the date strategy on its own.
+nonisolated private struct Stamp: Decodable {
+    let value: Date
 }
