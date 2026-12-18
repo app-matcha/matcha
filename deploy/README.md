@@ -295,6 +295,17 @@ The API runs Flyway on start. A rollback does not undo a
 migration, so migrations must keep working with the previous release (add
 first, remove in a later release).
 
+Flyway is the only thing that changes the schema. Supabase's own migrations
+are off in `supabase/config.toml`, and `supabase/migrations` is gone: it held
+one file from before the Kotlin backend, a `public.user_profiles` table that
+nothing reads (`identity_profile` replaced it). If the hosted project still
+has that table, drop it once by hand in the SQL editor:
+
+```sql
+drop table if exists public.user_profiles;
+drop function if exists public.set_updated_at();
+```
+
 ## Rolling back
 
 Actions, Deploy, Run workflow, and enter the full SHA of the commit to go back
