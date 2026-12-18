@@ -15,6 +15,8 @@ struct SystemSearchBar: UIViewRepresentable {
     @Binding var text: String
     /// True while the field is being typed in; setting it false lowers the keyboard.
     @Binding var isFocused: Bool
+    /// How far the keyboard reaches up the window, or 0 while it's closed.
+    @Binding var keyboardHeight: Double
     let prompt: String
     let onSubmit: () -> Void
     /// Called when the close button beside the field is tapped.
@@ -30,6 +32,13 @@ struct SystemSearchBar: UIViewRepresentable {
         searchBar.searchTextField.adjustsFontForContentSizeCategory = true
         searchBar.delegate = context.coordinator
         searchBar.setContentHuggingPriority(.defaultHigh, for: .vertical)
+        NotificationCenter.default.addObserver(
+            context.coordinator,
+            selector: #selector(Coordinator.keyboardWillChangeFrame(_:)),
+            name: UIResponder.keyboardWillChangeFrameNotification,
+            object: nil
+        )
+        context.coordinator.searchBar = searchBar
         return searchBar
     }
 
@@ -50,11 +59,21 @@ struct SystemSearchBar: UIViewRepresentable {
         Coordinator(parent: self)
     }
 
+    @MainActor
     final class Coordinator: NSObject, UISearchBarDelegate {
         var parent: SystemSearchBar
+        weak var searchBar: UISearchBar?
 
         init(parent: SystemSearchBar) {
             self.parent = parent
+        }
+
+        @objc func keyboardWillChangeFrame(_ notification: Notification) {
+            guard let window = searchBar?.window,
+                  let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+            else { return }
+            let keyboard = window.convert(frame, from: nil)
+            parent.keyboardHeight = max(0, window.bounds.maxY - keyboard.minY)
         }
 
         func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
@@ -86,7 +105,15 @@ struct SystemSearchBar: UIViewRepresentable {
 #Preview("Light") {
     @Previewable @State var text = ""
     @Previewable @State var isFocused = false
-    SystemSearchBar(text: $text, isFocused: $isFocused, prompt: "Search restaurants", onSubmit: {}, onCancel: {})
+    @Previewable @State var keyboardHeight = 0.0
+    SystemSearchBar(
+        text: $text,
+        isFocused: $isFocused,
+        keyboardHeight: $keyboardHeight,
+        prompt: "Search restaurants",
+        onSubmit: {},
+        onCancel: {}
+    )
         .padding()
         .background(.v2Bg)
 }
@@ -94,7 +121,15 @@ struct SystemSearchBar: UIViewRepresentable {
 #Preview("Dark") {
     @Previewable @State var text = "Seafood"
     @Previewable @State var isFocused = false
-    SystemSearchBar(text: $text, isFocused: $isFocused, prompt: "Search restaurants", onSubmit: {}, onCancel: {})
+    @Previewable @State var keyboardHeight = 0.0
+    SystemSearchBar(
+        text: $text,
+        isFocused: $isFocused,
+        keyboardHeight: $keyboardHeight,
+        prompt: "Search restaurants",
+        onSubmit: {},
+        onCancel: {}
+    )
         .padding()
         .background(.v2Bg)
         .preferredColorScheme(.dark)

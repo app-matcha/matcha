@@ -11,10 +11,10 @@ import SwiftUI
 struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     /// True when the sheet covers the map; setting it false brings the sheet back halfway.
     @Binding var isExpanded: Bool
-    /// How much of the sheet shows above the bottom safe area at its current stop, for the map to keep clear.
+    /// How much of the sheet shows above the bottom of the screen at its current stop, for the map to keep clear.
     @Binding var visibleHeight: Double
-    /// Extra room under the content, such as for the keyboard, which the sheet itself ignores.
-    let contentBottomInset: Double
+    /// How far the keyboard reaches up the screen; the sheet keeps still and makes room for it under its content.
+    let keyboardHeight: Double
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
     /// Rides on the map just above the sheet's top-right corner, such as the location button.
@@ -28,6 +28,8 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @State private var height = 0.0
     @State private var headerHeight = 0.0
     @State private var accessoryHeight = 0.0
+    /// The tab bar and home indicator under the sheet, which its background runs behind.
+    @State private var bottomInset = 0.0
     @GestureState private var dragOffset = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
@@ -80,7 +82,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                     .scrollDisabled(false)
                     .padding(.bottom, 24)
             }
-            .contentMargins(.bottom, contentBottomInset, for: .scrollContent)
+            .contentMargins(.bottom, max(0, keyboardHeight - bottomInset), for: .scrollContent)
             // NOTE: VoiceOver and Switch Control can't drag the sheet, so below expanded the list scrolls within the
             // part that shows; otherwise focus would land on rows off the bottom of the screen.
             .frame(maxHeight: usesAssistiveScrolling && stop != .expanded ? visibleContentHeight : .infinity)
@@ -95,7 +97,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background {
-            UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)
+            UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius)
                 .fill(.v2Bg)
                 .shadow(color: .black.opacity(0.12), radius: 12, y: -2)
                 .ignoresSafeArea(edges: [.bottom, .horizontal])
@@ -110,7 +112,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 .opacity(offset <= 0 ? 1 : 0)
         }
         // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
-        .contentShape(UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
+        .contentShape(UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius))
         .overlay(alignment: .topTrailing) {
             if stop != .expanded {
                 accessory
@@ -122,9 +124,13 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         .gesture(drag, isEnabled: stop != .expanded)
         .offset(y: offset)
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+        .onGeometryChange(for: Double.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
         // Expanded, the map is hidden, so it keeps the halfway inset; otherwise it would refit the whole region into
         // the sliver above the sheet and zoom far out as the list rises.
-        .onChange(of: height - position(of: stop == .expanded ? .halfway : stop), initial: true) { _, visible in
+        .onChange(
+            of: height - position(of: stop == .expanded ? .halfway : stop) + bottomInset,
+            initial: true
+        ) { _, visible in
             visibleHeight = max(0, visible)
         }
         .onChange(of: isExpanded) { _, expanded in
@@ -132,6 +138,11 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 withAnimation(animation) { stop = expanded ? .expanded : .halfway }
             }
         }
+    }
+
+    /// Square at the top, where the sheet meets the filled status bar and reads as one page; rounded below it.
+    private var cornerRadius: Double {
+        offset <= 0 ? 0 : 24
     }
 
     private var usesAssistiveScrolling: Bool {
