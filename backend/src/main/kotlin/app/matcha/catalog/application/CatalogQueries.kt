@@ -12,6 +12,7 @@ import app.matcha.catalog.domain.AreaSummary
 import app.matcha.catalog.domain.CatalogRepository
 import app.matcha.catalog.domain.DeckQuery
 import app.matcha.catalog.domain.GeoPoint
+import app.matcha.catalog.domain.Highlight
 import app.matcha.catalog.domain.OpeningHours
 import app.matcha.catalog.domain.OpeningInterval
 import app.matcha.catalog.domain.RestaurantDetails
@@ -39,6 +40,11 @@ data class TagView(
     val kind: String,
     val slug: String,
     val label: String,
+)
+
+data class ExploreView(
+    val hot: List<RestaurantCard>,
+    val new: List<RestaurantCard>,
 )
 
 data class HoursView(
@@ -108,6 +114,37 @@ class CatalogQueries(
     }
 
     fun tags(): List<TagView> = catalog.tags().map { TagView(it.id, it.kind.value, it.slug, it.label) }
+
+    /** The live places a curator marked hot or new, nearest to [lat] and [lng] first when given. */
+    fun explore(
+        lat: Double?,
+        lng: Double?,
+    ): ExploreView {
+        val near = point(lat, lng)?.let { Point(it.lat, it.lng) }
+        return ExploreView(shelf(Highlight.HOT, near), shelf(Highlight.NEW, near))
+    }
+
+    private fun shelf(
+        kind: Highlight,
+        near: Point?,
+    ): List<RestaurantCard> {
+        val ids = catalog.highlighted(kind)
+        if (ids.isEmpty()) return emptyList()
+        return cards(candidates(CardQuery(null, near, null, ids.size, emptySet(), only = ids)))
+    }
+
+    /** Live places whose name, cuisine or category contains [q], nearest first when a location is given. */
+    fun search(
+        q: String,
+        lat: Double?,
+        lng: Double?,
+        limit: Int,
+    ): List<RestaurantCard> {
+        val text = q.trim()
+        if (text.length < MIN_SEARCH_LENGTH) throw BadRequestException("invalid_request", "q needs at least 2 characters")
+        if (limit !in 1..MAX_SEARCH_LIMIT) throw BadRequestException("invalid_request", "limit must be between 1 and 50")
+        return catalog.search(text, point(lat, lng), limit).mapNotNull { liveDetails(it.id)?.card(it.distanceM) }
+    }
 
     override fun candidates(query: CardQuery): List<CardCandidate> {
         val entries =
@@ -220,5 +257,7 @@ class CatalogQueries(
 
     private companion object {
         const val DEFAULT_ZONE = "Europe/Lisbon"
+        const val MIN_SEARCH_LENGTH = 2
+        const val MAX_SEARCH_LIMIT = 50
     }
 }

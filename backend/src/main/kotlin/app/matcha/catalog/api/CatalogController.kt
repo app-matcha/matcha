@@ -1,7 +1,9 @@
 package app.matcha.catalog.api
 
+import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.application.AreaView
 import app.matcha.catalog.application.CatalogQueries
+import app.matcha.catalog.application.ExploreView
 import app.matcha.catalog.application.RestaurantDetailView
 import app.matcha.catalog.application.TagView
 import app.matcha.platform.security.CurrentUser
@@ -23,6 +25,20 @@ class CatalogController(
 
     @GetMapping("/v1/tags")
     fun tags(): List<TagView> = queries.tags()
+
+    @GetMapping("/v1/explore")
+    fun explore(
+        @RequestParam(required = false) lat: Double?,
+        @RequestParam(required = false) lng: Double?,
+    ): ExploreView = queries.explore(lat, lng)
+
+    @GetMapping("/v1/search")
+    fun search(
+        @RequestParam q: String,
+        @RequestParam(required = false) lat: Double?,
+        @RequestParam(required = false) lng: Double?,
+        @RequestParam(defaultValue = "20") limit: Int,
+    ): List<RestaurantCard> = queries.search(q, lat, lng, limit)
 
     @GetMapping("/v1/restaurants/{id}")
     fun restaurant(
