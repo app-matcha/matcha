@@ -3,68 +3,117 @@
 //  Matcha
 //
 
+import CoreGraphics
 import Foundation
 import ImageIO
+import OSLog
 
-/// Downloads and decodes remote photos once and keeps them in memory, so the deck can fetch the next photos and cards
-/// before they're shown.
+/// Downloads and decodes remote photos once per size and keeps the latest ones in memory, so the deck can fetch the
+/// next photos and cards before they're shown. The app shares one through the environment.
 final class PhotoLoader {
-    static let shared = PhotoLoader()
+    private let session: URLSession
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "photos")
+    private var images: [PhotoRequest: CGImage] = [:]
 
-    /// Keyed by the photo's size and address, as the same photo is kept once per size it's shown at.
-    private let cache = NSCache<NSString, DecodedPhoto>()
-    private var inFlight: [NSString: Task<DecodedPhoto?, Never>] = [:]
+    /// Least recently used first.
+    private var order: [PhotoRequest] = []
+    private var bytes = 0
+    private var inFlight: [PhotoRequest: Task<Void, Never>] = [:]
 
-    init() {
-        // Room for about forty screen-size photos: every photo of the three cards the deck keeps ready.
-        cache.totalCostLimit = 320 * 1024 * 1024
+    init(session: URLSession = .shared) {
+        self.session = session
     }
 
+    /// Room for about forty screen-size photos: every photo of the three cards the deck keeps ready.
+    private static let capacity = 320 * 1_024 * 1_024
+
     func cached(_ url: URL, size: PhotoSize = .large) -> CGImage? {
-        cache.object(forKey: Self.key(url, size))?.image
+        images[PhotoRequest(url: url, size: size)]
     }
 
     /// The largest decode of the photo in memory, whatever its size, to show while the size asked for loads.
     func cachedAtAnySize(_ url: URL) -> CGImage? {
-        PhotoSize.allCases.reversed().lazy.compactMap { self.cached(url, size: $0) }.first
+        for size in PhotoSize.allCases.reversed() {
+            if let image = cached(url, size: size) { return image }
+        }
+        return nil
     }
 
     @discardableResult
     func load(_ url: URL, size: PhotoSize = .large) async -> CGImage? {
-        let key = Self.key(url, size)
-        if let photo = cache.object(forKey: key) { return photo.image }
-        if let task = inFlight[key] { return await task.value?.image }
-        let task = Task {
-            let photo = await Self.download(url, maxPixelSize: size.maxPixelSize)
-            if let photo { cache.setObject(photo, forKey: key, cost: photo.image.bytesPerRow * photo.image.height) }
-            inFlight[key] = nil
-            return photo
+        let request = PhotoRequest(url: url, size: size)
+        if let image = images[request] {
+            touch(request)
+            return image
         }
-        inFlight[key] = task
-        return await task.value?.image
+        if let task = inFlight[request] {
+            await task.value
+            return images[request]
+        }
+        let session = session
+        let task = Task {
+            do {
+                let image = try await Self.download(request, session: session)
+                store(image, for: request)
+            } catch {
+                logger.warning("Couldn’t load a photo: \(error.localizedDescription)")
+            }
+            inFlight[request] = nil
+        }
+        inFlight[request] = task
+        await task.value
+        return images[request]
     }
 
     func prefetch(_ urls: some Sequence<URL>, size: PhotoSize = .large) {
-        for url in urls where cached(url, size: size) == nil && inFlight[Self.key(url, size)] == nil {
-            Task { await load(url, size: size) }
+        for url in urls {
+            let request = PhotoRequest(url: url, size: size)
+            if images[request] == nil, inFlight[request] == nil {
+                Task { await load(url, size: size) }
+            }
         }
     }
 
-    private static func key(_ url: URL, _ size: PhotoSize) -> NSString {
-        "\(size.maxPixelSize) \(url.absoluteString)" as NSString
+    private func store(_ image: CGImage, for request: PhotoRequest) {
+        images[request] = image
+        bytes += Self.bytes(of: image)
+        touch(request)
+        // The photo just stored stays, even when it alone is over the limit.
+        while bytes > Self.capacity, order.count > 1 {
+            if let evicted = images.removeValue(forKey: order.removeFirst()) {
+                bytes -= Self.bytes(of: evicted)
+            }
+        }
+    }
+
+    private func touch(_ request: PhotoRequest) {
+        order.removeAll { $0 == request }
+        order.append(request)
+    }
+
+    private static func bytes(of image: CGImage) -> Int {
+        image.bytesPerRow * image.height
     }
 
     @concurrent
-    private nonisolated static func download(_ url: URL, maxPixelSize: Int) async -> DecodedPhoto? {
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
-              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        // NOTE: decoding here, at the size it's shown, keeps the decode off the main thread when it's drawn.
-        let options = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
-        ] as CFDictionary
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options).map { DecodedPhoto(image: $0) }
+    nonisolated private static func download(
+        _ request: PhotoRequest,
+        session: URLSession
+    ) async throws -> sending CGImage {
+        let (data, _) = try await session.data(from: request.url)
+        // NOTE: decoding here, at the size it's shown, keeps the decode off the main thread when the photo is drawn.
+        let options =
+            [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: request.size.maxPixelSize,
+            ] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options)
+        else {
+            throw PhotoError.undecodable(request.url)
+        }
+        return image
     }
 }

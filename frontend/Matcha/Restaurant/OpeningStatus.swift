@@ -8,10 +8,9 @@ import Foundation
 nonisolated enum OpeningStatus: Equatable {
     case open(closes: Int, reopens: Int?)
     case closingSoon(closes: Int)
+
     /// `weekday` is nil when it opens later today.
     case closed(opens: Int, weekday: Int?)
-
-    static let timeZone = TimeZone(identifier: "Europe/Lisbon") ?? .current
 
     init?(hours: [OpeningInterval], at date: Date) {
         var calendar = Calendar(identifier: .gregorian)
@@ -56,9 +55,11 @@ nonisolated enum OpeningStatus: Equatable {
         return nil
     }
 
+    static let timeZone = TimeZone(identifier: "Europe/Lisbon") ?? .current
+
     /// "18:30" or "6:30 PM" as `locale` prefers, or "midnight" for 0 and 24:00.
     static func clock(_ minute: Int, locale: Locale = .autoupdatingCurrent) -> String {
-        minute % 1440 == 0
+        minute.isMultiple(of: 1440)
             ? String(localized: "midnight", comment: "Restaurant opening hours: closing time at 24:00")
             : time(minute, locale: locale)
     }
@@ -77,8 +78,10 @@ nonisolated enum OpeningStatus: Equatable {
         calendar.timeZone = timeZone
         // NOTE: a day without a daylight-saving change, so every minute exists.
         let midnight = calendar.date(from: DateComponents(year: 2026, month: 1, day: 5)) ?? .now
-        return midnight.addingTimeInterval(Double(minute % 1440) * 60).formatted(
-            Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
-        )
+        return midnight.addingTimeInterval(Double(minute % 1440) * 60)
+            .formatted(
+                Date.FormatStyle(
+                    date: .omitted, time: .shortened, locale: locale, calendar: calendar, timeZone: timeZone)
+            )
     }
 }

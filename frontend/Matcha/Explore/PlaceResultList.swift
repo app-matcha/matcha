@@ -10,7 +10,7 @@ struct PlaceResultList: View {
     let places: [ListPlace]
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 16) {
+        LazyVStack(alignment: .leading, spacing: .space400) {
             ForEach(places) { place in
                 NavigationLink(value: RestaurantRoute(restaurantID: place.restaurantID)) {
                     PlaceResultRow(place: place)
@@ -22,21 +22,25 @@ struct PlaceResultList: View {
     }
 }
 
-#Preview("Light") {
-    NavigationStack {
-        ScrollView {
-            PlaceResultList(places: SampleData.lists[1].places)
+#if DEBUG
+    #Preview("Light") {
+        NavigationStack {
+            ScrollView {
+                PlaceResultList(places: SampleData.lists[1].places)
+            }
+            .background(.v2Bg)
         }
-        .background(.v2Bg)
+        .sampleEnvironment()
     }
-}
 
-#Preview("Dark") {
-    NavigationStack {
-        ScrollView {
-            PlaceResultList(places: SampleData.lists[1].places)
+    #Preview("Dark") {
+        NavigationStack {
+            ScrollView {
+                PlaceResultList(places: SampleData.lists[1].places)
+            }
+            .background(.v2Bg)
         }
-        .background(.v2Bg)
+        .sampleEnvironment()
+        .preferredColorScheme(.dark)
     }
-    .preferredColorScheme(.dark)
-}
+#endif

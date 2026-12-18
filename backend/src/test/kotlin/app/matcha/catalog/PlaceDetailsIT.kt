@@ -1,18 +1,17 @@
 package app.matcha.catalog
 
-import app.matcha.catalog.api.PlaceDetailsCommand
+import app.matcha.catalog.api.PlaceDetailsCsv
 import app.matcha.catalog.application.PlaceDetailsImport
 import app.matcha.ingestion.ScrapeRows
 import app.matcha.ingestion.application.PlaceImport
 import app.matcha.ingestion.domain.PlaceFormat
 import app.matcha.support.IntegrationTest
-import app.matcha.support.TestPhotos
+import app.matcha.support.RecordingPhotoStore
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
-import tools.jackson.databind.json.JsonMapper
 import java.io.StringReader
 import java.nio.file.Files
 import java.nio.file.Path
@@ -22,7 +21,8 @@ class PlaceDetailsIT(
     @Autowired val import: PlaceImport,
     @Autowired val format: PlaceFormat,
     @Autowired val details: PlaceDetailsImport,
-    @Autowired val json: JsonMapper,
+    @Autowired val detailsCsv: PlaceDetailsCsv,
+    @Autowired val photoStore: RecordingPhotoStore,
     @Autowired val jdbc: JdbcTemplate,
 ) {
     @Test
@@ -34,28 +34,21 @@ class PlaceDetailsIT(
         val rows =
             listOf(
                 ScrapeRows.placeFormat(
-                    complete,
-                    "Complete Place",
+                    id = complete,
+                    title = "Complete Place",
                     extra =
                         mapOf(
                             "imageUrl" to "https://photos.example/complete.jpg",
                             "imageUrls" to """["https://photos.example/complete.jpg","https://photos.example/inside.jpg"]""",
                         ),
                 ),
-                ScrapeRows.placeFormat(noPhoto, "No Photo Place"),
+                ScrapeRows.placeFormat(id = noPhoto, title = "No Photo Place"),
             )
         val csv = ScrapeRows.csv(rows)
-        import.run("google", "test", format.read(StringReader(csv)))
+        import.run(source = "google", input = "test", records = StringReader(csv).use(format::read))
         val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
 
-        val command =
-            PlaceDetailsCommand(
-                details,
-                json,
-                org.springframework.context.support
-                    .GenericApplicationContext(),
-            )
-        val report = details.run(command.read("google", file))
+        val report = details.run(Files.newBufferedReader(file).use { detailsCsv.read("google", it) }.rows)
 
         assertThat(report.published).isEqualTo(1)
         assertThat(report.missing).containsEntry("hero_photo", 1)
@@ -77,7 +70,7 @@ class PlaceDetailsIT(
                 complete,
             ),
         ).containsExactly("https://photos.test/google/$complete-1")
-        assertThat(details.run(command.read("google", file)).alreadyLive).isEqualTo(1)
+        assertThat(details.run(Files.newBufferedReader(file).use { detailsCsv.read("google", it) }.rows).alreadyLive).isEqualTo(1)
     }
 
     @Test
@@ -86,35 +79,14 @@ class PlaceDetailsIT(
     ) {
         val withLink = ScrapeRows.newId()
         val viaGoogle = ScrapeRows.newId()
-        val rows =
-            listOf(
-                ScrapeRows.placeFormat(
-                    withLink,
-                    "Booked Place",
-                    extra =
-                        mapOf(
-                            "menu" to "http://booked.example/menu",
-                            "tableReservationLinks" to
-                                """[{"name":"zenchef.com","url":"https://bookings.zenchef.com/results?rid=7&utm_source=google"}]""",
-                        ),
-                ),
-                ScrapeRows.placeFormat(
-                    viaGoogle,
-                    "Google Booked Place",
-                    extra =
-                        mapOf(
-                            "tableReservationProviders" to
-                                """[{"name":"UMAI Restaurant Solutions","reserveTableUrl":"https://www.google.com/maps/reserve/v/dine/c/abc?gei=x"}]""",
-                        ),
-                ),
-            )
+        val rows = rowsWithBookingLinks(withLink, viaGoogle)
         val csv = ScrapeRows.csv(rows)
-        import.run("google", "test", format.read(StringReader(csv)))
+        import.run(source = "google", input = "test", records = StringReader(csv).use(format::read))
         val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
         val photos =
-            dir.resolve("photos.csv").also {
+            dir.resolve("photos.csv").also { path ->
                 Files.writeString(
-                    it,
+                    path,
                     """
                     place_id,kind,name,url
                     $withLink,photo,,https://photos.example/front.jpg
@@ -123,19 +95,14 @@ class PlaceDetailsIT(
                     """.trimIndent(),
                 )
             }
-        val command =
-            PlaceDetailsCommand(
-                details,
-                json,
-                org.springframework.context.support
-                    .GenericApplicationContext(),
-            )
 
-        details.run(command.read("google", file, command.photos(photos)))
+        val scrapedPhotos = Files.newBufferedReader(photos).use(detailsCsv::photos)
+        details.run(Files.newBufferedReader(file).use { detailsCsv.read("google", it, scrapedPhotos) }.rows)
 
         val restaurant = { id: String ->
             jdbc.queryForMap(
-                "select id, price_range, menu_url, booking_url, booking_provider, hero_photo_url from catalog_restaurant where external_id = ?",
+                "select id, price_range, menu_url, booking_url, booking_provider, hero_photo_url " +
+                    "from catalog_restaurant where external_id = ?",
                 id,
             )
         }
@@ -175,20 +142,13 @@ class PlaceDetailsIT(
                 ),
             )
         }
-        val command =
-            PlaceDetailsCommand(
-                details,
-                json,
-                org.springframework.context.support
-                    .GenericApplicationContext(),
-            )
-        val run = { csv: String ->
+        val run: (String) -> Unit = { csv ->
             val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
-            details.run(command.read("google", file))
+            details.run(Files.newBufferedReader(file).use { detailsCsv.read("google", it) }.rows)
         }
-        val copies = { TestPhotos.copied.filter { it.startsWith("google/$id") } }
+        val copies = { photoStore.copied.filter { it.startsWith("google/$id") } }
         val first = scrape("https://photos.example/inside.jpg")
-        import.run("google", "test", format.read(StringReader(first)))
+        import.run(source = "google", input = "test", records = StringReader(first).use(format::read))
 
         run(first)
         assertThat(copies()).containsExactly("google/$id", "google/$id-1")
@@ -202,4 +162,30 @@ class PlaceDetailsIT(
             jdbc.queryForObject("select hero_photo_url from catalog_restaurant where external_id = ?", String::class.java, id),
         ).isEqualTo("https://photos.test/google/$id")
     }
+
+    private fun rowsWithBookingLinks(
+        withLink: String,
+        viaGoogle: String,
+    ) = listOf(
+        ScrapeRows.placeFormat(
+            id = withLink,
+            title = "Booked Place",
+            extra =
+                mapOf(
+                    "menu" to "http://booked.example/menu",
+                    "tableReservationLinks" to
+                        """[{"name":"zenchef.com","url":"https://bookings.zenchef.com/results?rid=7&utm_source=google"}]""",
+                ),
+        ),
+        ScrapeRows.placeFormat(
+            id = viaGoogle,
+            title = "Google Booked Place",
+            extra =
+                mapOf(
+                    "tableReservationProviders" to
+                        """[{"name":"UMAI Restaurant Solutions",""" +
+                        """"reserveTableUrl":"https://www.google.com/maps/reserve/v/dine/c/abc?gei=x"}]""",
+                ),
+        ),
+    )
 }

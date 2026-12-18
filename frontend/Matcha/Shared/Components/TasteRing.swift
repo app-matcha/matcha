@@ -6,10 +6,6 @@
 import SwiftUI
 
 struct TasteRing: View {
-    enum Size {
-        case large, small
-    }
-
     let percent: Int
     let size: Size
 
@@ -48,6 +44,10 @@ struct TasteRing: View {
         .frame(width: diameter, height: diameter)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(percent) percent match")
+    }
+
+    enum Size {
+        case large, small
     }
 }
 

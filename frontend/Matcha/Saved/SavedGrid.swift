@@ -19,7 +19,7 @@ struct SavedGrid: View {
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading) {
             if isLoading {
-                ForEach(SampleData.restaurants.prefix(4)) { restaurant in
+                ForEach(Self.placeholders) { restaurant in
                     SavedRestaurantCard(restaurant: restaurant)
                         .redacted(reason: .placeholder)
                         .allowsHitTesting(false)
@@ -44,11 +44,15 @@ struct SavedGrid: View {
             isEnabled: isLoading
         )
     }
+
+    private static let placeholders = (1...4).map { Restaurant.placeholder(id: "placeholder-\($0)") }
 }
 
-#Preview {
-    NavigationStack {
-        SavedGrid(isLoading: false, restaurants: SampleData.restaurants) { _ in }
-            .padding()
+#if DEBUG
+    #Preview {
+        NavigationStack {
+            SavedGrid(isLoading: false, restaurants: SampleData.restaurants, onRemove: NoAction.run)
+                .padding()
+        }
     }
-}
+#endif

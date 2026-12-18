@@ -5,11 +5,12 @@
 
 import Foundation
 import Testing
+
 @testable import Matcha
 
-@MainActor @Suite(.serialized)
+@MainActor
 struct EditProfileViewModelTests {
-    private let service = ProfileService(delay: .zero, usesBackend: false)
+    private let service = FailingProfileService()
     private let defaults: UserDefaults
 
     init() throws {
@@ -19,39 +20,52 @@ struct EditProfileViewModelTests {
     @Test func emptyNameShowsErrorOnSave() async {
         let viewModel = EditProfileViewModel(service: service, defaults: defaults)
         viewModel.name = "   "
+
         #expect(await !viewModel.save())
         #expect(viewModel.nameError != nil)
         #expect(viewModel.usernameError == nil)
     }
 
-    @Test func invalidUsernameShowsErrorOnSave() async {
+    @Test(arguments: ["@jo", "joana eats", "joana-eats"])
+    func invalidUsernameShowsErrorOnSave(username: String) async {
         let viewModel = EditProfileViewModel(service: service, defaults: defaults)
-        for invalid in ["@jo", "joana eats", "joana-eats"] {
-            viewModel.username = invalid
-            #expect(await !viewModel.save())
-            #expect(viewModel.usernameError != nil)
-        }
+        viewModel.username = username
+
+        #expect(await !viewModel.save())
+        #expect(viewModel.usernameError != nil)
     }
 
-    @Test func saveUpdatesProfile() async throws {
-        let viewModel = EditProfileViewModel(service: service, defaults: defaults)
-        viewModel.username = "@joana.bakes"
-        let saved = await viewModel.save()
-        let updated = service.profile()
-        // NOTE: the profile is shared session state, so restore the sample after reading it.
-        _ = try await service.update(name: "Joana Martins", username: "@joana.eats")
-        #expect(saved)
-        #expect(updated.username == "@joana.bakes")
-    }
-
-    @Test func nameComesFromAndSavesToTheFirstName() async throws {
+    @Test func saveUpdatesProfileAndFirstName() async {
         defaults.set("Joana", forKey: Constants.firstNameKey)
         let viewModel = EditProfileViewModel(service: service, defaults: defaults)
         #expect(viewModel.name == "Joana")
         viewModel.name = " Rita "
-        let saved = await viewModel.save()
-        _ = try await service.update(name: "Joana Martins", username: "@joana.eats")
-        #expect(saved)
+        viewModel.username = "@joana.bakes"
+
+        #expect(await viewModel.save())
+        #expect(service.profile().username == "@joana.bakes")
         #expect(defaults.string(forKey: Constants.firstNameKey) == "Rita")
+    }
+
+    @Test func takenUsernameIsShownUnderTheField() async {
+        service.error = APIProblem(status: 409, code: .usernameTaken)
+        let viewModel = EditProfileViewModel(service: service, defaults: defaults)
+        viewModel.name = "Rita"
+        viewModel.username = "rita.eats"
+
+        #expect(await !viewModel.save())
+        #expect(viewModel.usernameError != nil)
+        #expect(viewModel.saveError == nil)
+    }
+
+    @Test func lostConnectionIsShownAboveTheButton() async {
+        service.error = URLError(.notConnectedToInternet)
+        let viewModel = EditProfileViewModel(service: service, defaults: defaults)
+        viewModel.name = "Rita"
+        viewModel.username = "rita.eats"
+
+        #expect(await !viewModel.save())
+        #expect(viewModel.saveError != nil)
+        #expect(defaults.string(forKey: Constants.firstNameKey) == nil)
     }
 }

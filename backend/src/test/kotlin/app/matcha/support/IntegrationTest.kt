@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Import
 @SpringBootTest(
     properties = [
         "matcha.supabase.url=${TestTokens.SUPABASE_URL}",
-        "matcha.supabase.service-role-key=",
+        "matcha.supabase.service-role-key=sb_secret_integration_tests",
         "matcha.supabase.anon-key=test-anon-key",
         "matcha.admin.emails=${TestTokens.ADMIN_EMAIL}, other-admin@matcha.test",
         "matcha.admin.origins=https://admin.matcha.test",
@@ -20,5 +20,5 @@ import org.springframework.context.annotation.Import
     ],
 )
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration::class, TestTokens.Decoder::class, TestPhotos::class)
+@Import(TestcontainersConfiguration::class, TestTokens.Decoder::class, RecordingPhotoStore::class, RecordingAuthAccounts::class)
 annotation class IntegrationTest

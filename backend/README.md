@@ -15,7 +15,7 @@ event contracts are in [`contracts/`](../contracts).
 | Events | Kafka, through Spring Modulith's event publication registry (the outbox) |
 | Auth | Supabase access tokens, verified locally against the project's JWKS |
 | Tests | JUnit 5, Testcontainers (real Postgres and Kafka), OpenAPI and AsyncAPI contract checks |
-| Lint | ktlint |
+| Lint | ktlint (`ktlint_official` style with the experimental rules) for formatting, detekt with every rule on for code quality |
 
 ## Setup
 
@@ -55,7 +55,14 @@ other environment, set:
 When an account that signed in with Apple is deleted, the app sends a fresh
 Sign in with Apple code with `DELETE /v1/me`, and the API revokes the app's
 Apple tokens, as App Review requires. Without the four `APPLE_` variables it
-logs a warning and deletes the account anyway.
+logs an error and deletes the account anyway. Setting only some of them, or a
+key that cannot be read, stops the app at startup.
+
+`SUPABASE_SERVICE_ROLE_KEY` must be a secret key (`sb_secret_...`) or a legacy
+service_role JWT; anything else stops the app at startup. Without it the API
+still serves the app, but copying and uploading photos fail with an error, and
+the Supabase user of a deleted account is removed only once the key is set (the
+outbox retries the deletion).
 
 Production runs on Hetzner with Docker Compose; see [`deploy/README.md`](../deploy/README.md).
 
@@ -66,15 +73,28 @@ project has the IPv4 add-on.
 ## Commands
 
 ```bash
-./gradlew check        # ktlint, then every test; what CI runs
+./gradlew check        # ktlint, detekt, every test and the coverage floor; what CI runs
 ./gradlew test         # tests only
 ./gradlew ktlintFormat # fix formatting
+./gradlew detektMain detektTest  # code quality only, with type resolution
+./gradlew koverHtmlReport        # coverage report in build/reports/kover/html
 ./gradlew bootJar      # build/libs/matcha.jar
 docker build .         # production image
 ```
 
 Integration tests start Postgres and Kafka in Docker through Testcontainers,
 so Docker must be running. The first run pulls the images.
+
+detekt runs every rule. The few rules turned off or tuned in
+`config/detekt/detekt.yml` each say why (mostly where ktlint formats the code
+another way). Only `MissingUseCall` and `SpreadOperator` may be suppressed in
+code, each with a `// NOTE:` that gives the reason; `ForbiddenSuppress` refuses
+the rest. Every type, property and function a module publishes (its top-level
+package, and the `platform` named interfaces) needs a one-line KDoc.
+
+`check` fails when line or branch coverage drops below the floors in
+`build.gradle.kts`, which are the coverage measured when the gate was added.
+Raise them when coverage goes up.
 
 All integration tests share one application and one pair of containers. A test
 that declares its own beans gets a second application with new containers, so a
@@ -161,8 +181,8 @@ reservation provider. The provider name shown in the app comes from the link's
 host (TheFork, UMAI, Zenchef and so on) or the provider's name, and falls back to
 the site's own name. A link a curator set is never replaced.
 
-Curators can also set links from a CSV with a `restaurant` column (id or slug) and
-a `thefork_url` column. A blank URL is skipped, and `remove` removes a link:
+Curators can also set links from a CSV with a `restaurant` column (Google place
+id, restaurant id or slug) and a `thefork_url` column. A blank URL is skipped, and `remove` removes a link:
 
 ```bash
 java -jar build/libs/matcha.jar --server.port=0 --management.server.port=0 \
@@ -206,7 +226,7 @@ Areas come from `src/main/resources/catalog/areas-lisbon.geojson`: Lisbon's 24
 parishes from CAOP 2025 (Direção-Geral do Território), loaded at startup.
 Restaurants are assigned to the area that contains them.
 
-## Admin page
+## Admin app
 
 Curators edit the catalog and the lists in the admin app, a React app in its own
 repo (`app-matcha/admin`) on its own domain. It calls the `/v1/admin` endpoints in
@@ -224,12 +244,12 @@ Signing in uses a Supabase email code, so set:
 | `MATCHA_ADMIN_EMAILS` | Comma-separated emails that may use `/v1/admin`; anyone else gets 403 |
 | `MATCHA_ADMIN_ORIGINS` | Comma-separated origins of the admin app (for example `https://admin.matcha.app`); only these may call the API from a browser |
 
-Only existing accounts can sign in (the page never creates one). An admin needs
-a Supabase account with that email: sign in once with it in the app, or add the
-user in the Supabase dashboard (Authentication, Users, Add user). Edits made on
-the page are recorded in `catalog_restaurant_change` with source `curator` and
+Only existing accounts can sign in (the admin app never creates one). An admin needs
+a Supabase account with that email: sign in once with it in the iOS app, or add the
+user in the Supabase dashboard (Authentication, Users, Add user). Edits made in
+the admin app are recorded in `catalog_restaurant_change` with source `curator` and
 announced with `restaurant.updated` like any other curator change. Once a list
-is edited on the page, the database is its source of truth: importing its old
+is edited in the admin app, the database is its source of truth: importing its old
 YAML file again would overwrite the edits.
 
 ## Layout
@@ -237,7 +257,8 @@ YAML file again would overwrite the edits.
 ```
 src/main/kotlin/app/matcha/
   MatchaApplication.kt
-  platform/            shared kernel: events and outbox, security, errors
+  platform/            shared kernel: events and outbox, security, errors, web,
+                       CSV reading and one-off commands (cli)
   <module>/            one package per domain module (identity, catalog, ...)
     api/               controllers and request/response types
     application/       use cases: transactions, events, calls to other modules
@@ -246,8 +267,11 @@ src/main/kotlin/app/matcha/
 src/main/resources/db/migration/   Flyway migrations, V<n>__<what>.sql
 src/test/kotlin/app/matcha/
   ModularityTest.kt    fails when a module reaches into another
+  LayeringTest.kt      fails when a class is outside the layers or a layer calls up
   contracts/           OpenAPI and AsyncAPI checks
-  support/             Testcontainers, test tokens, @IntegrationTest
+  support/             @IntegrationTest, Testcontainers, test tokens, KafkaRecords,
+                       TestScrapes and TestRestaurants to set up places, and the
+                       Recording* fakes for Supabase
 ```
 
 ## How things fit
@@ -255,13 +279,18 @@ src/test/kotlin/app/matcha/
 **Modules.** Each top-level package under `app.matcha` is a Spring Modulith
 module. Other modules may only use its top-level package (its API) and any
 sub-package marked `@NamedInterface`; the rest is internal. `platform` exposes
-`events`, `security` and `web` that way. A module never touches another module's tables. `ModularityTest`
+`cli`, `csv`, `errors`, `events`, `security` and `web` that way. Dependencies
+between modules go one way: discovery reads catalog and interactions (it turns
+liked swipes into matches), and nothing reads discovery. A module never touches another module's tables. `ModularityTest`
 enforces this.
 
-**Layers.** Inside a module, `api` calls `application`, which uses `domain`
-and `infrastructure`; `infrastructure` may use `domain`. Nothing calls back up.
-The module's public types (its services and events) sit in its top-level
-package. `LayeringTest` enforces this.
+**Layers.** Inside a module, `api` calls `application`, which uses `domain`.
+`infrastructure` implements the interfaces `domain` declares (repositories,
+external clients), and Spring injects it, so no code calls `infrastructure`
+directly. Nothing calls back up. The module's public types (the interfaces
+other modules use, and its events) sit in its top-level package and use only
+`platform`. `MatchaApplication` is the only class in `app.matcha` itself.
+`LayeringTest` enforces this and fails on a class that is in no layer.
 
 **Events.** A domain event is a Kotlin data class that implements
 `DomainEvent` and carries `@EventType(name, topic)`, named exactly as in
@@ -282,8 +311,11 @@ controller; call `user.requireAccount()` for actions the designs close to
 guests, which answers 403 with code `account_required`.
 
 **Errors.** Errors are problem documents (`application/problem+json`) with a
-`code` the app can act on. Throw `NotFoundException` for 404; add new codes in
-`platform/web/Problems.kt`.
+`code` the app can act on. Application code throws the exceptions in
+`platform/errors`, which know nothing of HTTP: `NotFoundException` (404),
+`InvalidRequestException` (400, or `requireValidRequest`) and
+`ConflictException` (409), each with its code. `platform/web/Problems.kt` turns
+them into responses.
 
 **Contracts.** Change `contracts/openapi.yaml` or `asyncapi.yaml` first, in the
 same pull request as the code. `OpenApiContractIT` fails when the app serves an

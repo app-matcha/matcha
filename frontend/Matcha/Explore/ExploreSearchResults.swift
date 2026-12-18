@@ -10,8 +10,10 @@ struct ExploreSearchResults: View {
     let result: ExploreSearchResult
 
     var body: some View {
-        if result.places.isEmpty {
-            ContentUnavailableView.search(text: result.query)
+        if result.isFailed {
+            SearchFailedView()
+        } else if result.places.isEmpty {
+            ContentUnavailableView.search(text: result.title)
         } else {
             PlaceResultList(places: result.places)
         }

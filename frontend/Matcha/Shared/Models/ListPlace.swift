@@ -7,19 +7,12 @@ import CoreLocation
 import Foundation
 
 nonisolated struct ListPlace: Identifiable, Sendable {
-    enum Layout: String, Sendable {
-        /// A full-width photo with the rank or tag on it.
-        case lead
-        /// One rounded photo under the name.
-        case inset
-        /// Two rounded photos side by side under the name.
-        case pair
-    }
-
     let restaurantID: Restaurant.ID
     let name: String
+
     /// Most specific first, e.g. "Noodles · Chinese".
     let cuisine: String
+
     /// 1...4, shown as that many € signs.
     let priceLevel: Int?
     let latitude: Double?
@@ -28,6 +21,7 @@ nonisolated struct ListPlace: Identifiable, Sendable {
     let layout: Layout
     let blurb: String
     let order: String?
+
     /// Empty for places the dataset doesn't have yet.
     let photos: [URL]
 
@@ -52,5 +46,14 @@ nonisolated struct ListPlace: Identifiable, Sendable {
             comment: "VoiceOver: a place's price level, read instead of its € signs"
         )
         return "\(cuisine) · \(price)"
+    }
+
+    nonisolated enum Layout: String, Decodable, Sendable {
+        /// A full-width photo with the rank or tag on it.
+        case lead
+        /// One rounded photo under the name.
+        case inset
+        /// Two rounded photos side by side under the name.
+        case pair
     }
 }

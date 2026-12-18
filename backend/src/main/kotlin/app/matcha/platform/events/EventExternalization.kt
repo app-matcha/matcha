@@ -7,10 +7,12 @@ import org.springframework.modulith.events.EventExternalizationConfiguration
 import org.springframework.modulith.events.RoutingTarget
 import tools.jackson.databind.json.JsonMapper
 
+/** Sends every [DomainEvent] to the Kafka topic its [EventType] names, in its envelope. */
 @Configuration(proxyBeanMethods = false)
 class EventExternalization {
+    /** Routes, keys and serializes each event for Spring Modulith. */
     @Bean
-    fun eventExternalizationConfiguration(mapperProvider: ObjectProvider<JsonMapper>): EventExternalizationConfiguration {
+    fun externalizationConfiguration(mapperProvider: ObjectProvider<JsonMapper>): EventExternalizationConfiguration {
         val mapper by lazy { mapperProvider.getObject() }
         return EventExternalizationConfiguration
             .externalizing()
@@ -18,7 +20,7 @@ class EventExternalization {
             .routeAll { event ->
                 event as DomainEvent
                 RoutingTarget.forTarget(EventEnvelope.typeOf(event).topic.address).andKey(event.messageKey())
-            }.mapping { event -> mapper.writeValueAsString(EventEnvelope.of(event as DomainEvent, mapper)) }
+            }.mapping { event -> mapper.writeValueAsString(EventEnvelope.wrap(event as DomainEvent, mapper)) }
             .headers { json ->
                 val envelope = mapper.readTree(json as String)
                 mapOf(

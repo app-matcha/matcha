@@ -11,6 +11,7 @@ struct SearchMatches: View {
     let viewModel: ExploreViewModel
     let onOpenPlace: (ListPlace) -> Void
     let onOpenList: (PlaceList) -> Void
+
     /// Called with the suggested cuisine, to search for it.
     let onSearch: (String) -> Void
 
@@ -36,7 +37,7 @@ struct SearchMatches: View {
             SectionHeader(
                 title: LocalizedStringResource("Places", comment: "Explore search: title above matching places")
             )
-            .padding(.top, 8)
+            .padding(.top, .space200)
             ForEach(viewModel.matchingPlaces) { place in
                 Button {
                     viewModel.remember(place.name)
@@ -51,7 +52,7 @@ struct SearchMatches: View {
             SectionHeader(
                 title: LocalizedStringResource("Lists", comment: "Explore search: title above matching lists")
             )
-            .padding(.top, 8)
+            .padding(.top, .space200)
             ForEach(viewModel.matchingLists) { list in
                 Button {
                     onOpenList(list)
@@ -69,15 +70,8 @@ struct SearchMatches: View {
                 .buttonStyle(.plain)
             }
         }
-        if viewModel.searchFailed {
-            Text(
-                "Couldn’t search. Check your connection and try again.",
-                comment: "Explore search: message under the field when a search can't reach the server"
-            )
-            .font(.matchaBodyStrong)
-            .foregroundStyle(.v2Text2)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 16)
+        if viewModel.isSearchFailed {
+            SearchFailedView()
         } else if viewModel.findsNothing {
             ContentUnavailableView.search(text: viewModel.query)
         }

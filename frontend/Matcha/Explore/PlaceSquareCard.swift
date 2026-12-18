@@ -12,13 +12,13 @@ struct PlaceSquareCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: .space200) {
             Color.v2Subtle
                 .aspectRatio(1, contentMode: .fit)
                 .overlay { ListPhoto(url: place.photos.first, size: .medium) }
-                .clipShape(.rect(cornerRadius: 20))
-                .contentShape(.rect(cornerRadius: 20))
-            VStack(alignment: .leading, spacing: 2) {
+                .clipShape(.rect(cornerRadius: .radius500))
+                .contentShape(.rect(cornerRadius: .radius500))
+            VStack(alignment: .leading, spacing: .space050) {
                 Text(verbatim: place.name)
                     .font(.matchaTitleSmall)
                     .foregroundStyle(.v2Text)
@@ -33,17 +33,19 @@ struct PlaceSquareCard: View {
     }
 }
 
-#Preview("Light") {
-    PlaceSquareCard(place: SampleData.lists[0].places[0])
-        .frame(width: 170)
-        .padding()
-        .background(.v2Bg)
-}
+#if DEBUG
+    #Preview("Light") {
+        PlaceSquareCard(place: SampleData.lists[0].places[0])
+            .frame(width: 170)
+            .padding()
+            .background(.v2Bg)
+    }
 
-#Preview("AX3") {
-    PlaceSquareCard(place: SampleData.lists[0].places[0])
-        .frame(width: 170)
-        .padding()
-        .background(.v2Bg)
-        .dynamicTypeSize(.accessibility3)
-}
+    #Preview("AX3") {
+        PlaceSquareCard(place: SampleData.lists[0].places[0])
+            .frame(width: 170)
+            .padding()
+            .background(.v2Bg)
+            .dynamicTypeSize(.accessibility3)
+    }
+#endif

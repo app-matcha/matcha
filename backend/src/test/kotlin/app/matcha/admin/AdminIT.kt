@@ -1,14 +1,16 @@
 package app.matcha.admin
 
-import app.matcha.catalog.application.Curation
+import app.matcha.catalog.application.CuratedPhotos
 import app.matcha.contracts.OpenApiContractIT
 import app.matcha.ingestion.ScrapeRows
 import app.matcha.support.IntegrationTest
-import app.matcha.support.TestPhotos
+import app.matcha.support.RecordingPhotoStore
 import app.matcha.support.TestRestaurants
 import app.matcha.support.TestTokens
+import app.matcha.support.single
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -25,15 +27,17 @@ import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ObjectNode
 import java.util.UUID
 
 @IntegrationTest
 class AdminIT(
     @Autowired val mvc: MockMvc,
     @Autowired val restaurants: TestRestaurants,
-    @Autowired val curation: Curation,
+    @Autowired val photos: CuratedPhotos,
     @Autowired val jdbc: JdbcTemplate,
     @Autowired val mapper: JsonMapper,
+    @Autowired val photoStore: RecordingPhotoStore,
 ) {
     private val admin = "Bearer ${TestTokens.admin()}"
 
@@ -49,8 +53,7 @@ class AdminIT(
 
     private fun JsonNode.elements(): List<JsonNode> = (0 until size()).map { get(it) }
 
-    private fun cuisine(): String =
-        jdbc.queryForObject("select slug from catalog_tag where kind = 'cuisine' order by slug limit 1", String::class.java)!!
+    private fun cuisine(): String = jdbc.single<String>("select slug from catalog_tag where kind = 'cuisine' order by slug limit 1")
 
     @Test
     fun `the sign-in settings are public`() {
@@ -72,7 +75,7 @@ class AdminIT(
                 header("Access-Control-Request-Headers", "authorization,content-type")
             }.andExpect {
                 status { isOk() }
-                header { string("Access-Control-Allow-Origin", "https://admin.matcha.test") }
+                header { string(name = "Access-Control-Allow-Origin", value = "https://admin.matcha.test") }
             }
         mvc
             .options("/v1/admin/restaurants") {
@@ -108,18 +111,7 @@ class AdminIT(
     @Test
     fun `a curator adds a new place, fills it in and publishes it`() {
         val name = "Admin Tasca ${UUID.randomUUID().toString().take(8)}"
-        val created =
-            mvc
-                .post("/v1/admin/restaurants") {
-                    header("Authorization", admin)
-                    contentType = MediaType.APPLICATION_JSON
-                    content =
-                        """{"name": "$name", "location": {"lat": ${ScrapeRows.BELEM_TOWER.first}, "lng": ${ScrapeRows.BELEM_TOWER.second}}}"""
-                }.andExpect {
-                    status { isCreated() }
-                    jsonPath("$.status") { value("draft") }
-                }.matchesContract()
-                .json()
+        val created = createDraft(name)
         val id = created["id"].asString()
         assertThat(created["area_id"].asString()).isNotBlank()
         assertThat(created["missing"].elements().map { it.asString() }).contains("hero_photo", "address", "price_level", "opening_hours")
@@ -131,27 +123,7 @@ class AdminIT(
                 jsonPath("$.code") { value("not_publishable") }
             }.matchesContract()
 
-        val body =
-            """
-            {
-              "name": "$name",
-              "address": "Rua da Junqueira 1, Lisboa",
-              "phone": "+351210000000",
-              "website": "https://tasca.example",
-              "location": {"lat": ${ScrapeRows.BELEM_TOWER.first}, "lng": ${ScrapeRows.BELEM_TOWER.second}},
-              "price_level": 2,
-              "price_range": "€15–20",
-              "menu_url": "https://tasca.example/menu",
-              "booking_url": "https://www.thefork.pt/restaurante/tasca-r1",
-              "hero_photo_url": "https://photos.matcha.test/$id-hero.jpg",
-              "photos": ["https://photos.matcha.test/$id-2.jpg", "https://photos.matcha.test/$id-3.jpg"],
-              "menu_photos": ["https://photos.matcha.test/$id-menu.jpg"],
-              "dishes": [{"name": "Bacalhau à Brás", "price_cents": 1450, "photo_url": "https://photos.matcha.test/$id-dish.jpg"}],
-              "tags": ["${cuisine()}"],
-              "hours": [{"weekday": 5, "opens_minute": 1140, "closes_minute": 120}, {"weekday": 6, "opens_minute": 720, "closes_minute": 900}],
-              "highlight": "new"
-            }
-            """.trimIndent()
+        val body = fullDetails(id, name)
         mvc
             .put("/v1/admin/restaurants/$id") {
                 header("Authorization", admin)
@@ -192,7 +164,7 @@ class AdminIT(
                 .get("/v1/admin/restaurants/$id") { header("Authorization", admin) }
                 .andExpect { status { isOk() } }
                 .matchesContract()
-                .json() as tools.jackson.databind.node.ObjectNode
+                .json() as ObjectNode
         val changes = { jdbc.queryForObject("select count(*) from catalog_restaurant_change where restaurant_id = ?", Int::class.java, id) }
         val before = changes()
         mvc
@@ -204,6 +176,23 @@ class AdminIT(
         assertThat(changes()).isEqualTo(before)
 
         place.put("price_level", 9)
+        mvc
+            .put("/v1/admin/restaurants/$id") {
+                header("Authorization", admin)
+                contentType = MediaType.APPLICATION_JSON
+                content = mapper.writeValueAsString(place)
+            }.andExpect {
+                status { isBadRequest() }
+                jsonPath("$.code") { value("invalid_request") }
+            }
+
+        place.put("price_level", 2)
+        place
+            .putArray("hours")
+            .addObject()
+            .put("weekday", 8)
+            .put("opens_minute", 720)
+            .put("closes_minute", 900)
         mvc
             .put("/v1/admin/restaurants/$id") {
                 header("Authorization", admin)
@@ -249,9 +238,9 @@ class AdminIT(
                 file(MockMultipartFile("file", "dish.jpg", "image/jpeg", byteArrayOf(1, 2, 3)))
             }.andExpect {
                 status { isCreated() }
-                jsonPath("$.url") { value(org.hamcrest.Matchers.startsWith("https://photos.test/curated/$id/")) }
+                jsonPath("$.url") { value(startsWith("https://photos.test/curated/$id/")) }
             }
-        assertThat(TestPhotos.uploaded.filter { it.startsWith("curated/$id/") }).hasSize(1)
+        assertThat(photoStore.uploaded.filter { it.startsWith("curated/$id/") }).hasSize(1)
 
         mvc
             .multipart("/v1/admin/photos") {
@@ -263,8 +252,8 @@ class AdminIT(
     @Test
     fun `a curator writes a list, picks its photos and puts it live`() {
         val id = restaurants.published("Admin List Place ${UUID.randomUUID().toString().take(8)}")
-        curation.setPhotos(id, listOf("https://photos.matcha.test/$id-2.jpg"))
-        val placeSlug = jdbc.queryForObject("select slug from catalog_restaurant where id = ?", String::class.java, id)!!
+        photos.setPhotos(id, listOf("https://photos.matcha.test/$id-2.jpg"))
+        val placeSlug = jdbc.single<String>("select slug from catalog_restaurant where id = ?", id)
         val slug = "admin-list-${UUID.randomUUID().toString().take(8)}"
 
         fun body(
@@ -273,7 +262,7 @@ class AdminIT(
         ) = """
             {
               "city": "lisbon", "kind": "ranked", "status": "live", "title": "Admin picks",
-              "lede": "Places to try.", "cover": "$placeSlug/2", "badge": "admin-picks", "ends_at": $endsAt,
+              "lede": "Places to try.", "cover": "$placeSlug/2", "badge": "cais", "ends_at": $endsAt,
               "places": [{"restaurant": "$placeSlug", "name": "Some place", "layout": "pair", "blurb": "Go.", "photos": $photos}]
             }
             """.trimIndent()
@@ -295,7 +284,7 @@ class AdminIT(
             .put("/v1/admin/lists/$slug") {
                 header("Authorization", admin)
                 contentType = MediaType.APPLICATION_JSON
-                content = body("[2, 1]", "\"2027-01-31\"")
+                content = body(photos = "[2, 1]", endsAt = "\"2027-01-31\"")
             }.andExpect {
                 status { isOk() }
                 jsonPath("$.status") { value("live") }
@@ -314,4 +303,41 @@ class AdminIT(
         mvc.delete("/v1/admin/lists/$slug") { header("Authorization", admin) }.andExpect { status { isNoContent() } }.matchesContract()
         mvc.get("/v1/admin/lists/$slug") { header("Authorization", admin) }.andExpect { status { isNotFound() } }
     }
+
+    private fun createDraft(name: String) =
+        mvc
+            .post("/v1/admin/restaurants") {
+                header("Authorization", admin)
+                contentType = MediaType.APPLICATION_JSON
+                content =
+                    """{"name": "$name", "location": {"lat": ${ScrapeRows.BELEM_TOWER.first}, "lng": ${ScrapeRows.BELEM_TOWER.second}}}"""
+            }.andExpect {
+                status { isCreated() }
+                jsonPath("$.status") { value("draft") }
+            }.matchesContract()
+            .json()
+
+    private fun fullDetails(
+        id: String,
+        name: String,
+    ) = """
+        {
+          "name": "$name",
+          "address": "Rua da Junqueira 1, Lisboa",
+          "phone": "+351210000000",
+          "website": "https://tasca.example",
+          "location": {"lat": ${ScrapeRows.BELEM_TOWER.first}, "lng": ${ScrapeRows.BELEM_TOWER.second}},
+          "price_level": 2,
+          "price_range": "€15–20",
+          "menu_url": "https://tasca.example/menu",
+          "booking_url": "https://www.thefork.pt/restaurante/tasca-r1",
+          "hero_photo_url": "https://photos.matcha.test/$id-hero.jpg",
+          "photos": ["https://photos.matcha.test/$id-2.jpg", "https://photos.matcha.test/$id-3.jpg"],
+          "menu_photos": ["https://photos.matcha.test/$id-menu.jpg"],
+          "dishes": [{"name": "Bacalhau à Brás", "price_cents": 1450, "photo_url": "https://photos.matcha.test/$id-dish.jpg"}],
+          "tags": ["${cuisine()}"],
+          "hours": [{"weekday": 5, "opens_minute": 1140, "closes_minute": 120}, {"weekday": 6, "opens_minute": 720, "closes_minute": 900}],
+          "highlight": "new"
+        }
+        """.trimIndent()
 }

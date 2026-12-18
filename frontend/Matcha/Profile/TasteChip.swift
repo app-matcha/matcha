@@ -19,7 +19,7 @@ struct TasteChip: View {
         )
         .font(.matchaLabelSmall)
         .foregroundStyle(text)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, .space400)
         .frame(minHeight: minHeight)
         .background(face, in: .capsule)
     }

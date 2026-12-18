@@ -1,33 +1,16 @@
 package app.matcha.platform.events
 
-import java.time.Instant
-import java.util.UUID
-
+/** An event a module publishes; the outbox sends it to Kafka in an [EventEnvelope]. */
 interface DomainEvent {
+    /** Its id, time and actor. */
     val meta: EventMeta
 
+    /** The thing the event is about. */
     fun aggregate(): AggregateRef
 
+    /** The Kafka key, so events about one thing stay in order. */
     fun messageKey(): String
 
+    /** Payload fields left out because the envelope already carries them. */
     fun payloadExcludes(): Set<String> = emptySet()
 }
-
-data class EventMeta(
-    val id: UUID = UUID.randomUUID(),
-    val occurredAt: Instant = Instant.now(),
-    val actorId: UUID? = null,
-)
-
-data class AggregateRef(
-    val type: String,
-    val id: String,
-)
-
-@Target(AnnotationTarget.CLASS)
-@Retention(AnnotationRetention.RUNTIME)
-annotation class EventType(
-    val name: String,
-    val topic: Topic,
-    val version: Int = 1,
-)

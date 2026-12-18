@@ -14,11 +14,11 @@ struct DishGridView: View {
 
     var body: some View {
         let columns = Array(
-            repeating: GridItem(.flexible(), spacing: 16, alignment: .top),
+            repeating: GridItem(.flexible(), spacing: .space400, alignment: .top),
             count: dynamicTypeSize.isAccessibilitySize ? 1 : 2
         )
         ScrollView {
-            LazyVGrid(columns: columns, spacing: 24) {
+            LazyVGrid(columns: columns, spacing: .space600) {
                 ForEach(restaurant.dishes) { dish in
                     DishButton(dish: dish, transition: transition, onSelect: onSelect)
                 }
@@ -31,9 +31,11 @@ struct DishGridView: View {
     }
 }
 
-#Preview {
-    @Previewable @Namespace var transition
-    NavigationStack {
-        DishGridView(restaurant: SampleData.restaurants[0], transition: transition) { _ in }
+#if DEBUG
+    #Preview {
+        @Previewable @Namespace var transition
+        NavigationStack {
+            DishGridView(restaurant: SampleData.restaurants[0], transition: transition, onSelect: NoAction.run)
+        }
     }
-}
+#endif

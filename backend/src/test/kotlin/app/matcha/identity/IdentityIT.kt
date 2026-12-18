@@ -5,9 +5,12 @@ import app.matcha.platform.events.Topic
 import app.matcha.support.Contracts
 import app.matcha.support.IntegrationTest
 import app.matcha.support.KafkaRecords
+import app.matcha.support.RecordingAuthAccounts
 import app.matcha.support.TestTokens
+import app.matcha.support.TestTokens.Claims
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
 import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -19,6 +22,7 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
+import java.time.Duration
 import java.util.UUID
 
 @IntegrationTest
@@ -26,6 +30,7 @@ class IdentityIT(
     @Autowired val mvc: MockMvc,
     @Autowired val records: KafkaRecords,
     @Autowired val jdbc: JdbcTemplate,
+    @Autowired val authAccounts: RecordingAuthAccounts,
 ) {
     private fun ResultActionsDsl.matchesContract() = andExpect { match(openApi().isValid(OpenApiContractIT.validator)) }
 
@@ -35,7 +40,7 @@ class IdentityIT(
         userId: UUID,
         type: String,
     ): String {
-        val event = records.awaitEvent(Topic.IDENTITY.address, userId.toString(), type)
+        val event = records.awaitEvent(topic = Topic.IDENTITY.address, key = userId.toString(), type = type)
         assertThat(Contracts.validateEvent(event)).isEmpty()
         return event
     }
@@ -81,7 +86,7 @@ class IdentityIT(
                 jsonPath("$.notifications_enabled") { value(false) }
                 jsonPath("$.use_location") { value(false) }
             }.matchesContract()
-        assertThat(event(id, "preferences.updated")).contains("\"cravings\":[\"ramen\",\"natural wine\"]", "\"dietary\":[\"vegetarian\"]")
+        assertThat(event(id, "preferences.updated")).contains(""""cravings":["ramen","natural wine"]""", """"dietary":["vegetarian"]""")
     }
 
     @Test
@@ -114,7 +119,7 @@ class IdentityIT(
                 jsonPath("$.is_guest") { value(false) }
                 jsonPath("$.name") { value("Joana") }
             }.matchesContract()
-        assertThat(event(id, "user.upgraded")).contains("\"method\":\"email\"")
+        assertThat(event(id, "user.upgraded")).contains(""""method":"email"""")
     }
 
     @Test
@@ -124,9 +129,13 @@ class IdentityIT(
         mvc
             .get(
                 "/v1/me",
-            ) { header("Authorization", bearer(TestTokens.sign(id, anonymous = false, providers = listOf("anonymous", "apple")))) }
-            .andExpect { status { isOk() } }
-        assertThat(event(id, "user.upgraded")).contains("\"method\":\"apple\"")
+            ) {
+                header(
+                    "Authorization",
+                    bearer(TestTokens.sign(Claims(id, isAnonymous = false, providers = listOf("anonymous", "apple")))),
+                )
+            }.andExpect { status { isOk() } }
+        assertThat(event(id, "user.upgraded")).contains(""""method":"apple"""")
     }
 
     @Test
@@ -186,7 +195,7 @@ class IdentityIT(
             }.andExpect { status { isNoContent() } }
             .matchesContract()
 
-        assertThat(event(accountId, "user.merged")).contains("\"from_user_id\":\"$guestId\"")
+        assertThat(event(accountId, "user.merged")).contains(""""from_user_id":"$guestId"""")
         assertThat(jdbc.queryForObject("select count(*) from identity_profile where user_id = ?", Int::class.java, guestId)).isZero()
 
         mvc
@@ -343,32 +352,29 @@ class IdentityIT(
         assertThat(jdbc.queryForObject("select count(*) from identity_preferences where user_id = ?", Int::class.java, id)).isZero()
 
         assertThat(jdbc.queryForObject("select count(*) from identity_profile where user_id = ?", Int::class.java, id)).isZero()
-        awaitListenerCompleted("SupabaseAuthAdmin", id)
+        await().atMost(Duration.ofSeconds(20)).untilAsserted {
+            assertThat(authAccounts.deleted).contains(id)
+            assertThat(completedPublications("AuthAccountCleanup", id)).isOne()
+        }
 
         mvc
             .get("/v1/me") { header("Authorization", bearer(token)) }
             .andExpect {
                 status { isUnauthorized() }
-                header { string("WWW-Authenticate", "Bearer error=\"invalid_token\"") }
+                header { string(name = "WWW-Authenticate", value = "Bearer error=\"invalid_token\"") }
                 jsonPath("$.code") { value("account_closed") }
             }.matchesContract()
         mvc.delete("/v1/me") { header("Authorization", bearer(token)) }.andExpect { status { isNoContent() } }
     }
 
-    private fun awaitListenerCompleted(
+    private fun completedPublications(
         listener: String,
         userId: UUID,
-    ) {
-        val deadline =
-            System.nanoTime() +
-                java.time.Duration
-                    .ofSeconds(20)
-                    .toNanos()
-        val sql =
-            "select count(*) from event_publication_archive where listener_id like ? and serialized_event like ? and completion_date is not null"
-        while (jdbc.queryForObject(sql, Int::class.java, "%$listener%", "%$userId%") == 0) {
-            check(System.nanoTime() < deadline) { "$listener did not complete for $userId" }
-            Thread.sleep(100)
-        }
-    }
+    ) = jdbc.queryForObject(
+        "select count(*) from event_publication_archive " +
+            "where listener_id like ? and serialized_event like ? and completion_date is not null",
+        Int::class.java,
+        "%$listener%",
+        "%$userId%",
+    )
 }

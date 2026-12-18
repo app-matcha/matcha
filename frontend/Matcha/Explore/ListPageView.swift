@@ -21,7 +21,7 @@ struct ListPageView: View {
             VStack(alignment: .leading, spacing: 0) {
                 ListHeader(progress: progress)
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: .space200) {
                     Text(
                         "Picked by Matcha · \(list.places.count) places",
                         comment: "List page: kicker above the intro; the value is the number of places"
@@ -35,7 +35,7 @@ struct ListPageView: View {
                         .foregroundStyle(.v2Text)
                 }
                 .padding(.horizontal, .screenMargin)
-                .padding(.vertical, 28)
+                .padding(.vertical, .space600)
 
                 ForEach(list.places.enumerated(), id: \.element.id) { index, place in
                     ListPlaceSection(
@@ -54,15 +54,15 @@ struct ListPageView: View {
                         .foregroundStyle(.v2Text)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.horizontal, .screenMargin)
-                        .padding(.top, 36)
-                        .padding(.bottom, 12)
+                        .padding(.top, .space800)
+                        .padding(.bottom, .space300)
                     ListShelf(lists: keepReading)
                 }
             }
-            .padding(.bottom, 32)
+            .padding(.bottom, .space800)
         }
-        .onScrollGeometryChange(for: Bool.self) {
-            $0.contentOffset.y + $0.contentInsets.top > headerHeight - 120
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > headerHeight - 120
         } action: { _, past in
             isPastHeader = past
         }
@@ -93,31 +93,33 @@ struct ListPageView: View {
     }
 }
 
-#Preview("Ranked") {
-    NavigationStack {
-        ListPageView(
-            progress: ListProgress(list: SampleData.lists[0], visits: ["zhanglala": .now, "ryoshi": .now]),
-            keepReading: Array(SampleData.lists.dropFirst().prefix(2))
-        )
+#if DEBUG
+    #Preview("Ranked") {
+        NavigationStack {
+            ListPageView(
+                progress: ListProgress(list: SampleData.lists[0], visits: ["zhanglala": .now, "ryoshi": .now]),
+                keepReading: Array(SampleData.lists.dropFirst().prefix(2))
+            )
+        }
+        .sampleEnvironment()
     }
-    .environment(SavedStore())
-}
 
-#Preview("Tagged, dark") {
-    NavigationStack {
-        ListPageView(
-            progress: ListProgress(list: SampleData.lists[2], visits: [:]),
-            keepReading: Array(SampleData.lists.prefix(2))
-        )
+    #Preview("Tagged, dark") {
+        NavigationStack {
+            ListPageView(
+                progress: ListProgress(list: SampleData.lists[2], visits: [:]),
+                keepReading: Array(SampleData.lists.prefix(2))
+            )
+        }
+        .sampleEnvironment()
+        .preferredColorScheme(.dark)
     }
-    .environment(SavedStore())
-    .preferredColorScheme(.dark)
-}
 
-#Preview("AX3") {
-    NavigationStack {
-        ListPageView(progress: ListProgress(list: SampleData.lists[0], visits: [:]), keepReading: [])
+    #Preview("AX3") {
+        NavigationStack {
+            ListPageView(progress: ListProgress(list: SampleData.lists[0], visits: [:]), keepReading: [])
+        }
+        .sampleEnvironment()
+        .dynamicTypeSize(.accessibility3)
     }
-    .environment(SavedStore())
-    .dynamicTypeSize(.accessibility3)
-}
+#endif

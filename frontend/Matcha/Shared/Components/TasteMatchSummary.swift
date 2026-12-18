@@ -14,12 +14,13 @@ struct TasteMatchSummary: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-            : AnyLayout(HStackLayout(spacing: 16))
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: .space400))
+            : AnyLayout(HStackLayout(spacing: .space400))
         layout {
             TasteRing(percent: percent, size: isLarge ? .large : .small)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: .space100) {
                 title
                     .font(.matchaTitleSmall)
                     .foregroundStyle(.v2Text)
@@ -29,9 +30,9 @@ struct TasteMatchSummary: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(16)
-        .background(.v2Surface, in: .rect(cornerRadius: 20))
-        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(.v2Line, lineWidth: 2) }
+        .padding(.space400)
+        .background(.v2Surface, in: .rect(cornerRadius: .radius500))
+        .overlay { RoundedRectangle(cornerRadius: .radius500).strokeBorder(.v2Line, lineWidth: 2) }
         .accessibilityElement(children: .combine)
     }
 }

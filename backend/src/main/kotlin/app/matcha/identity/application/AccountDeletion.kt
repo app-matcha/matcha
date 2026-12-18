@@ -1,6 +1,6 @@
 package app.matcha.identity.application
 
-import app.matcha.identity.infrastructure.AppleSignInRevoker
+import app.matcha.identity.domain.AppleSignIn
 import app.matcha.platform.security.CurrentUser
 import org.springframework.stereotype.Service
 
@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service
 @Service
 class AccountDeletion(
     private val profiles: ProfileService,
-    private val apple: AppleSignInRevoker,
+    private val apple: AppleSignIn,
 ) {
     /** [appleAuthorizationCode] is a fresh Sign in with Apple code; it is single use and expires within minutes. */
     fun delete(

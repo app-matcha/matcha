@@ -6,6 +6,7 @@
 import Auth
 import Foundation
 import Testing
+
 @testable import Matcha
 
 @MainActor
@@ -58,6 +59,14 @@ struct EnterCodeViewModelTests {
         #expect(await !viewModel.verify())
         #expect(viewModel.verifyFailed)
         #expect(!viewModel.isWrongCode)
+    }
+
+    @Test func signInWhoseGuestHistoryStayedBehindStillSignsIn() async {
+        auth.error = GuestClaimError(underlying: APIProblem(status: 500))
+        viewModel.code = "482917"
+
+        #expect(await viewModel.verify())
+        #expect(!viewModel.verifyFailed)
     }
 
     @Test func resendWaitsThirtySeconds() {

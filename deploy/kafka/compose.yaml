@@ -8,7 +8,7 @@ x-logging: &logging
 
 services:
   kafka:
-    image: apache/kafka:4.3.2
+    image: apache/kafka:4.3.2@sha256:852a0d49fc4e656b022e7f23785411802c9a088c78a7c5e39f33969de9c227a7
     restart: unless-stopped
     logging: *logging
     network_mode: host
@@ -47,7 +47,7 @@ services:
           memory: 3g
 
   node-exporter:
-    image: prom/node-exporter:v1.13.1
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
     restart: unless-stopped
     logging: *logging
     network_mode: host

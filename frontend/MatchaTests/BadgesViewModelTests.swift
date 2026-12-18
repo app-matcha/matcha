@@ -5,64 +5,82 @@
 
 import Foundation
 import Testing
+
 @testable import Matcha
 
 @MainActor
 struct BadgesViewModelTests {
-    private func makeViewModel(defaults: UserDefaults = .standard) async -> BadgesViewModel {
-        let viewModel = BadgesViewModel(service: ListsService(usesBackend: false), defaults: defaults)
+    private func makeViewModel(defaults: UserDefaults? = nil) async throws -> BadgesViewModel {
+        let defaults = try defaults ?? #require(UserDefaults(suiteName: "BadgesViewModelTests-\(UUID().uuidString)"))
+        let viewModel = BadgesViewModel(service: SampleListsService(), defaults: defaults)
         await viewModel.load()
         return viewModel
     }
 
-    @Test func splitsEarnedFromInProgress() async {
-        let viewModel = await makeViewModel()
+    @Test func splitsEarnedFromInProgress() async throws {
+        let viewModel = try await makeViewModel()
         #expect(viewModel.earned.map(\.list.id) == ["top-5-asian-in-lisbon", "sushi-worth-booking"])
         #expect(viewModel.earned.count + viewModel.inProgress.count == SampleData.lists.count)
-        #expect(viewModel.inProgress.allSatisfy { !$0.isComplete })
+        let noneComplete = viewModel.inProgress.allSatisfy { !$0.isComplete }
+        #expect(noneComplete)
     }
 
-    @Test func inProgressIsClosestToDoneFirst() async {
-        let viewModel = await makeViewModel()
+    @Test func inProgressIsClosestToDoneFirst() async throws {
+        let viewModel = try await makeViewModel()
         let counts = viewModel.inProgress.map(\.visitedCount)
         #expect(counts == counts.sorted(by: >))
     }
 
-    @Test func profileShowsEarnedFirst() async {
-        let viewModel = await makeViewModel()
+    @Test func profileShowsEarnedFirst() async throws {
+        let viewModel = try await makeViewModel()
         #expect(viewModel.highlights.count == 3)
-        #expect(viewModel.highlights.prefix(2).allSatisfy { $0.isComplete })
+        let topTwoComplete = viewModel.highlights.prefix(2).allSatisfy(\.isComplete)
+        #expect(topTwoComplete)
+    }
+
+    @Test func failedLoadSaysSoUntilItLoads() async throws {
+        let service = FailingListsService()
+        service.error = URLError(.notConnectedToInternet)
+        let defaults = try #require(UserDefaults(suiteName: "BadgesViewModelTests-\(UUID().uuidString)"))
+        let viewModel = BadgesViewModel(service: service, defaults: defaults)
+
+        await viewModel.load()
+        #expect(viewModel.phase == .failed)
+
+        service.error = nil
+        await viewModel.load()
+        #expect(viewModel.phase == .loaded)
     }
 
     @Test func badgeIsNewForAWeek() async throws {
-        let viewModel = await makeViewModel()
+        let viewModel = try await makeViewModel()
         let progress = try #require(viewModel.earned.first)
         let earnedAt = try #require(progress.earnedAt)
 
         #expect(viewModel.isNew(progress, now: earnedAt.addingTimeInterval(60)))
-        #expect(viewModel.isNew(progress, now: earnedAt.addingTimeInterval(8 * 24 * 60 * 60)) == false)
+        #expect(!viewModel.isNew(progress, now: earnedAt.addingTimeInterval(8 * 24 * 60 * 60)))
     }
 
     @Test func celebratesANewBadgeOnlyOnItsFirstOpening() async throws {
         let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        let viewModel = await makeViewModel(defaults: defaults)
+        let viewModel = try await makeViewModel(defaults: defaults)
         let progress = try #require(viewModel.earned.first)
         let earnedAt = try #require(progress.earnedAt)
         let now = earnedAt.addingTimeInterval(60)
 
         #expect(viewModel.opensCelebration(progress, now: now))
-        #expect(viewModel.opensCelebration(progress, now: now) == false)
+        #expect(!viewModel.opensCelebration(progress, now: now))
 
-        let relaunched = await makeViewModel(defaults: defaults)
-        #expect(relaunched.opensCelebration(progress, now: now) == false)
+        let relaunched = try await makeViewModel(defaults: defaults)
+        #expect(!relaunched.opensCelebration(progress, now: now))
     }
 
     @Test func neverCelebratesAnOldBadge() async throws {
         let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        let viewModel = await makeViewModel(defaults: defaults)
+        let viewModel = try await makeViewModel(defaults: defaults)
         let progress = try #require(viewModel.earned.first)
         let earnedAt = try #require(progress.earnedAt)
 
-        #expect(viewModel.opensCelebration(progress, now: earnedAt.addingTimeInterval(8 * 24 * 60 * 60)) == false)
+        #expect(!viewModel.opensCelebration(progress, now: earnedAt.addingTimeInterval(8 * 24 * 60 * 60)))
     }
 }

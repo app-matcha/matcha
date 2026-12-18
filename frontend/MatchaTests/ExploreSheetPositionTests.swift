@@ -5,6 +5,7 @@
 
 import CoreGraphics
 import Testing
+
 @testable import Matcha
 
 struct ExploreSheetPositionTests {
@@ -75,7 +76,7 @@ struct ExploreSheetPositionTests {
         drag(&position, by: CGSize(width: 40, height: -200))
 
         #expect(position.top(isExpanded: false) == 300)
-        #expect(position.endDrag(start: start, predictedTranslation: -900) == nil)
+        #expect(position.endDrag(start: start, predictedTranslation: -900, isExpanded: false) == false)
     }
 
     @Test func leavesADragOnTheExpandedListToTheList() {
@@ -83,25 +84,25 @@ struct ExploreSheetPositionTests {
         drag(&position, by: CGSize(width: 0, height: 200), from: 0, movesSheet: false)
 
         #expect(position.top(isExpanded: true) == 0)
-        #expect(position.endDrag(start: start, predictedTranslation: 900) == nil)
+        #expect(position.endDrag(start: start, predictedTranslation: 900, isExpanded: true))
     }
 
     @Test func aFlickCarriesToTheFarStop() {
         var position = makePosition()
         drag(&position, by: CGSize(width: 0, height: -40))
-        #expect(position.endDrag(start: start, predictedTranslation: -400) == true)
+        #expect(position.endDrag(start: start, predictedTranslation: -400, isExpanded: false))
 
         drag(&position, by: CGSize(width: 0, height: -40))
-        #expect(position.endDrag(start: start, predictedTranslation: -40) == false)
+        #expect(position.endDrag(start: start, predictedTranslation: -40, isExpanded: false) == false)
     }
 
     @Test func aCancelledDragSettlesOnTheNearestStop() {
         var position = makePosition()
         drag(&position, by: CGSize(width: 0, height: -200))
-        #expect(position.endDrag(start: start, predictedTranslation: nil) == true)
+        #expect(position.endDrag(start: start, predictedTranslation: nil, isExpanded: false))
 
         drag(&position, by: CGSize(width: 0, height: -100))
-        #expect(position.endDrag(start: start, predictedTranslation: nil) == false)
+        #expect(position.endDrag(start: start, predictedTranslation: nil, isExpanded: true) == false)
     }
 
     @Test func aReleasedDragNoLongerMovesTheSheet() {
@@ -111,20 +112,20 @@ struct ExploreSheetPositionTests {
         drag(&position, by: CGSize(width: 0, height: 150))
 
         #expect(position.top(isExpanded: true) == 0)
-        #expect(position.endDrag(start: start, predictedTranslation: 900) == nil)
+        #expect(position.endDrag(start: start, predictedTranslation: 900, isExpanded: true))
     }
 
     @Test func isDraggedFromTakingHoldUntilTheFingerLifts() {
         var position = makePosition()
         drag(&position, by: CGSize(width: 40, height: -10))
         #expect(position.isDragged == false)
-        _ = position.endDrag(start: start, predictedTranslation: nil)
+        _ = position.endDrag(start: start, predictedTranslation: nil, isExpanded: false)
 
         drag(&position, by: CGSize(width: 0, height: -40))
         #expect(position.isDragged)
         position.release()
         #expect(position.isDragged)
-        _ = position.endDrag(start: start, predictedTranslation: nil)
+        _ = position.endDrag(start: start, predictedTranslation: nil, isExpanded: false)
         #expect(position.isDragged == false)
     }
 
@@ -143,14 +144,14 @@ struct ExploreSheetPositionTests {
         drag(&position, by: CGSize(width: 0, height: -100))
         drag(&position, by: CGSize(width: 0, height: -50), startingAt: next)
 
-        #expect(position.endDrag(start: start, predictedTranslation: nil) == nil)
+        #expect(position.endDrag(start: start, predictedTranslation: nil, isExpanded: true))
         #expect(position.top(isExpanded: false) == 250)
     }
 
     @Test func endingADragReturnsTheSheetToItsStop() {
         var position = makePosition()
         drag(&position, by: CGSize(width: 0, height: -100))
-        _ = position.endDrag(start: start, predictedTranslation: nil)
+        _ = position.endDrag(start: start, predictedTranslation: nil, isExpanded: false)
 
         #expect(position.top(isExpanded: false) == 300)
     }

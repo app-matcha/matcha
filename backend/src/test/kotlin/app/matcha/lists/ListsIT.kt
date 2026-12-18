@@ -1,5 +1,6 @@
 package app.matcha.lists
 
+import app.matcha.catalog.application.CuratedPhotos
 import app.matcha.catalog.application.Curation
 import app.matcha.contracts.OpenApiContractIT
 import app.matcha.lists.api.ListYaml
@@ -23,6 +24,7 @@ class ListsIT(
     @Autowired val mvc: MockMvc,
     @Autowired val restaurants: TestRestaurants,
     @Autowired val curation: Curation,
+    @Autowired val photos: CuratedPhotos,
     @Autowired val import: ListImport,
     @Autowired val jdbc: JdbcTemplate,
 ) {
@@ -39,11 +41,11 @@ class ListsIT(
 
     private fun place(name: String): Place {
         val id = restaurants.published(name)
-        curation.setPhotos(id, listOf("https://photos.matcha.test/$id-1.jpg", "https://photos.matcha.test/$id-2.jpg"))
+        photos.setPhotos(id, listOf("https://photos.matcha.test/$id-1.jpg", "https://photos.matcha.test/$id-2.jpg"))
         val (slug, placeId) =
             jdbc.queryForObject("select slug, external_id from catalog_restaurant where id = ?", { rs, _ ->
                 rs.getString("slug") to rs.getString("external_id")
-            }, id)!!
+            }, id)
         return Place(id, slug, placeId)
     }
 
@@ -102,7 +104,7 @@ class ListsIT(
                     slug,
                     city,
                     entry(first, order = "Order the oysters."),
-                    entry(second, tag = "Late", layout = "pair", photos = "[2, 3]"),
+                    entry(place = second, tag = "Late", layout = "pair", photos = "[2, 3]"),
                     extra = "cover: ${first.slug}/2",
                 ),
             ).single()
@@ -188,8 +190,8 @@ class ListsIT(
         val city = city()
         val place = place("List Badge")
         run(
-            yaml("ended-$city", city, entry(place), extra = "badge: top-5-asian\nends_at: '2020-01-31'"),
-            yaml("running-$city", city, entry(place), extra = "badge: top-5-asian\nends_at: '2999-01-31'\nfeatured: true"),
+            yaml("ended-$city", city, entry(place), extra = "badge: asian\nends_at: '2020-01-31'"),
+            yaml("running-$city", city, entry(place), extra = "badge: asian\nends_at: '2999-01-31'\nfeatured: true"),
             yaml("other-$city", city, entry(place)),
         )
 
@@ -201,7 +203,7 @@ class ListsIT(
                 jsonPath("$.length()") { value(2) }
                 jsonPath("$[0].slug") { value("running-$city") }
                 jsonPath("$[0].featured") { value(true) }
-                jsonPath("$[0].badge") { value("top-5-asian") }
+                jsonPath("$[0].badge") { value("asian") }
                 jsonPath("$[0].ends_at") { exists() }
             }.matchesContract()
         mvc.get("/v1/lists/ended-$city") { header("Authorization", token) }.andExpect { status { isNotFound() } }
@@ -230,7 +232,16 @@ class ListsIT(
 
     @Test
     fun `a list file that cannot be read is reported and not saved`() {
-        val result = run("slug: Bad Slug\ncity: lisbon\nkind: listicle\ntitle: Bad\nplaces: []").single()
+        val result =
+            run(
+                """
+                slug: Bad Slug
+                city: lisbon
+                kind: listicle
+                title: Bad
+                places: []
+                """.trimIndent(),
+            ).single()
         assertThat(result.status).isNull()
         assertThat(result.issues).contains("slug must be lowercase words joined by hyphens", "kind must be ranked or tagged")
     }

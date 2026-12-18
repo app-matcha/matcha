@@ -9,8 +9,6 @@ import SwiftUI
 struct ExploreSheetHandle: View {
     let onExpand: () -> Void
 
-    static let height = 44.0
-
     var body: some View {
         Button(action: onExpand) {
             Capsule()
@@ -22,15 +20,19 @@ struct ExploreSheetHandle: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Show list", comment: "Explore: sheet handle that raises the list over the map"))
     }
+
+    static let height: CGFloat = .minimumTapTarget
 }
 
-#Preview("Light") {
-    ExploreSheetHandle {}
-        .background(.v2Bg)
-}
+#if DEBUG
+    #Preview("Light") {
+        ExploreSheetHandle(onExpand: NoAction.run)
+            .background(.v2Bg)
+    }
 
-#Preview("Dark") {
-    ExploreSheetHandle {}
-        .background(.v2Bg)
-        .preferredColorScheme(.dark)
-}
+    #Preview("Dark") {
+        ExploreSheetHandle(onExpand: NoAction.run)
+            .background(.v2Bg)
+            .preferredColorScheme(.dark)
+    }
+#endif

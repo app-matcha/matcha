@@ -10,21 +10,18 @@ struct RemotePhoto: View {
     let url: URL
     var size = PhotoSize.large
 
+    @Environment(\.photoLoader) private var photoLoader
     /// The cache isn't observable, so the photo loaded here is kept to redraw with.
-    @State private var loaded: (request: Request, image: CGImage)?
-
-    private nonisolated struct Request: Hashable {
-        let url: URL
-        let size: PhotoSize
-    }
+    @State private var loaded: (request: PhotoRequest, image: CGImage)?
 
     var body: some View {
-        let request = Request(url: url, size: size)
+        let request = PhotoRequest(url: url, size: size)
         Group {
-            if let image = PhotoLoader.shared.cached(url, size: size)
+            if let image = photoLoader.cached(url, size: size)
                 ?? (loaded?.request == request ? loaded?.image : nil)
                 // A page that opens from a thumbnail starts with it rather than blank.
-                ?? PhotoLoader.shared.cachedAtAnySize(url) {
+                ?? photoLoader.cachedAtAnySize(url)
+            {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .scaledToFill()
@@ -33,7 +30,7 @@ struct RemotePhoto: View {
             }
         }
         .task(id: request) {
-            if let image = await PhotoLoader.shared.load(url, size: size) {
+            if let image = await photoLoader.load(url, size: size) {
                 loaded = (request, image)
             }
         }

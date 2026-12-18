@@ -13,7 +13,7 @@ object DeckScore {
     private const val CLOSED_POINTS = 25.0
     private const val METERS_PER_KM = 1000.0
 
-    fun of(
+    fun score(
         tasteFit: Int?,
         distanceM: Int?,
         isOpenNow: Boolean?,

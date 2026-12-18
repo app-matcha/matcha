@@ -1,22 +1,52 @@
 #!/usr/bin/env bash
+# The only command the CI deploy key may run (deploy/README.md, step 3). The key's
+# command= option puts the requested action in SSH_ORIGINAL_COMMAND:
+#
+#   deploy <commit> <digest>   install deploy/app from <commit> (40 hex chars, on develop) and
+#                              run the backend image <digest> (sha256:<64 hex chars>), whose
+#                              org.opencontainers.image.revision label must be <commit>
+#   rollback                   go back to the release that ran before the current one
+#
+# The first line of stdin is a GitHub token that can read the repository and its packages.
+#
+# Exit codes:
+#   0  done
+#   1  refused or failed before anything on the server changed
+#   2  usage
+#   3  deploy: the new release failed and the previous release is running again
+#   4  there is no previous release to go back to; the stack is left as it is
+#   5  the rollback failed; the stack is in an unknown state and needs a person
 set -euo pipefail
 umask 077
 
-root=/opt/matcha
-repo=app-matcha/matcha
-branch=develop
-image=ghcr.io/app-matcha/matcha-backend
-files=(compose.yaml Caddyfile prometheus.yml)
+readonly root=/opt/matcha
+readonly repo=app-matcha/matcha
+readonly branch=develop
+readonly image=ghcr.io/app-matcha/matcha-backend
+readonly files=(compose.yaml Caddyfile prometheus.yml)
+readonly exit_rolled_back=3 exit_no_previous=4 exit_rollback_failed=5
 
-read -r action tag extra <<<"${SSH_ORIGINAL_COMMAND:-}" || true
-if [[ ${action:-} != deploy || ! ${tag:-} =~ ^sha-([0-9a-f]{40})$ || -n ${extra:-} ]]; then
-  echo "usage: deploy sha-<40 hex chars>" >&2
+usage() {
+  echo "usage: deploy <40 hex chars> sha256:<64 hex chars> | rollback" >&2
   exit 2
-fi
-sha=${BASH_REMATCH[1]}
+}
+
+read -r action commit digest extra <<<"${SSH_ORIGINAL_COMMAND:-}" || true
+case ${action:-} in
+  deploy)
+    [[ ${commit:-} =~ ^[0-9a-f]{40}$ && ${digest:-} =~ ^sha256:[0-9a-f]{64}$ && -z ${extra:-} ]] || usage
+    ;;
+  rollback)
+    [[ -z ${commit:-} && -z ${digest:-} && -z ${extra:-} ]] || usage
+    ;;
+  *) usage ;;
+esac
 
 exec 9>"$root/.deploy.lock"
-flock -n 9 || { echo "another deploy is running" >&2; exit 1; }
+flock -n 9 || {
+  echo "another deploy is running" >&2
+  exit 1
+}
 
 IFS= read -r token
 work=$(mktemp -d)
@@ -31,60 +61,131 @@ github() {
     "$@"
 }
 
+cd "$root"
+compose() { docker compose --project-directory "$root" "$@"; }
+up() { compose up -d --remove-orphans --wait --wait-timeout 300; }
+
+login() {
+  printf '%s' "$token" | docker login ghcr.io -u deploy --password-stdin >/dev/null
+}
+
+# Puts back the files and .env saved in .previous and starts them. Images of the previous
+# release are kept on the server, so this does not depend on the registry.
+restore_previous() {
+  local f
+  for f in "${files[@]}" .env; do
+    if [[ -f .previous/$f ]]; then
+      cp -p ".previous/$f" "$f" || return 1
+    fi
+  done
+  up
+}
+
+# The new release is (partly) installed and failed: go back to the previous one.
+fail_release() {
+  echo "deploy of $commit failed" >&2
+  if [[ ! -d .previous ]]; then
+    echo "there is no previous release to go back to; the stack is left as it is" >&2
+    exit "$exit_no_previous"
+  fi
+  echo "rolling back to the previous release" >&2
+  if ! restore_previous; then
+    echo "ROLLBACK FAILED: the stack needs a person" >&2
+    exit "$exit_rollback_failed"
+  fi
+  echo "rolled back; the previous release is running" >&2
+  exit "$exit_rolled_back"
+}
+
+set_digest() {
+  sed -i '/^IMAGE_TAG=/d; /^IMAGE_DIGEST=/d' .env &&
+    printf 'IMAGE_DIGEST=%s\n' "$1" >>.env
+}
+
+# Removes the backend images that are neither the current nor the previous release.
+prune_images() {
+  local keep previous="" id tag dig
+  keep=$(sed -n 's/^IMAGE_DIGEST=//p' .env)
+  if [[ -f .previous/.env ]]; then
+    previous=$(sed -n 's/^IMAGE_DIGEST=//p; s/^IMAGE_TAG=//p' .previous/.env | head -n 1)
+  fi
+  docker images --digests "$image" --format '{{.ID}} {{.Tag}} {{.Digest}}' |
+    while read -r id tag dig; do
+      if [[ $dig == "$keep" || (-n $previous && ($dig == "$previous" || $tag == "$previous")) ]]; then
+        continue
+      fi
+      if [[ $tag != "<none>" ]]; then
+        docker rmi "$image:$tag" >/dev/null 2>&1 || true
+      elif [[ $dig != "<none>" ]]; then
+        docker rmi "$image@$dig" >/dev/null 2>&1 || true
+      else
+        docker rmi "$id" >/dev/null 2>&1 || true
+      fi
+    done
+  docker image prune -f >/dev/null || true
+}
+
+if [[ $action == rollback ]]; then
+  if [[ ! -d .previous ]]; then
+    echo "there is no previous release to go back to" >&2
+    exit "$exit_no_previous"
+  fi
+  login
+  if ! restore_previous; then
+    echo "ROLLBACK FAILED: the stack needs a person" >&2
+    exit "$exit_rollback_failed"
+  fi
+  # The previous release is the current one now; there is nothing older to go back to.
+  rm -rf .previous
+  docker logout ghcr.io >/dev/null || true
+  echo "rolled back"
+  exit 0
+fi
+
 status=$(github -H "Accept: application/vnd.github+json" \
-  "https://api.github.com/repos/$repo/compare/$branch...$sha" |
+  "https://api.github.com/repos/$repo/compare/$branch...$commit" |
   python3 -c 'import json, sys; print(json.load(sys.stdin)["status"])')
 if [[ $status != behind && $status != identical ]]; then
-  echo "$sha is not on $branch" >&2
+  echo "$commit is not on $branch" >&2
   exit 1
 fi
 
 for f in "${files[@]}"; do
   github -H "Accept: application/vnd.github.raw+json" \
-    -o "$work/release/$f" "https://api.github.com/repos/$repo/contents/deploy/app/$f?ref=$sha"
+    -o "$work/release/$f" "https://api.github.com/repos/$repo/contents/deploy/app/$f?ref=$commit"
 done
 
-cd "$root"
-compose() { docker compose --project-directory "$root" "$@"; }
-
-previous_tag=$(sed -n 's/^IMAGE_TAG=//p' .env)
-rm -rf .previous
-mkdir .previous
-for f in "${files[@]}"; do
-  [[ -f $f ]] && cp -p "$f" .previous/
-done
-
-set_tag() {
-  if grep -q '^IMAGE_TAG=' .env; then
-    sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$1/" .env
-  else
-    printf 'IMAGE_TAG=%s\n' "$1" >>.env
-  fi
-}
-
-rollback() {
-  echo "deploy of $tag failed, rolling back to ${previous_tag:-nothing}" >&2
-  [[ -n $previous_tag ]] || exit 1
-  for f in "${files[@]}"; do
-    [[ -f .previous/$f ]] && cp -p ".previous/$f" "$f"
+# Keep the running release, if there is one, so a failed deploy or a later rollback can
+# go back to it.
+if [[ -f compose.yaml ]] && grep -Eq '^IMAGE_(DIGEST|TAG)=.' .env; then
+  rm -rf .previous.new
+  mkdir .previous.new
+  for f in "${files[@]}" .env; do
+    [[ -f $f ]] && cp -p "$f" .previous.new/
   done
-  set_tag "$previous_tag"
-  compose up -d --remove-orphans --wait --wait-timeout 300 || true
-  exit 1
-}
+  rm -rf .previous
+  mv .previous.new .previous
+else
+  rm -rf .previous
+fi
 
-printf '%s' "$token" | docker login ghcr.io -u deploy --password-stdin >/dev/null
+login
+
+# From here on the server changes; every failure goes back to the previous release.
 for f in "${files[@]}"; do
-  install -m 0644 "$work/release/$f" "$f"
+  install -m 0644 "$work/release/$f" "$f" || fail_release
 done
-set_tag "$tag"
+set_digest "$digest" || fail_release
 
-compose pull --quiet || rollback
-compose up -d --remove-orphans --wait --wait-timeout 300 || rollback
+compose pull --quiet || fail_release
+revision=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' \
+  "$image@$digest") || fail_release
+if [[ $revision != "$commit" ]]; then
+  echo "image $digest was built from ${revision:-an unknown commit}, not $commit" >&2
+  fail_release
+fi
+up || fail_release
 docker logout ghcr.io >/dev/null || true
 
-docker images "$image" --format '{{.Tag}}' |
-  grep -vxF -e "$tag" -e "${previous_tag:-$tag}" |
-  xargs -r -I{} docker rmi "$image:{}" >/dev/null || true
-docker image prune -f >/dev/null || true
-echo "deployed $tag"
+prune_images
+echo "deployed $commit ($digest)"

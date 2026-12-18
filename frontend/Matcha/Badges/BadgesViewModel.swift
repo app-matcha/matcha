@@ -4,28 +4,21 @@
 //
 
 import Foundation
+import OSLog
 
 @MainActor @Observable final class BadgesViewModel {
-    /// How long an earned badge keeps its NEW tag.
-    static let newForDays = 7
-    static let celebratedKey = "celebratedBadges"
-
+    private(set) var phase = Phase.loading
     private(set) var progresses: [ListProgress] = []
 
-    private let service: ListsService
+    private let service: any ListsService
     private let defaults: UserDefaults
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "badges")
     private var celebrated: Set<PlaceList.ID>
 
-    init(service: ListsService = .init(), defaults: UserDefaults = .standard) {
+    init(service: any ListsService, defaults: UserDefaults = .standard) {
         self.service = service
         self.defaults = defaults
         celebrated = Set(defaults.stringArray(forKey: Self.celebratedKey) ?? [])
-    }
-
-    func load() async {
-        guard let lists = try? await service.lists() else { return }
-        let visits = service.visits()
-        progresses = lists.map { ListProgress(list: $0, visits: visits) }
     }
 
     /// Newest first.
@@ -45,6 +38,25 @@ import Foundation
         Array((earned + inProgress).prefix(3))
     }
 
+    /// How long an earned badge keeps its NEW tag.
+    static let newForDays = 7
+    static let celebratedKey = "celebratedBadges"
+
+    /// A failure keeps the badges already shown; with none, the screen shows the error with Try Again.
+    func load() async {
+        if phase == .failed { phase = .loading }
+        do {
+            let lists = try await service.lists()
+            let visits = service.visits(now: .now, calendar: .current)
+            progresses = lists.map { ListProgress(list: $0, visits: visits) }
+            phase = .loaded
+        } catch {
+            guard !Task.isCancelled else { return }
+            logger.error("Couldn’t load the badges: \(error.localizedDescription)")
+            if phase != .loaded { phase = .failed }
+        }
+    }
+
     func isNew(_ progress: ListProgress, now: Date = .now) -> Bool {
         guard let earnedAt = progress.earnedAt else { return false }
         return now.timeIntervalSince(earnedAt) < Double(Self.newForDays) * 24 * 60 * 60
@@ -56,5 +68,9 @@ import Foundation
         guard isNew(progress, now: now), celebrated.insert(progress.id).inserted else { return false }
         defaults.set(celebrated.sorted(), forKey: Self.celebratedKey)
         return true
+    }
+
+    enum Phase {
+        case loading, failed, loaded
     }
 }

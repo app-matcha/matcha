@@ -11,11 +11,12 @@ struct ExploreSearchSuggestions: View {
     let viewModel: ExploreViewModel
     let onOpenPlace: (ListPlace) -> Void
     let onOpenList: (PlaceList) -> Void
+
     /// Called with the search a suggestion stands for.
     let onSearch: (String) -> Void
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 16) {
+        LazyVStack(alignment: .leading, spacing: .space400) {
             if viewModel.hasQuery {
                 SearchMatches(
                     viewModel: viewModel,
@@ -29,33 +30,46 @@ struct ExploreSearchSuggestions: View {
         }
         .padding(.horizontal, .screenMargin)
         .task(id: viewModel.query) {
-            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(300))
+            } catch {
+                // The next character took over.
+                return
+            }
             await viewModel.findMatches()
         }
     }
 }
 
-#Preview("Light") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    ScrollView {
-        ExploreSearchSuggestions(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: { _ in })
+#if DEBUG
+    #Preview("Light") {
+        @Previewable @State var viewModel = ExploreViewModel(service: SampleListsService())
+        ScrollView {
+            ExploreSearchSuggestions(
+                viewModel: viewModel, onOpenPlace: NoAction.run, onOpenList: NoAction.run, onSearch: NoAction.run
+            )
+        }
+        .background(.v2Bg)
+        .sampleEnvironment()
+        .task {
+            await viewModel.load()
+            viewModel.remember("Ramen")
+        }
     }
-    .background(.v2Bg)
-    .task {
-        await viewModel.load()
-        viewModel.remember("Ramen")
-    }
-}
 
-#Preview("Dark") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    ScrollView {
-        ExploreSearchSuggestions(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onSearch: { _ in })
+    #Preview("Dark") {
+        @Previewable @State var viewModel = ExploreViewModel(service: SampleListsService())
+        ScrollView {
+            ExploreSearchSuggestions(
+                viewModel: viewModel, onOpenPlace: NoAction.run, onOpenList: NoAction.run, onSearch: NoAction.run
+            )
+        }
+        .background(.v2Bg)
+        .sampleEnvironment()
+        .task {
+            await viewModel.load()
+            viewModel.query = "sea"
+        }
+        .preferredColorScheme(.dark)
     }
-    .background(.v2Bg)
-    .task {
-        await viewModel.load()
-        viewModel.query = "sea"
-    }
-    .preferredColorScheme(.dark)
-}
+#endif

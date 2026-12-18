@@ -9,15 +9,23 @@ import SwiftUI
 /// Lives inside the caller's `NavigationStack` and pushes the code screen onto it.
 struct ContinueWithEmailView: View {
     /// Set inside a sheet, where it adds the Close button to this step and the code step.
+    let auth: any Authenticator
     var onClose: (() -> Void)?
     let onDone: () -> Void
 
-    @State private var viewModel = ContinueWithEmailViewModel()
+    @State private var viewModel: ContinueWithEmailViewModel
     @State private var codeRequest: EmailCodeRequest?
+
+    init(auth: any Authenticator, onClose: (() -> Void)? = nil, onDone: @escaping () -> Void) {
+        self.auth = auth
+        self.onClose = onClose
+        self.onDone = onDone
+        _viewModel = State(initialValue: ContinueWithEmailViewModel(auth: auth))
+    }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: .space500) {
                 Text("What’s your email?")
                     .font(.matchaTitle)
                     .foregroundStyle(.v2Text)
@@ -34,15 +42,15 @@ struct ContinueWithEmailView: View {
                         .onSubmit(sendCode)
                 }
                 OrDivider()
-                AppleSignInButton(onSignedIn: onDone)
+                AppleSignInButton(auth: auth, onSignedIn: onDone)
             }
             .padding(.horizontal, .screenMargin)
-            .padding(.vertical, 8)
+            .padding(.vertical, .space200)
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 12) {
+            VStack(spacing: .space300) {
                 Button(action: sendCode) {
                     if viewModel.isWorking {
                         Text("Sending…", comment: "Continue with email: Send Code button while the code is sent")
@@ -71,7 +79,7 @@ struct ContinueWithEmailView: View {
         }
         .announcesError(viewModel.error)
         .navigationDestination(item: $codeRequest) { request in
-            EnterCodeView(request: request, onClose: onClose, onVerified: onDone)
+            EnterCodeView(request: request, auth: auth, onClose: onClose, onVerified: onDone)
         }
     }
 
@@ -82,8 +90,10 @@ struct ContinueWithEmailView: View {
     }
 }
 
-#Preview {
-    NavigationStack {
-        ContinueWithEmailView {}
+#if DEBUG
+    #Preview {
+        NavigationStack {
+            ContinueWithEmailView(auth: SampleAuthenticator(), onDone: NoAction.run)
+        }
     }
-}
+#endif

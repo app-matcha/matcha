@@ -12,7 +12,7 @@ struct ListHeader: View {
     @ScaledMetric(relativeTo: .largeTitle) private var height = 360.0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: .space150) {
             if progress.list.kind == .ranked {
                 BadgeProgressRing(
                     badge: progress.list.badge,
@@ -35,7 +35,7 @@ struct ListHeader: View {
         }
         .foregroundStyle(.white)
         .padding(.horizontal, .screenMargin)
-        .padding(.bottom, 20)
+        .padding(.bottom, .space500)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { PhotoScrim() }
         .frame(minHeight: height, alignment: .bottom)

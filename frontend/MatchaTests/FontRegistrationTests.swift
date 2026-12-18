@@ -7,6 +7,7 @@ import CoreText
 import Foundation
 import SwiftUI
 import Testing
+
 @testable import Matcha
 
 struct FontRegistrationTests {
@@ -17,7 +18,7 @@ struct FontRegistrationTests {
         let resolved = font.resolve(in: EnvironmentValues().fontResolutionContext).ctFont
         let variation = CTFontCopyVariation(resolved) as? [Int: Double]
         // NOTE: 0x77676874 is the OpenType 'wght' axis tag.
-        #expect(variation?[0x77676874] == weight)
+        #expect(variation?[0x7767_6874] == weight)
     }
 
     @Test func nunitoFamilyIsRegistered() {

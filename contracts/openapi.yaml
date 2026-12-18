@@ -20,7 +20,7 @@ tags:
 - name: Rewards
 - name: Internal
 - name: Admin
-  description: The admin page at /admin. Only accounts whose email is in MATCHA_ADMIN_EMAILS get past 403.
+  description: The admin app (app-matcha/admin, on its own domain). Only accounts whose email is in MATCHA_ADMIN_EMAILS get past 403.
 paths:
   /v1/me:
     get:
@@ -1138,8 +1138,8 @@ paths:
       tags:
       - Admin
       operationId: adminConfig
-      summary: What the admin page needs to sign in
-      description: The Supabase URL and its publishable key, which are public. The admin page at /admin signs in with
+      summary: What the admin app needs to sign in
+      description: The Supabase URL and its publishable key, which are public. The admin app signs in with
         an email code and sends the session's access token to the other /v1/admin endpoints.
       security: []
       responses:
@@ -1670,6 +1670,7 @@ components:
       required:
       - id
       - is_guest
+      - taste_shares
       properties:
         id:
           type: string
@@ -1823,10 +1824,12 @@ components:
             $ref: '#/components/schemas/RestaurantCard'
     RestaurantCard:
       type: object
-      description: taste_fit is absent until the user's taste is known.
+      description: taste_fit is absent until the user's taste is known. match_reasons is empty outside decks.
       required:
       - id
       - name
+      - photo_urls
+      - match_reasons
       properties:
         id:
           type: string
@@ -1891,6 +1894,11 @@ components:
       required:
       - id
       - name
+      - photo_urls
+      - menu_photo_urls
+      - match_reasons
+      - dishes
+      - hours
       properties:
         id:
           type: string
@@ -2983,6 +2991,17 @@ components:
           type:
           - string
           - 'null'
+          description: A coin the iOS app ships. Any other slug keeps the list from going live.
+          enum:
+          - asian
+          - sushi
+          - italian
+          - old-school
+          - petiscos
+          - tasting
+          - cais
+          - principe
+          - null
         featured:
           type: boolean
         position:

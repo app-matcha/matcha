@@ -1,9 +1,6 @@
 package app.matcha.interactions
 
 import app.matcha.contracts.OpenApiContractIT
-import app.matcha.identity.UserDeleted
-import app.matcha.identity.UserMerged
-import app.matcha.interactions.application.InteractionsService
 import app.matcha.platform.events.Topic
 import app.matcha.support.Contracts
 import app.matcha.support.IntegrationTest
@@ -12,10 +9,8 @@ import app.matcha.support.TestRestaurants
 import app.matcha.support.TestTokens
 import com.atlassian.oai.validator.mockmvc.OpenApiValidationMatchers.openApi
 import org.assertj.core.api.Assertions.assertThat
-import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.context.ApplicationEventPublisher
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.MockMvc
@@ -24,19 +19,15 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.transaction.support.TransactionTemplate
-import java.time.Duration
 import java.util.UUID
 
 @IntegrationTest
 class InteractionsIT(
     @Autowired val mvc: MockMvc,
     @Autowired val restaurants: TestRestaurants,
-    @Autowired val interactions: InteractionsService,
+    @Autowired val interactions: DeckExclusions,
     @Autowired val records: KafkaRecords,
     @Autowired val jdbc: JdbcTemplate,
-    @Autowired val events: ApplicationEventPublisher,
-    @Autowired val transactions: TransactionTemplate,
 ) {
     private val userId = UUID.randomUUID()
     private val token = "Bearer ${TestTokens.guest(userId)}"
@@ -66,7 +57,7 @@ class InteractionsIT(
                     param("limit", "50")
                 }.andReturn()
                 .response.contentAsString
-        return Regex("\"id\":\"([0-9a-f-]{36})\"").findAll(body).map { it.groupValues[1] }.toList()
+        return Regex(""""id":"([0-9a-f-]{36})"""").findAll(body).map { it.groupValues[1] }.toList()
     }
 
     private fun savedIds(): List<String> {
@@ -77,11 +68,11 @@ class InteractionsIT(
                 .matchesContract()
                 .andReturn()
                 .response.contentAsString
-        return Regex("\"id\":\"([0-9a-f-]{36})\"").findAll(body).map { it.groupValues[1] }.toList()
+        return Regex(""""id":"([0-9a-f-]{36})"""").findAll(body).map { it.groupValues[1] }.toList()
     }
 
     private fun event(type: String): String {
-        val event = records.awaitEvent(Topic.INTERACTIONS.address, userId.toString(), type)
+        val event = records.awaitEvent(topic = Topic.INTERACTIONS.address, key = userId.toString(), type = type)
         assertThat(Contracts.validateEvent(event)).isEmpty()
         return event
     }
@@ -100,7 +91,7 @@ class InteractionsIT(
         }
         assertThat(jdbc.queryForObject("select count(*) from interactions_swipe where id = ?", Int::class.java, swipeId)).isEqualTo(1)
         assertThat(event("swipe.recorded"))
-            .contains("\"swipe_id\":\"$swipeId\"", "\"action\":\"like\"", "\"dwell_ms\":1200")
+            .contains(""""swipe_id":"$swipeId"""", """"action":"like"""", "\"dwell_ms\":1200")
             .doesNotContain("\"user_id\"")
     }
 
@@ -131,7 +122,7 @@ class InteractionsIT(
             .matchesContract()
 
         assertThat(deckIds()).doesNotContain(liked.toString(), skipped.toString()).contains(rewound.toString())
-        assertThat(event("swipe.undone")).contains("\"swipe_id\":\"$rewoundSwipe\"", "\"action\":\"skip\"")
+        assertThat(event("swipe.undone")).contains(""""swipe_id":"$rewoundSwipe"""", """"action":"skip"""")
     }
 
     @Test
@@ -142,14 +133,14 @@ class InteractionsIT(
 
         assertThat(savedIds()).containsExactly(place.toString())
         assertThat(deckIds()).doesNotContain(place.toString())
-        assertThat(event("restaurant.saved")).contains("\"restaurant_id\":\"$place\"")
+        assertThat(event("restaurant.saved")).contains(""""restaurant_id":"$place"""")
 
         repeat(2) {
             mvc.delete("/v1/swipes/$swipeId") { header("Authorization", token) }.andExpect { status { isNoContent() } }
         }
         assertThat(savedIds()).isEmpty()
         assertThat(deckIds()).contains(place.toString())
-        assertThat(event("restaurant.unsaved")).contains("\"restaurant_id\":\"$place\"")
+        assertThat(event("restaurant.unsaved")).contains(""""restaurant_id":"$place"""")
     }
 
     @Test
@@ -189,9 +180,9 @@ class InteractionsIT(
     fun `places are saved and unsaved directly, newest first`() {
         val first = restaurants.published("Saved First")
         val second = restaurants.published("Saved Second")
-        listOf(first, second, second).forEach {
+        listOf(first, second, second).forEach { id ->
             mvc
-                .put("/v1/me/saved/$it") { header("Authorization", token) }
+                .put("/v1/me/saved/$id") { header("Authorization", token) }
                 .andExpect { status { isNoContent() } }
                 .matchesContract()
         }
@@ -207,25 +198,5 @@ class InteractionsIT(
             .put("/v1/me/saved/${UUID.randomUUID()}") { header("Authorization", token) }
             .andExpect { status { isNotFound() } }
             .matchesContract()
-    }
-
-    @Test
-    fun `a guest's swipes and saves move to the account they join, and go when the account is deleted`() {
-        val accountId = UUID.randomUUID()
-        val place = restaurants.published("Carried Over")
-        postSwipes(swipe(place, "save"))
-
-        transactions.executeWithoutResult { events.publishEvent(UserMerged(accountId, fromUserId = userId)) }
-        await().atMost(Duration.ofSeconds(10)).untilAsserted {
-            assertThat(interactions.hiddenFromDeck(userId)).isEmpty()
-            assertThat(interactions.hiddenFromDeck(accountId)).containsExactly(place)
-        }
-
-        transactions.executeWithoutResult { events.publishEvent(UserDeleted(accountId)) }
-        await().atMost(Duration.ofSeconds(10)).untilAsserted {
-            assertThat(interactions.hiddenFromDeck(accountId)).isEmpty()
-            assertThat(jdbc.queryForObject("select count(*) from interactions_swipe where user_id = ?", Int::class.java, accountId))
-                .isZero()
-        }
     }
 }

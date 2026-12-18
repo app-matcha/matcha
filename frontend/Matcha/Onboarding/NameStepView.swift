@@ -13,7 +13,7 @@ struct NameStepView: View {
 
     var body: some View {
         OnboardingStepLayout(step: 1) {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: .space500) {
                 Text("What should we call you?")
                     .font(.matchaTitle)
                     .foregroundStyle(.v2Text)
@@ -26,9 +26,9 @@ struct NameStepView: View {
                         text: $firstName,
                         prompt: Text("Joana", comment: "Name step: example first name")
                     )
-                        .textContentType(.givenName)
-                        .submitLabel(.continue)
-                        .onSubmit(continueIfNamed)
+                    .textContentType(.givenName)
+                    .submitLabel(.continue)
+                    .onSubmit(continueIfNamed)
                 }
                 Label("Stays on this phone until you make an account.", systemImage: "lock.fill")
                     .font(.matchaCaption)
@@ -62,6 +62,6 @@ struct NameStepView: View {
 
 #Preview {
     NavigationStack {
-        NameStepView { _ in }
+        NameStepView(onContinue: NoAction.run)
     }
 }

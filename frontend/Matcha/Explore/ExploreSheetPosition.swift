@@ -7,28 +7,6 @@ import CoreGraphics
 
 /// Where the top edge of Explore's sheet belongs: at one of its two stops, or under a finger.
 nonisolated struct ExploreSheetPosition {
-    enum DragRole {
-        /// Leaves the sheet where it is: the drag began sideways or on the expanded list, which scrolls.
-        case ignored
-        /// Moves the sheet. `origin` is where its top edge was as the drag began, which mid-animation is neither
-        /// stop; `top` is where the drag has it, before it gives way at the ends.
-        case moving(origin: Double, top: Double)
-        /// Had hold of the sheet until it was sent to a stop with the finger still down.
-        case released
-    }
-
-    struct Drag {
-        /// Where the finger went down, which tells one drag from another.
-        let start: CGPoint
-        var role: DragRole
-    }
-
-    /// How far down the screen the resting sheet starts: high enough that the second shelf shows under the first,
-    /// low enough to leave the map its pins.
-    static let restingTopFraction = 0.3
-    /// Past either stop the sheet moves this many times less than the finger.
-    private static let resistance = 4.0
-
     var height: Double
     private(set) var drag: Drag?
 
@@ -49,6 +27,12 @@ nonisolated struct ExploreSheetPosition {
         }
     }
 
+    /// How far down the screen the resting sheet starts: high enough that the second shelf shows under the first,
+    /// low enough to leave the map its pins.
+    static let restingTopFraction = 0.3
+    /// Past either stop the sheet moves this many times less than the finger.
+    private static let resistance = 4.0
+
     /// The top edge, measured from the top of the screen. It follows the finger between the stops and gives way
     /// only a little past them.
     func top(isExpanded: Bool) -> Double {
@@ -58,7 +42,11 @@ nonisolated struct ExploreSheetPosition {
         return top
     }
 
+    /// Moves the sheet with the drag that began at `start`, or leaves the drag to what is under the finger.
+    ///
     /// - Parameters:
+    ///   - start: Where the finger went down.
+    ///   - translation: How far the finger has moved since.
     ///   - presentedTop: Where the top edge is drawn now. A drag starts from there, so catching the sheet
     ///     mid-animation stops it under the finger.
     ///   - movesSheet: False where a drag belongs to what is under the finger, such as the expanded list.
@@ -75,14 +63,17 @@ nonisolated struct ExploreSheetPosition {
 
     /// Ends the drag that began at `start`.
     ///
-    /// - Parameter predictedTranslation: How far the drag would travel if it kept its speed, so a flick carries the
-    ///   sheet to the far stop; nil for a drag that was cancelled, which settles from where it is.
-    /// - Returns: Whether the sheet ends expanded, or nil if this drag didn't move it.
-    mutating func endDrag(start: CGPoint, predictedTranslation: Double?) -> Bool? {
+    /// - Parameters:
+    ///   - start: Where the finger went down.
+    ///   - predictedTranslation: How far the drag would travel if it kept its speed, so a flick carries the sheet
+    ///     to the far stop; nil for a drag that was cancelled, which settles from where it is.
+    ///   - isExpanded: Whether the sheet was expanded before the drag.
+    /// - Returns: Whether the sheet ends expanded, which is `isExpanded` if this drag didn't move it.
+    mutating func endDrag(start: CGPoint, predictedTranslation: Double?, isExpanded: Bool) -> Bool {
         // NOTE: a cancelled drag reports late, when the next one may have begun.
-        guard let drag, drag.start == start else { return nil }
+        guard let drag, drag.start == start else { return isExpanded }
         self.drag = nil
-        guard case .moving(let origin, let top) = drag.role else { return nil }
+        guard case .moving(let origin, let top) = drag.role else { return isExpanded }
         let landing = predictedTranslation.map { origin + $0 } ?? top
         return landing < restingTop / 2
     }
@@ -98,5 +89,21 @@ nonisolated struct ExploreSheetPosition {
         if top < 0 { return top * Self.resistance }
         if top > restingTop { return restingTop + (top - restingTop) * Self.resistance }
         return top
+    }
+
+    enum DragRole {
+        /// Leaves the sheet where it is: the drag began sideways or on the expanded list, which scrolls.
+        case ignored
+        /// Moves the sheet. `origin` is where its top edge was as the drag began, which mid-animation is neither
+        /// stop; `top` is where the drag has it, before it gives way at the ends.
+        case moving(origin: Double, top: Double)
+        /// Had hold of the sheet until it was sent to a stop with the finger still down.
+        case released
+    }
+
+    struct Drag {
+        /// Where the finger went down, which tells one drag from another.
+        let start: CGPoint
+        var role: DragRole
     }
 }

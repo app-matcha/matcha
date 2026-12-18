@@ -15,7 +15,7 @@ final class ContinueWithEmailViewModel {
 
     private let auth: any Authenticator
 
-    init(auth: any Authenticator = AuthService()) {
+    init(auth: any Authenticator) {
         self.auth = auth
     }
 

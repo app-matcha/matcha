@@ -1,35 +1,27 @@
 package app.matcha.identity.infrastructure
 
-import app.matcha.identity.UserDeleted
+import app.matcha.identity.domain.AuthAccounts
 import app.matcha.platform.security.SupabaseProperties
-import org.slf4j.LoggerFactory
+import app.matcha.platform.security.SupabaseServiceKey
 import org.springframework.http.HttpStatus
-import org.springframework.modulith.events.ApplicationModuleListener
 import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import java.util.UUID
 
+/** Deletes Supabase Auth users through the Auth admin API, with the service role key. */
 @Component
 class SupabaseAuthAdmin(
-    private val supabase: SupabaseProperties,
+    supabase: SupabaseProperties,
     builder: RestClient.Builder,
-) {
-    private val log = LoggerFactory.getLogger(javaClass)
+) : AuthAccounts {
+    private val key = SupabaseServiceKey(supabase.serviceRoleKey)
     private val client = builder.baseUrl("${supabase.issuer}/admin").build()
 
-    @ApplicationModuleListener
-    fun on(event: UserDeleted) = deleteAuthUser(event.userId)
-
-    fun deleteAuthUser(userId: UUID) {
-        if (supabase.serviceRoleKey.isBlank()) {
-            log.warn("SUPABASE_SERVICE_ROLE_KEY is not set; auth user {} was not deleted", userId)
-            return
-        }
+    override fun delete(userId: UUID) {
         client
             .delete()
             .uri("/users/{id}", userId)
-            .header("apikey", supabase.serviceRoleKey)
-            .apply { if (supabase.serviceRoleKey.startsWith("eyJ")) header("Authorization", "Bearer ${supabase.serviceRoleKey}") }
+            .headers(key::authorize)
             .retrieve()
             .onStatus({ it == HttpStatus.NOT_FOUND }) { _, _ -> }
             .toBodilessEntity()

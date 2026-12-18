@@ -12,7 +12,7 @@ struct WelcomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let actions = VStack(spacing: 12) {
+        let actions = VStack(spacing: .space300) {
             Button("Get Started", action: onGetStarted)
                 .buttonStyle(.matchaPrimary)
             Button("I Already Have an Account", action: onSignIn)
@@ -22,7 +22,7 @@ struct WelcomeView: View {
         .padding(.vertical)
 
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: .space400) {
                 Image(.spotWelcome)
                     .resizable()
                     .scaledToFit()
@@ -36,7 +36,7 @@ struct WelcomeView: View {
                     .foregroundStyle(.v2Text2)
             }
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 32)
+            .padding(.horizontal, .space800)
             .padding(.vertical)
             .frame(maxWidth: .infinity)
 
@@ -60,6 +60,6 @@ struct WelcomeView: View {
 
 #Preview {
     NavigationStack {
-        WelcomeView(onGetStarted: {}, onSignIn: {})
+        WelcomeView(onGetStarted: NoAction.run, onSignIn: NoAction.run)
     }
 }

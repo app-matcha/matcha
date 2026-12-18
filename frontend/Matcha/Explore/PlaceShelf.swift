@@ -12,7 +12,7 @@ struct PlaceShelf: View {
     let onSeeAll: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: .space300) {
             SectionHeader(
                 title: title,
                 trailing: Text("See all", comment: "Explore: shelf button that opens every place on the shelf"),
@@ -20,13 +20,13 @@ struct PlaceShelf: View {
             )
             .padding(.horizontal, .screenMargin)
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 12) {
+                LazyHStack(alignment: .top, spacing: .space300) {
                     ForEach(places) { place in
                         NavigationLink(value: RestaurantRoute(restaurantID: place.restaurantID)) {
                             PlaceSquareCard(place: place)
                         }
                         .buttonStyle(.plain)
-                        .containerRelativeFrame(.horizontal, count: 9, span: 4, spacing: 12)
+                        .containerRelativeFrame(.horizontal, count: 9, span: 4, spacing: .space300)
                     }
                 }
                 .scrollTargetLayout()

@@ -2,27 +2,15 @@ package app.matcha.platform.security
 
 import app.matcha.support.IntegrationTest
 import app.matcha.support.TestTokens
+import app.matcha.support.TestTokens.Claims
+import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
-
-@RestController
-class SecurityProbeController {
-    @GetMapping("/__test/whoami")
-    fun whoami(user: CurrentUser) = user
-
-    @GetMapping("/__test/account-only")
-    fun accountOnly(user: CurrentUser): Map<String, String> {
-        user.requireAccount()
-        return mapOf("ok" to "yes")
-    }
-}
 
 @IntegrationTest
 class SecurityIT(
@@ -37,7 +25,7 @@ class SecurityIT(
     fun `a request without a token gets a 401 problem`() {
         mvc.get("/__test/whoami").andExpect {
             status { isUnauthorized() }
-            header { string("WWW-Authenticate", "Bearer") }
+            header { string(name = "WWW-Authenticate", value = "Bearer") }
             content { contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON) }
             jsonPath("$.code") { value("unauthorized") }
             jsonPath("$.status") { value(401) }
@@ -73,16 +61,16 @@ class SecurityIT(
     fun `tokens with the wrong issuer, audience or expiry are refused`() {
         val id = UUID.randomUUID()
         listOf(
-            TestTokens.sign(id, anonymous = false, issuer = "https://other.supabase.co/auth/v1"),
-            TestTokens.sign(id, anonymous = false, audience = "anon"),
-            TestTokens.sign(id, anonymous = false, expiresAt = Instant.now().minusSeconds(600)),
+            TestTokens.sign(Claims(id, isAnonymous = false, issuer = "https://other.supabase.co/auth/v1")),
+            TestTokens.sign(Claims(id, isAnonymous = false, audience = "anon")),
+            TestTokens.sign(Claims(id, isAnonymous = false, expiresAt = Instant.now().minusSeconds(600))),
             "not-a-jwt",
         ).forEach { token ->
             mvc
                 .get("/__test/whoami") { header("Authorization", "Bearer $token") }
                 .andExpect {
                     status { isUnauthorized() }
-                    header { string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Bearer error=\"invalid_token\"")) }
+                    header { string(name = "WWW-Authenticate", matcher = startsWith("Bearer error=\"invalid_token\"")) }
                 }
         }
     }

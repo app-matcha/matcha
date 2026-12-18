@@ -1,11 +1,12 @@
 package app.matcha.identity.infrastructure
 
+import app.matcha.identity.domain.AppleSignIn
 import org.slf4j.LoggerFactory
-import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
 import org.springframework.util.LinkedMultiValueMap
 import org.springframework.web.client.RestClient
+import org.springframework.web.client.RestClientException
 import java.security.KeyFactory
 import java.security.PrivateKey
 import java.security.Signature
@@ -13,35 +14,29 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.time.Instant
 import java.util.Base64
 
-/** The Sign in with Apple key from Certificates, Identifiers & Profiles; `clientId` is the app's bundle id. */
-@ConfigurationProperties("matcha.apple")
-data class AppleProperties(
-    val teamId: String = "",
-    val keyId: String = "",
-    val clientId: String = "",
-    /** The `.p8` file's contents (PKCS #8 PEM). */
-    val privateKey: String = "",
-    val url: String = "https://appleid.apple.com",
-) {
-    val isConfigured get() = listOf(teamId, keyId, clientId, privateKey).none { it.isBlank() }
-}
-
-/** Revokes the app's Apple tokens when an account is deleted (App Review Guideline 5.1.1(v)). */
+/** Revokes the app's Apple tokens through Apple's REST API. */
 @Component
 class AppleSignInRevoker(
     private val apple: AppleProperties,
     builder: RestClient.Builder,
-) {
+) : AppleSignIn {
     private val log = LoggerFactory.getLogger(javaClass)
     private val client = builder.baseUrl(apple.url.trimEnd('/')).build()
 
-    /** Never throws: an Apple outage or a stale code must not stop the account from being deleted. */
-    fun revoke(authorizationCode: String) {
-        if (!apple.isConfigured) {
-            log.warn("APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_CLIENT_ID or APPLE_PRIVATE_KEY is not set; Sign in with Apple was not revoked")
+    private val isConfigured = apple.privateKey.isNotBlank()
+
+    init {
+        // A key that cannot be read fails startup instead of every account deletion.
+        if (isConfigured) privateKey()
+    }
+
+    override fun revoke(authorizationCode: String) {
+        if (!isConfigured) {
+            // NOTE: Deletion goes ahead so a person can always leave; the error makes the missing key visible.
+            log.error("APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_CLIENT_ID and APPLE_PRIVATE_KEY are not set; Sign in with Apple was not revoked")
             return
         }
-        runCatching {
+        try {
             val secret = clientSecret(Instant.now())
             val tokens =
                 post(
@@ -50,8 +45,12 @@ class AppleSignInRevoker(
                     "client_secret" to secret,
                     "code" to authorizationCode,
                     "grant_type" to "authorization_code",
-                ).body(Map::class.java)
-            val refreshToken = tokens?.get("refresh_token") as? String ?: error("Apple returned no refresh token")
+                ).body(AppleTokens::class.java)
+            val refreshToken = tokens?.refreshToken
+            if (refreshToken == null) {
+                log.error("Apple returned no refresh token; Sign in with Apple was not revoked")
+                return
+            }
             post(
                 "/auth/revoke",
                 "client_id" to apple.clientId,
@@ -59,7 +58,9 @@ class AppleSignInRevoker(
                 "token" to refreshToken,
                 "token_type_hint" to "refresh_token",
             ).toBodilessEntity()
-        }.onFailure { log.error("Sign in with Apple could not be revoked", it) }
+        } catch (e: RestClientException) {
+            log.error("Sign in with Apple could not be revoked", e)
+        }
     }
 
     private fun post(
@@ -91,7 +92,7 @@ class AppleSignInRevoker(
 
     private fun privateKey(): PrivateKey {
         // An env var may carry the PEM's line breaks as literal \n.
-        val pem = apple.privateKey.replace("\\n", "\n").replace(Regex("-----(BEGIN|END) [A-Z ]+-----"), "")
+        val pem = apple.privateKey.replace(oldValue = "\\n", newValue = "\n").replace(Regex("-----(BEGIN|END) [A-Z ]+-----"), "")
         return KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(Base64.getMimeDecoder().decode(pem)))
     }
 

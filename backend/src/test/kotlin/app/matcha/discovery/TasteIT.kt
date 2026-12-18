@@ -100,9 +100,9 @@ class TasteIT(
         assertThat(card["match_reasons"][0]["values"]["count"].asInt()).isEqualTo(4)
         assertThat(card["match_reasons"][0]["values"]["tag"].asString()).isEqualTo("pizza")
         assertThat(ranked.card(sushi)["taste_fit"].asInt()).isLessThan(card["taste_fit"].asInt())
-        assertThat(records.awaitEvent(Topic.DISCOVERY.address, userId.toString(), "deck.served"))
+        assertThat(records.awaitEvent(topic = Topic.DISCOVERY.address, key = userId.toString(), type = "deck.served"))
             .satisfies({ assertThat(Contracts.validateEvent(it)).isEmpty() })
-            .contains(pizza.toString(), "\"algorithm_version\":\"taste-2\"")
+            .contains(pizza.toString(), """"algorithm_version":"taste-2"""")
 
         mvc
             .get("/v1/restaurants/$pizza") { header("Authorization", token) }
@@ -117,7 +117,7 @@ class TasteIT(
                 jsonPath("$.matches[0].restaurant_id") { value(pizza.toString()) }
                 jsonPath("$.matches[0].taste_fit") { value(card["taste_fit"].asInt()) }
             }
-        assertThat(records.awaitEvent(Topic.DISCOVERY.address, userId.toString(), "match.made"))
+        assertThat(records.awaitEvent(topic = Topic.DISCOVERY.address, key = userId.toString(), type = "match.made"))
             .satisfies({ assertThat(Contracts.validateEvent(it)).isEmpty() })
             .contains(pizza.toString())
 
@@ -147,7 +147,7 @@ class TasteIT(
         swipe(skipped, "skip")
 
         assertThat(deck(at).ids()).containsExactly(peruvian, mexican)
-        assertThat(records.awaitEvent(Topic.INTERACTIONS.address, userId.toString(), "recommendation.rejected"))
+        assertThat(records.awaitEvent(topic = Topic.INTERACTIONS.address, key = userId.toString(), type = "recommendation.rejected"))
             .satisfies({ assertThat(Contracts.validateEvent(it)).isEmpty() })
             .contains(rejected.toString())
         mvc

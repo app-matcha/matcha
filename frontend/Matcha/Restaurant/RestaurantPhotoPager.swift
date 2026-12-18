@@ -10,6 +10,7 @@ struct RestaurantPhotoPager: View {
     let transition: Namespace.ID
     let onOpen: (Int) -> Void
 
+    @Environment(\.photoLoader) private var photoLoader
     @State private var selection = 0
 
     var body: some View {
@@ -25,14 +26,18 @@ struct RestaurantPhotoPager: View {
                 .buttonStyle(.plain)
                 .matchedTransitionSource(id: PhotoViewerItem.photos(index), in: transition)
                 .disabled(restaurant.photoCount == 0)
-                .accessibilityLabel(Text(
-                    "Photo \(index + 1) of \(restaurant.photoCount)",
-                    comment: "Restaurant detail: VoiceOver label of a top photo, e.g. Photo 2 of 23"
-                ))
-                .accessibilityHint(Text(
-                    "Opens full screen",
-                    comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
-                ))
+                .accessibilityLabel(
+                    Text(
+                        "Photo \(index + 1) of \(restaurant.photoCount)",
+                        comment: "Restaurant detail: VoiceOver label of a top photo, e.g. Photo 2 of 23"
+                    )
+                )
+                .accessibilityHint(
+                    Text(
+                        "Opens full screen",
+                        comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
+                    )
+                )
                 .tag(index)
             }
         }
@@ -52,9 +57,9 @@ struct RestaurantPhotoPager: View {
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)
-                .padding(.bottom, 12)
+                .padding(.bottom, .space300)
             }
         }
-        .onAppear { PhotoLoader.shared.prefetch(restaurant.photoURLs) }
+        .onAppear { photoLoader.prefetch(restaurant.photoURLs) }
     }
 }

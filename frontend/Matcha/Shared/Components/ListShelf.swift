@@ -11,13 +11,13 @@ struct ListShelf: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            LazyHStack(spacing: 12) {
+            LazyHStack(spacing: .space300) {
                 ForEach(lists) { list in
                     NavigationLink(value: ListRoute(listID: list.id)) {
                         ListCard(list: list)
                     }
                     .buttonStyle(.plain)
-                    .containerRelativeFrame(.horizontal, count: 3, span: 2, spacing: 12)
+                    .containerRelativeFrame(.horizontal, count: 3, span: 2, spacing: .space300)
                 }
             }
             .scrollTargetLayout()

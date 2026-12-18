@@ -2,7 +2,6 @@ package app.matcha.catalog
 
 import app.matcha.catalog.domain.BookingLinks
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 
 class BookingLinksTest {
@@ -42,7 +41,7 @@ class BookingLinksTest {
             "javascript:alert(1)",
             "not a url",
         ).forEach { url ->
-            assertThatThrownBy { BookingLinks.normalise(url) }.isInstanceOf(IllegalArgumentException::class.java)
+            assertThat(BookingLinks.normalise(url)).isNull()
         }
     }
 }

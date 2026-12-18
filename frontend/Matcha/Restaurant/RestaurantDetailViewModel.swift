@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import OSLog
 
 @MainActor
 @Observable
@@ -13,10 +14,11 @@ final class RestaurantDetailViewModel {
     var isBookingPresented: Bool
 
     private let restaurantID: Restaurant.ID
-    private let service: RestaurantService
+    private let service: any RestaurantService
     private var hasLoaded = false
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "restaurant")
 
-    init(route: RestaurantRoute, restaurants: RestaurantService = .init()) {
+    init(route: RestaurantRoute, restaurants: any RestaurantService) {
         restaurantID = route.restaurantID
         service = restaurants
         let cached = restaurants.restaurant(id: route.restaurantID)
@@ -30,8 +32,10 @@ final class RestaurantDetailViewModel {
         hasLoaded = true
         isLoading = true
         do {
-            if let loaded = try await service.detail(id: restaurantID) { restaurant = loaded }
+            restaurant = try await service.detail(id: restaurantID)
         } catch {
+            // NOTE: a place known from its card stays on screen; one that isn't shows the error with Try Again.
+            logger.warning("Couldn’t load restaurant \(self.restaurantID): \(error.localizedDescription)")
             hasLoaded = false
         }
         isLoading = false

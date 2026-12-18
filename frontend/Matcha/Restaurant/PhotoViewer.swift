@@ -60,7 +60,7 @@ struct PhotoViewer<Photo: View>: View {
                 }
             }
             .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: .space100) {
                     title(selection)?
                         .font(.matchaTitle)
                         .foregroundStyle(.white)
@@ -69,7 +69,7 @@ struct PhotoViewer<Photo: View>: View {
                         .foregroundStyle(.white.opacity(0.7))
                 }
                 .padding(.horizontal, .screenMargin)
-                .padding(.bottom, 48)
+                .padding(.bottom, .space1200)
             }
             .background(.black)
             .toolbar {
@@ -78,9 +78,11 @@ struct PhotoViewer<Photo: View>: View {
                         .tint(.v2Text)
                 }
             }
-            .navigationTitle(count > 1
-                ? Text("\(selection + 1) of \(count)", comment: "Photo viewer: the photo's position, e.g. 2 of 5")
-                : Text(verbatim: ""))
+            .navigationTitle(
+                count > 1
+                    ? Text("\(selection + 1) of \(count)", comment: "Photo viewer: the photo's position, e.g. 2 of 5")
+                    : Text(verbatim: "")
+            )
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         }
@@ -104,8 +106,8 @@ struct PhotoViewer<Photo: View>: View {
 }
 
 #Preview {
-    PhotoViewer(count: 3, subtitle: Text(verbatim: "Solar dos Presuntos")) {
-        Text(verbatim: "Dish \($0 + 1)")
+    PhotoViewer(count: 3, subtitle: Text(verbatim: "Solar dos Presuntos")) { index in
+        Text(verbatim: "Dish \(index + 1)")
     } photo: { _ in
         Color.orange
     }

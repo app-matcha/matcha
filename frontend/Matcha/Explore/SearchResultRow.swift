@@ -14,13 +14,13 @@ struct SearchResultRow<Leading: View>: View {
     @ScaledMetric(relativeTo: .body) private var thumbnail = 56.0
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: .space300) {
             leading
                 .frame(width: thumbnail, height: thumbnail)
                 .background(.v2Subtle)
-                .clipShape(.rect(cornerRadius: 14))
+                .clipShape(.rect(cornerRadius: .radius300))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: .space050) {
                 title
                     .font(.matchaTitleSmall)
                     .foregroundStyle(.v2Text)

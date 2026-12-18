@@ -25,7 +25,7 @@ class JdbcCravingRepository(
             .sql(
                 "insert into discovery_craving (user_id, cravings) values (?, cast(? as text[])) " +
                     "on conflict (user_id) do update set cravings = excluded.cravings, updated_at = now()",
-            ).params(userId, cravings.joinToString(",", "{", "}"))
+            ).params(userId, cravings.joinToString(separator = ",", prefix = "{", postfix = "}"))
             .update()
     }
 

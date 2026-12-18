@@ -7,27 +7,21 @@ import Foundation
 
 @MainActor @Observable
 final class SavedViewModel {
-    enum State {
-        case loading
-        case loaded
-        case failed
-    }
-
-    private let service: RestaurantService
+    private let service: any RestaurantService
 
     private(set) var state: State = .loading
     private(set) var restaurants: [Restaurant] = []
     var searchText = ""
 
-    init(restaurants: RestaurantService = .init()) {
+    init(restaurants: any RestaurantService) {
         service = restaurants
     }
 
     var searchResults: [Restaurant] {
         guard !searchText.isEmpty else { return restaurants }
-        return restaurants.filter {
-            $0.name.localizedStandardContains(searchText)
-                || String(localized: $0.cuisine).localizedStandardContains(searchText)
+        return restaurants.filter { restaurant in
+            restaurant.name.localizedStandardContains(searchText)
+                || String(localized: restaurant.cuisine).localizedStandardContains(searchText)
         }
     }
 
@@ -40,10 +34,6 @@ final class SavedViewModel {
     }
 
     func load(from savedStore: SavedStore) async {
-        // NOTE: the launch refresh can fail before the guest session exists, so try it once more here.
-        if savedStore.hasRefreshFailed {
-            await savedStore.refresh()
-        }
         guard !savedStore.hasRefreshFailed else {
             if !Task.isCancelled { state = .failed }
             return
@@ -62,8 +52,16 @@ final class SavedViewModel {
         if restaurants.isEmpty { searchText = "" }
     }
 
+    /// Asks the server for the saved places again, then loads them.
     func retry(savedStore: SavedStore) async {
         state = .loading
+        await savedStore.refresh()
         await load(from: savedStore)
+    }
+
+    enum State {
+        case loading
+        case loaded
+        case failed
     }
 }

@@ -26,12 +26,12 @@ class ScrapedDetailsTest {
                 ),
             )
         assertThat(hours).containsExactly(
-            OpeningInterval(1, 720, 900),
-            OpeningInterval(1, 1140, 1380),
-            OpeningInterval(2, 720, 1440),
-            OpeningInterval(3, 1080, 120),
-            OpeningInterval(5, 0, 1440),
-            OpeningInterval(6, 750, 930),
+            OpeningInterval(weekday = 1, opensMinute = 720, closesMinute = 900),
+            OpeningInterval(weekday = 1, opensMinute = 1140, closesMinute = 1380),
+            OpeningInterval(weekday = 2, opensMinute = 720, closesMinute = 1440),
+            OpeningInterval(weekday = 3, opensMinute = 1080, closesMinute = 120),
+            OpeningInterval(weekday = 5, opensMinute = 0, closesMinute = 1440),
+            OpeningInterval(weekday = 6, opensMinute = 750, closesMinute = 930),
         )
     }
 }

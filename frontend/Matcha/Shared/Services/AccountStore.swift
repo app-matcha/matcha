@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import OSLog
 import Observation
 
 /// Whether the person is a guest, kept in step with the Supabase session.
@@ -16,8 +17,9 @@ final class AccountStore {
     private var hasPromptedThisSession = false
     private let auth: any Authenticator
     private let defaults: UserDefaults
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "account")
 
-    init(auth: any Authenticator = AuthService(), defaults: UserDefaults = .standard) {
+    init(auth: any Authenticator, defaults: UserDefaults = .standard) {
         self.auth = auth
         self.defaults = defaults
     }
@@ -53,9 +55,17 @@ final class AccountStore {
             }
             previous = session
             if session == nil {
-                // NOTE: offline, this retries on the next launch or the first code sent.
-                try? await auth.startGuestSession()
+                await startGuestSession()
             }
+        }
+    }
+
+    /// Offline, the guest starts with the first request that needs a session instead.
+    private func startGuestSession() async {
+        do {
+            try await auth.startGuestSession()
+        } catch {
+            logger.warning("Couldn’t start a guest session: \(error.localizedDescription)")
         }
     }
 }

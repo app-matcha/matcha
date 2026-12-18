@@ -6,7 +6,7 @@ import app.matcha.lists.application.AdminListView
 import app.matcha.lists.application.ListAdmin
 import app.matcha.lists.application.ListFile
 import app.matcha.lists.application.ListFilePlace
-import app.matcha.platform.web.BadRequestException
+import app.matcha.platform.errors.InvalidRequestException
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -17,37 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.LocalDate
 
-data class AdminListPlaceInput(
-    val restaurant: String? = null,
-    val placeId: String? = null,
-    val name: String? = null,
-    val tag: String? = null,
-    val layout: String? = null,
-    val blurb: String? = null,
-    val order: String? = null,
-    val photos: List<Int> = emptyList(),
-)
-
-/** A list as its YAML file writes it; dates are days in Lisbon, as in the file. */
-data class AdminListInput(
-    val slug: String? = null,
-    val city: String? = null,
-    val kind: String? = null,
-    val status: String? = null,
-    val checked: String? = null,
-    val title: String? = null,
-    val lede: String? = null,
-    val closing: String? = null,
-    val cover: String? = null,
-    val startsAt: String? = null,
-    val endsAt: String? = null,
-    val badge: String? = null,
-    val featured: Boolean = false,
-    val position: Int = 0,
-    val places: List<AdminListPlaceInput> = emptyList(),
-)
-
-/** The admin page's endpoints for curated lists. Only admins reach /v1/admin (see AdminAccess). */
+/** The admin app's endpoints for curated lists. Only admins reach /v1/admin (see AdminAccess). */
 @RestController
 class AdminListsController(
     private val admin: ListAdmin,
@@ -70,7 +40,9 @@ class AdminListsController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(
         @PathVariable slug: String,
-    ) = admin.delete(slug)
+    ) {
+        admin.delete(slug)
+    }
 
     private fun AdminListInput.toFile() =
         ListFile(
@@ -78,7 +50,7 @@ class AdminListsController(
             city = city,
             kind = kind,
             status = status,
-            checked = checked.blankToNull()?.let { date("checked", it) },
+            checked = checked.blankToNull()?.let { date(field = "checked", text = it) },
             title = title,
             lede = lede,
             closing = closing,
@@ -86,19 +58,19 @@ class AdminListsController(
             startsAt = startsAt.blankToNull()?.let { ListYaml.instant(it, endOfDay = false) ?: invalid("starts_at") },
             endsAt = endsAt.blankToNull()?.let { ListYaml.instant(it, endOfDay = true) ?: invalid("ends_at") },
             badge = badge,
-            featured = featured,
+            isFeatured = isFeatured,
             position = position,
             places =
-                places.map {
+                places.map { place ->
                     ListFilePlace(
-                        restaurant = it.restaurant,
-                        placeId = it.placeId.blankToNull(),
-                        name = it.name,
-                        tag = it.tag,
-                        layout = it.layout,
-                        blurb = it.blurb,
-                        order = it.order,
-                        photos = it.photos,
+                        restaurant = place.restaurant,
+                        placeId = place.placeId.blankToNull(),
+                        name = place.name,
+                        tag = place.tag,
+                        layout = place.layout,
+                        blurb = place.blurb,
+                        order = place.order,
+                        photos = place.photos,
                     )
                 },
         )
@@ -108,7 +80,7 @@ class AdminListsController(
         text: String,
     ): LocalDate = runCatching { LocalDate.parse(text) }.getOrNull() ?: invalid(field)
 
-    private fun invalid(field: String): Nothing = throw BadRequestException("invalid_request", "$field must be a date such as 2026-12-31")
+    private fun invalid(field: String): Nothing = throw InvalidRequestException("$field must be a date such as 2026-12-31")
 
-    private fun String?.blankToNull() = this?.trim()?.takeIf { it.isNotEmpty() }
+    private fun String?.blankToNull() = this?.run { trim().takeIf { it.isNotEmpty() } }
 }

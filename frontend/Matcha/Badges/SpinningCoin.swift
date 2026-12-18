@@ -10,8 +10,10 @@ struct SpinningCoin: View, Animatable {
     let badge: ListBadge
     let engraving: String
     var isEarned = true
+
     /// Degrees about the vertical axis; 0 shows the front.
     var angle: Double
+
     /// Where the shine bar is across the face, from -1 (off the left) to 1 (off the right).
     var shine = -1.0
 
@@ -29,7 +31,7 @@ struct SpinningCoin: View, Animatable {
         ZStack {
             ForEach(1...6, id: \.self) { depth in
                 Circle()
-                    .fill(Self.edge)
+                    .fill(.coinEdge)
                     .scaleEffect(0.95)
                     .rotation3DEffect(.degrees(angle), axis: (0, 1, 0), perspective: 0.3)
                     .offset(x: -sin(radians) * Double(depth))
@@ -45,8 +47,6 @@ struct SpinningCoin: View, Animatable {
         }
         .accessibilityHidden(true)
     }
-
-    private static let edge = Color(red: 0.663, green: 0.471, blue: 0.122)
 
     private var shineBar: some View {
         Rectangle()

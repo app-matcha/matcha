@@ -11,7 +11,7 @@ struct ExploreShelves: View {
     let onSeeAll: (ShelfRoute) -> Void
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 28) {
+        LazyVStack(alignment: .leading, spacing: .space600) {
             ForEach(ShelfRoute.allCases, id: \.self) { shelf in
                 let places = viewModel.places(on: shelf)
                 if !places.isEmpty {
@@ -28,12 +28,12 @@ struct ExploreShelves: View {
             if !viewModel.otherLists.isEmpty {
                 ListShelf(lists: viewModel.otherLists)
             }
-            if viewModel.hot.isEmpty && viewModel.new.isEmpty && viewModel.lists.isEmpty {
+            if viewModel.hot.isEmpty, viewModel.new.isEmpty, viewModel.lists.isEmpty {
                 Text("Lists are coming soon", comment: "Explore: shown when there are no shelves or lists yet")
                     .font(.matchaBodyStrong)
                     .foregroundStyle(.v2Text2)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 16)
+                    .padding(.top, .space400)
             }
         }
     }

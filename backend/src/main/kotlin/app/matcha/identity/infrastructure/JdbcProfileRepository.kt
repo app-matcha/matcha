@@ -1,8 +1,6 @@
 package app.matcha.identity.infrastructure
 
 import app.matcha.identity.domain.ClosedReason
-import app.matcha.identity.domain.Dietary
-import app.matcha.identity.domain.Preferences
 import app.matcha.identity.domain.Profile
 import app.matcha.identity.domain.ProfileRepository
 import app.matcha.identity.domain.UsernameTakenException
@@ -12,7 +10,6 @@ import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.util.UUID
-import java.sql.Array as SqlArray
 
 @Repository
 class JdbcProfileRepository(
@@ -70,7 +67,7 @@ class JdbcProfileRepository(
                 .param("userId", profile.userId)
                 .update()
         } catch (e: DuplicateKeyException) {
-            throw UsernameTakenException()
+            throw UsernameTakenException(e)
         }
     }
 
@@ -82,50 +79,6 @@ class JdbcProfileRepository(
         .params(username, exceptUserId)
         .query(Boolean::class.java)
         .single()
-
-    override fun preferences(userId: UUID): Preferences =
-        jdbc
-            .sql(
-                "select cravings, dietary, price_levels, notifications_enabled, use_location " +
-                    "from identity_preferences where user_id = ?",
-            ).param(userId)
-            .query { rs, _ ->
-                Preferences(
-                    cravings = rs.strings("cravings"),
-                    dietary = rs.strings("dietary").mapNotNull(Dietary::of),
-                    priceLevels = (rs.getArray("price_levels").array as Array<*>).map { (it as Number).toInt() },
-                    notificationsEnabled = rs.getBoolean("notifications_enabled"),
-                    useLocation = rs.getBoolean("use_location"),
-                )
-            }.optional()
-            .orElseGet { Preferences() }
-
-    override fun savePreferences(
-        userId: UUID,
-        preferences: Preferences,
-    ) {
-        jdbc
-            .sql(
-                """
-                insert into identity_preferences (user_id, cravings, dietary, price_levels, notifications_enabled, use_location)
-                values (?, ?, ?, ?, ?, ?)
-                on conflict (user_id) do update set
-                    cravings = excluded.cravings,
-                    dietary = excluded.dietary,
-                    price_levels = excluded.price_levels,
-                    notifications_enabled = excluded.notifications_enabled,
-                    use_location = excluded.use_location,
-                    updated_at = now()
-                """.trimIndent(),
-            ).params(
-                userId,
-                preferences.cravings.toTypedArray(),
-                preferences.dietary.map { it.value }.toTypedArray(),
-                preferences.priceLevels.toTypedArray(),
-                preferences.notificationsEnabled,
-                preferences.useLocation,
-            ).update()
-    }
 
     override fun delete(userId: UUID) =
         jdbc
@@ -143,11 +96,4 @@ class JdbcProfileRepository(
             memberSince = getDate("member_since").toLocalDate(),
             onboardedAt = getTimestamp("onboarded_at")?.toInstant(),
         )
-
-    private fun ResultSet.strings(column: String): List<String> =
-        (getArray(column) as SqlArray)
-            .array
-            .let {
-                it as Array<*>
-            }.map { it as String }
 }

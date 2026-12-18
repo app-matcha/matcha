@@ -10,7 +10,7 @@ struct LocationStepView: View {
 
     var body: some View {
         OnboardingStepLayout(step: 2, contentAlignment: .center) {
-            VStack(spacing: 16) {
+            VStack(spacing: .space400) {
                 Image(.spotLocation)
                     .resizable()
                     .scaledToFit()
@@ -34,6 +34,6 @@ struct LocationStepView: View {
 
 #Preview {
     NavigationStack {
-        LocationStepView {}
+        LocationStepView(onContinue: NoAction.run)
     }
 }

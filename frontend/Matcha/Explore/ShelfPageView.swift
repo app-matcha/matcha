@@ -19,15 +19,19 @@ struct ShelfPageView: View {
     }
 }
 
-#Preview("Light") {
-    NavigationStack {
-        ShelfPageView(route: .hot, places: SampleData.lists[1].places)
+#if DEBUG
+    #Preview("Light") {
+        NavigationStack {
+            ShelfPageView(route: .hot, places: SampleData.lists[1].places)
+        }
+        .sampleEnvironment()
     }
-}
 
-#Preview("Dark") {
-    NavigationStack {
-        ShelfPageView(route: .new, places: SampleData.lists[1].places)
+    #Preview("Dark") {
+        NavigationStack {
+            ShelfPageView(route: .new, places: SampleData.lists[1].places)
+        }
+        .sampleEnvironment()
+        .preferredColorScheme(.dark)
     }
-    .preferredColorScheme(.dark)
-}
+#endif

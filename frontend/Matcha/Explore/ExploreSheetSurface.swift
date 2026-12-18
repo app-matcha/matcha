@@ -34,11 +34,11 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
     /// The last stretch below the top of the screen, over which the sheet turns from a card into a page.
     private let foldDistance = 96.0
     /// What is left of the grabber's row when expanded: the gap between the status bar and the search field.
-    private let foldedHandleHeight = 8.0
-    private let restingCornerRadius = 24.0
-    private let headerBottomPadding = 4.0
+    private let foldedHandleHeight: CGFloat = .space200
+    private let restingCornerRadius: CGFloat = .radius600
+    private let headerBottomPadding: CGFloat = .space100
     private let pullToCollapse = 70.0
-    private let spacing = 12.0
+    private let spacing: CGFloat = .space300
 
     var animatableData: Double {
         get { top }
@@ -58,7 +58,11 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
                     .accessibilityHidden(isExpanded)
                 header
                     .padding(.horizontal, .screenMargin)
-                    .onGeometryChange(for: Double.self) { $0.size.height } action: { searchBarHeight = $0 }
+                    .onGeometryChange(for: Double.self) { geometry in
+                        geometry.size.height
+                    } action: { height in
+                        searchBarHeight = height
+                    }
             }
             .padding(.top, topInset * fold)
             .padding(.bottom, headerBottomPadding)
@@ -71,11 +75,13 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
                     // NOTE: the sheet's drag runs alongside what is under the finger, so a card the drag began on
                     // would still open when the finger lifts.
                     .disabled(position.isDragged)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, .space600)
             }
             .scrollPosition($scrollPosition)
             // The list ends at the sheet's bottom edge, which the keyboard covers from `keyboardTop` down.
-            .contentMargins(.bottom, max(0, position.height + top - keyboardTop), for: .scrollContent)
+            // NOTE: measured from where the sheet is going, not from `top`. The sheet's height shifts a little with
+            // this margin, so following `top` through an animation lays the sheet out again on every frame.
+            .contentMargins(.bottom, max(0, position.height + restingOrDraggedTop - keyboardTop), for: .scrollContent)
             // NOTE: VoiceOver and Switch Control can't drag the sheet, so while it rests the list scrolls within the
             // part that shows; otherwise focus would land on rows off the bottom of the screen.
             .frame(maxHeight: usesAssistiveScrolling && !isExpanded ? visibleContentHeight : .infinity)
@@ -84,10 +90,10 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
             .onScrollPhaseChange { _, phase in isScrollingByHand = phase == .interacting }
             // Pulling the expanded list down past its top lowers the sheet, like the system sheets do. A list that
             // bounces past its top on its own doesn't.
-            .onScrollGeometryChange(for: Bool.self) {
-                $0.contentOffset.y + $0.contentInsets.top < -pullToCollapse
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top < -pullToCollapse
             } action: { _, isPulledPastTop in
-                if isPulledPastTop && isExpanded && isScrollingByHand { isExpanded = false }
+                if isPulledPastTop, isExpanded, isScrollingByHand { isExpanded = false }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -124,7 +130,11 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
             }
         }
         .offset(y: top)
-        .onGeometryChange(for: Double.self) { $0.size.height } action: { position.height = $0 }
+        .onGeometryChange(for: Double.self) { geometry in
+            geometry.size.height
+        } action: { height in
+            position.height = height
+        }
         .onChange(of: isExpanded) {
             // A drag still under the finger stops moving the sheet once it is sent to a stop.
             withAnimation(animation) { position.release() }
@@ -145,6 +155,11 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
         1 - min(1, max(0, top / foldDistance))
     }
 
+    /// The top edge without the animation: the stop the sheet is at or going to, or the finger's place in a drag.
+    private var restingOrDraggedTop: Double {
+        position.top(isExpanded: isExpanded)
+    }
+
     private var handleHeight: Double {
         ExploreSheetHandle.height + (foldedHandleHeight - ExploreSheetHandle.height) * fold
     }
@@ -154,7 +169,7 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
     }
 
     private var shape: UnevenRoundedRectangle {
-        let radius = restingCornerRadius * (1 - fold)
+        let radius: CGFloat = restingCornerRadius * (1 - fold)
         return .rect(topLeadingRadius: radius, topTrailingRadius: radius)
     }
 
@@ -192,9 +207,11 @@ struct ExploreSheetSurface<Header: View, Content: View, Accessory: View>: View, 
     private func endDrag(start: CGPoint, predictedTranslation: Double?) {
         // Animated even when the sheet goes back to the stop it left.
         withAnimation(animation) {
-            if let expanded = position.endDrag(start: start, predictedTranslation: predictedTranslation) {
-                isExpanded = expanded
-            }
+            isExpanded = position.endDrag(
+                start: start,
+                predictedTranslation: predictedTranslation,
+                isExpanded: isExpanded
+            )
         }
     }
 }

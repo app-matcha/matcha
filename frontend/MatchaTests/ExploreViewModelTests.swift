@@ -5,47 +5,69 @@
 
 import Foundation
 import Testing
+
 @testable import Matcha
 
 @MainActor
 struct ExploreViewModelTests {
-    private func makeViewModel() async throws -> ExploreViewModel {
-        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        let viewModel = ExploreViewModel(service: ListsService(usesBackend: false), defaults: defaults)
-        await viewModel.load()
-        return viewModel
+    private let service = FailingListsService()
+    private let viewModel: ExploreViewModel
+
+    init() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ExploreViewModelTests-\(UUID().uuidString)"))
+        viewModel = ExploreViewModel(service: service, defaults: defaults)
     }
 
-    @Test func listsEachPlaceOnce() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func listsEachPlaceOnce() async {
+        await viewModel.load()
         let ids = viewModel.places.map(\.restaurantID)
 
         #expect(Set(ids).count == ids.count)
         #expect(ids.contains("ryoshi"))
     }
 
-    @Test func featuredListIsTheRankedOne() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func featuredListIsTheRankedOne() async {
+        await viewModel.load()
 
         #expect(viewModel.featuredList?.kind == .ranked)
-        #expect(viewModel.otherLists.contains { $0.id == viewModel.featuredList?.id } == false)
+        #expect(!viewModel.otherLists.contains { $0.id == viewModel.featuredList?.id })
     }
 
-    @Test func mapShowsEveryPlace() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func failedFirstLoadShowsTheError() async {
+        service.error = URLError(.notConnectedToInternet)
+
+        await viewModel.load()
+
+        #expect(viewModel.phase == .failed)
+        #expect(viewModel.lists.isEmpty)
+    }
+
+    @Test func failedReloadKeepsWhatIsShown() async {
+        await viewModel.load()
+        service.error = URLError(.timedOut)
+
+        await viewModel.load()
+
         #expect(viewModel.phase == .loaded)
-        #expect(viewModel.pins.count == viewModel.places.count { $0.coordinate != nil })
+        #expect(!viewModel.lists.isEmpty)
     }
 
-    @Test func aShelfPageListsThatShelfsPlaces() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func mapShowsEveryPlace() async {
+        await viewModel.load()
+
+        #expect(viewModel.pins.count == viewModel.places.count { $0.coordinate != nil })
+        #expect(viewModel.pins.count > viewModel.hot.count)
+    }
+
+    @Test func aShelfPageListsThatShelfsPlaces() async {
+        await viewModel.load()
 
         #expect(viewModel.places(on: .hot).map(\.restaurantID) == SampleData.hotRestaurantIDs)
         #expect(viewModel.places(on: .new).map(\.restaurantID) == SampleData.newRestaurantIDs)
     }
 
-    @Test func typingSuggestsACuisineAndMatches() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func typingSuggestsACuisineAndMatches() async {
+        await viewModel.load()
         viewModel.query = "sus"
         await viewModel.findMatches()
 
@@ -57,13 +79,25 @@ struct ExploreViewModelTests {
         #expect(viewModel.matchingPlaces.map(\.restaurantID) == ["ryoshi"])
     }
 
-    @Test func searchShowsOnTheMapAndIsRemembered() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func failedLookupSaysSoInsteadOfFindingNothing() async {
+        await viewModel.load()
+        service.error = URLError(.notConnectedToInternet)
+        viewModel.query = "ramen"
+
+        await viewModel.findMatches()
+
+        #expect(viewModel.isSearchFailed)
+        #expect(!viewModel.findsNothing)
+        #expect(viewModel.matchingPlaces.isEmpty)
+    }
+
+    @Test func searchShowsOnTheMapAndIsRemembered() async {
+        await viewModel.load()
         #expect(await viewModel.search(for: "Japanese"))
 
         let pins = viewModel.pins.map(\.restaurantID)
         #expect(pins.contains("ryoshi"))
-        #expect(pins.contains("corrupio") == false)
+        #expect(!pins.contains("corrupio"))
         #expect(viewModel.recentSearches == ["Japanese"])
 
         viewModel.clearSearch()
@@ -71,8 +105,18 @@ struct ExploreViewModelTests {
         #expect(viewModel.query.isEmpty)
     }
 
-    @Test func clearingTheFieldTakesTheSearchOffTheMap() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func failedSearchIsMarkedFailedAndNotRemembered() async {
+        await viewModel.load()
+        service.error = URLError(.timedOut)
+
+        #expect(await viewModel.search(for: "Japanese"))
+
+        #expect(viewModel.searchResult?.isFailed == true)
+        #expect(viewModel.recentSearches.isEmpty)
+    }
+
+    @Test func clearingTheFieldTakesTheSearchOffTheMap() async {
+        await viewModel.load()
         #expect(await viewModel.search(for: "Japanese"))
 
         viewModel.query = ""
@@ -80,37 +124,36 @@ struct ExploreViewModelTests {
         #expect(viewModel.pins.count == viewModel.places.count { $0.coordinate != nil })
     }
 
-    @Test func aSuggestedCuisineRunsAsASearchAndFillsTheField() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func aSuggestedCuisineRunsAsASearchAndFillsTheField() async {
+        await viewModel.load()
         viewModel.query = "sus"
         #expect(viewModel.hasUnrunQuery)
         #expect(await viewModel.search(for: "Sushi"))
 
         #expect(viewModel.query == "Sushi")
-        #expect(viewModel.searchResult?.query == "Sushi")
-        #expect(viewModel.hasUnrunQuery == false)
+        #expect(viewModel.searchResult?.title == "Sushi")
+        #expect(!viewModel.hasUnrunQuery)
         #expect(viewModel.recentSearches == ["Sushi"])
     }
 
-    @Test func typingAfterASearchOffersSuggestionsAgain() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func typingAfterASearchOffersSuggestionsAgain() async {
+        await viewModel.load()
         #expect(await viewModel.search(for: "Japanese"))
 
         viewModel.query = "sus"
         #expect(viewModel.hasUnrunQuery)
-        #expect(viewModel.searchResult?.query == "Japanese")
+        #expect(viewModel.searchResult?.title == "Japanese")
     }
 
-    @Test func tooShortASearchDoesNotRun() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func tooShortASearchDoesNotRun() async {
+        await viewModel.load()
 
         #expect(await viewModel.search(for: " a ") == false)
         #expect(viewModel.searchResult == nil)
         #expect(viewModel.recentSearches.isEmpty)
     }
 
-    @Test func recentSearchesKeepTheNewestFiveWithoutRepeats() async throws {
-        let viewModel = try await makeViewModel()
+    @Test func recentSearchesKeepTheNewestFiveWithoutRepeats() {
         for text in ["a", "b", "c", "d", "e", "f", "B"] {
             viewModel.remember(text)
         }

@@ -159,8 +159,17 @@
     "Couldn’t delete your account. Check your connection and try again." : {
       "comment" : "Delete account dialog: error when deleting fails"
     },
+    "Couldn’t load badges" : {
+      "comment" : "Badges: title when the badges fail to load"
+    },
     "Couldn’t load places" : {
       "comment" : "Home error state: title when the deck fails to load\nRestaurant detail: title when the place can't be found"
+    },
+    "Couldn’t save this setting to your account. Check your connection and try again." : {
+      "comment" : "Settings: error under Use my location when the change can't be saved to the account"
+    },
+    "Couldn’t search" : {
+      "comment" : "Explore search: title when the search fails"
     },
     "Couldn’t send a new code. Try again in a moment." : {
       "comment" : "Enter code: error under Send a new code when the email can't be sent"
@@ -251,6 +260,9 @@
     },
     "Keep your saves" : {
       "comment" : "Account prompt: title after a guest's first save"
+    },
+    "Try Again" : {
+      "comment" : "Badges: button that loads the badges again"
     },
     "Your saves, likes and reviews will be gone for good." : {
       "comment" : "Delete account dialog: what is lost"
@@ -794,9 +806,6 @@
     },
     "Couldn’t load Explore" : {
       "comment" : "Explore: message when the places fail to load"
-    },
-    "Couldn’t search. Check your connection and try again." : {
-      "comment" : "Explore search: message under the field when a search can't reach the server"
     },
     "Earned" : {
       "comment" : "Badges: title above the earned badges"

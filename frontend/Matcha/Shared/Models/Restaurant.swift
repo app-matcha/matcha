@@ -11,14 +11,17 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     let name: String
     let category: FoodCategory?
     let cuisine: LocalizedStringResource
+
     /// 1...3, shown as that many € signs.
     let priceLevel: Int
     let neighbourhood: String
     let rating: Double?
     let reviewCount: Int?
     let distance: Measurement<UnitLength>?
+
     /// Absent when the place is closed now.
     let closesAt: DateComponents?
+
     /// Percent, 0...100.
     let tasteFit: Int?
     let highlight: LocalizedStringResource?
@@ -30,22 +33,12 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     let phone: String
     var booking: Booking?
     var photoURLs: [URL] = []
+
     /// Per person, e.g. "€15–20" or "€50+".
     var priceRange: String?
     var hours: [OpeningInterval] = []
     var menuURL: URL?
     var menuPhotoURLs: [URL] = []
-
-    nonisolated struct Booking: Sendable {
-        let provider: String
-        let url: URL
-    }
-
-    enum BookingOption {
-        case online(provider: String, url: URL)
-        case call(URL)
-        case walkIn
-    }
 
     var bookingOption: BookingOption {
         if let booking {
@@ -89,10 +82,13 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     }
 
     var appleMapsURL: URL? {
-        url(base: "https://maps.apple.com/", [
-            URLQueryItem(name: "q", value: name),
-            address.isEmpty ? nil : URLQueryItem(name: "address", value: address)
-        ].compactMap(\.self))
+        url(
+            base: "https://maps.apple.com/",
+            [
+                URLQueryItem(name: "q", value: name),
+                address.isEmpty ? nil : URLQueryItem(name: "address", value: address),
+            ]
+            .compactMap(\.self))
     }
 
     var directionsURL: URL? {
@@ -100,10 +96,12 @@ nonisolated struct Restaurant: Identifiable, Sendable {
     }
 
     var googleMapsURL: URL? {
-        url(base: "https://www.google.com/maps/search/", [
-            URLQueryItem(name: "api", value: "1"),
-            URLQueryItem(name: "query", value: placeQuery)
-        ])
+        url(
+            base: "https://www.google.com/maps/search/",
+            [
+                URLQueryItem(name: "api", value: "1"),
+                URLQueryItem(name: "query", value: placeQuery),
+            ])
     }
 
     private var placeQuery: String {
@@ -114,5 +112,16 @@ nonisolated struct Restaurant: Identifiable, Sendable {
         var components = URLComponents(string: base)
         components?.queryItems = queryItems
         return components?.url
+    }
+
+    nonisolated struct Booking: Sendable {
+        let provider: String
+        let url: URL
+    }
+
+    enum BookingOption {
+        case online(provider: String, url: URL)
+        case call(URL)
+        case walkIn
     }
 }

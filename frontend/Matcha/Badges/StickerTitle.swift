@@ -8,8 +8,10 @@ import SwiftUI
 /// A list's name as a pink sticker under a newly earned badge: a white outline on a darker pink edge.
 struct StickerTitle: View {
     let title: String
+
     /// Fades in when this turns true.
     var isShown = true
+
     /// Whether it lands with a zoom and a twist as it's shown.
     var pops = false
 
@@ -68,19 +70,19 @@ struct StickerTitle: View {
             .multilineTextAlignment(.center)
     }
 
-    private struct Pose {
-        var scale = 1.0
-        var rotation = 0.0
-    }
-
     private func offset(_ step: Int, radius: Double) -> CGSize {
         let angle = Double(step) / 16 * 2 * .pi
         return CGSize(width: cos(angle) * radius, height: sin(angle) * radius)
     }
+
+    private struct Pose {
+        var scale = 1.0
+        var rotation = 0.0
+    }
 }
 
 #Preview("Light") {
-    VStack(spacing: 24) {
+    VStack(spacing: .space600) {
         StickerTitle(title: "Top 5 Asian in Lisbon")
         StickerTitle(title: "Tasting menus for a big night")
             .frame(maxWidth: 260)

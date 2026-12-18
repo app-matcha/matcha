@@ -29,15 +29,15 @@ struct PrimaryButtonStyle: ButtonStyle {
                 .font(.matchaButton)
                 .foregroundStyle(isEnabled ? Color.v2On : Color.v2Disabled)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, .space400)
+                .padding(.vertical, .space300)
                 .frame(maxWidth: .infinity, minHeight: minHeight)
-                .background(isEnabled ? face : .v2Line, in: .rect(cornerRadius: 16))
-                .contentShape(.rect(cornerRadius: 16))
+                .background(isEnabled ? face : .v2Line, in: .rect(cornerRadius: .radius400))
+                .contentShape(.rect(cornerRadius: .radius400))
                 .offset(y: isEnabled && configuration.isPressed ? lip : 0)
                 .background {
                     if isEnabled {
-                        RoundedRectangle(cornerRadius: 16).fill(lipColor).offset(y: lip)
+                        RoundedRectangle(cornerRadius: .radius400).fill(lipColor).offset(y: lip)
                     }
                 }
                 .padding(.bottom, lip)
@@ -52,8 +52,8 @@ extension ButtonStyle where Self == PrimaryButtonStyle {
 
 #Preview("Light") {
     VStack {
-        Button("Book a table") {}
-        Button("Book a table") {}.disabled(true)
+        Button("Book a table", action: NoAction.run)
+        Button("Book a table", action: NoAction.run).disabled(true)
     }
     .buttonStyle(.matchaPrimary)
     .padding()
@@ -62,8 +62,8 @@ extension ButtonStyle where Self == PrimaryButtonStyle {
 
 #Preview("Dark") {
     VStack {
-        Button("Book a table") {}
-        Button("Book a table") {}.disabled(true)
+        Button("Book a table", action: NoAction.run)
+        Button("Book a table", action: NoAction.run).disabled(true)
     }
     .buttonStyle(.matchaPrimary)
     .padding()
@@ -73,8 +73,8 @@ extension ButtonStyle where Self == PrimaryButtonStyle {
 
 #Preview("AX3") {
     VStack {
-        Button("Book a table") {}
-        Button("Book a table") {}.disabled(true)
+        Button("Book a table", action: NoAction.run)
+        Button("Book a table", action: NoAction.run).disabled(true)
     }
     .buttonStyle(.matchaPrimary)
     .padding()

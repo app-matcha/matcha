@@ -14,9 +14,6 @@ struct ZoomablePhoto<Content: View>: View {
     @State private var offset = CGSize.zero
     @State private var settledOffset = CGSize.zero
 
-    private static var maxScale: CGFloat { 4 }
-    private static var doubleTapScale: CGFloat { 2.5 }
-
     var body: some View {
         content
             .scaleEffect(scale)
@@ -25,11 +22,12 @@ struct ZoomablePhoto<Content: View>: View {
             .clipped()
             .contentShape(.rect)
             .gesture(
-                TapGesture(count: 2).onEnded {
-                    withAnimation(.snappy) {
-                        settle(scale: scale > 1 ? 1 : Self.doubleTapScale)
+                TapGesture(count: 2)
+                    .onEnded {
+                        withAnimation(.snappy) {
+                            settle(scale: scale > 1 ? 1 : Self.doubleTapScale)
+                        }
                     }
-                }
             )
             .simultaneousGesture(
                 MagnifyGesture()
@@ -53,6 +51,9 @@ struct ZoomablePhoto<Content: View>: View {
     }
 
     private var isZoomedHere: Bool { settledScale > 1 }
+
+    private static var maxScale: CGFloat { 4 }
+    private static var doubleTapScale: CGFloat { 2.5 }
 
     private func settle(scale newScale: CGFloat) {
         scale = newScale

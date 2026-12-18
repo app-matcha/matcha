@@ -12,46 +12,7 @@ import app.matcha.lists.domain.ListStatus
 import app.matcha.lists.domain.PhotoRef
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
-import java.time.Instant
-import java.time.LocalDate
 import java.util.UUID
-
-/** One list as its file in the dataset repo writes it. */
-data class ListFile(
-    val slug: String?,
-    val city: String?,
-    val kind: String?,
-    val status: String?,
-    val checked: LocalDate?,
-    val title: String?,
-    val lede: String?,
-    val closing: String?,
-    val cover: String?,
-    val startsAt: Instant?,
-    val endsAt: Instant?,
-    val badge: String?,
-    val featured: Boolean,
-    val position: Int,
-    val places: List<ListFilePlace>,
-)
-
-data class ListFilePlace(
-    val restaurant: String?,
-    val placeId: String?,
-    val name: String?,
-    val tag: String?,
-    val layout: String?,
-    val blurb: String?,
-    val order: String?,
-    val photos: List<Int>,
-)
-
-data class ListImportResult(
-    val slug: String,
-    /** The status the list was saved with, or null when the file could not be read. */
-    val status: String?,
-    val issues: List<String>,
-)
 
 @Service
 class ListImport(
@@ -60,45 +21,45 @@ class ListImport(
     private val restaurants: RestaurantCards,
     private val tx: TransactionTemplate,
 ) {
-    fun run(files: List<ListFile>): List<ListImportResult> = files.map { file -> tx.execute { import(file) }!! }
+    fun run(files: List<ListFile>): List<ListImportResult> = files.map { file -> tx.execute { import(file) } }
 
     private fun import(file: ListFile): ListImportResult {
-        val slug = file.slug?.trim().orEmpty()
+        val slug = file.slug.trimmedOrNull().orEmpty()
         val errors = errors(file, slug)
         if (errors.isNotEmpty()) return ListImportResult(slug.ifEmpty { "(no slug)" }, null, errors)
         val items =
             file.places.mapIndexed { i, place ->
                 val ref = requireNotNull(place.restaurant).trim()
-                val placeId = place.placeId?.trim()?.takeIf { it.isNotEmpty() }
+                val placeId = place.placeId.trimmedOrNull()
                 ListItem(
                     position = i + 1,
-                    restaurantId = placeId?.let { lookup.bySource(GOOGLE, it) } ?: lookup.bySlug(ref),
+                    restaurantId = placeId?.let(lookup::byPlaceId) ?: lookup.byReference(ref),
                     restaurantRef = ref,
                     placeId = placeId,
-                    name = place.name?.trim()?.takeIf { it.isNotEmpty() } ?: ref,
-                    tag = place.tag?.trim()?.takeIf { it.isNotEmpty() },
-                    blurb = place.blurb?.trim().orEmpty(),
-                    orderLine = place.order?.trim()?.takeIf { it.isNotEmpty() },
-                    layout = requireNotNull(ItemLayout.of(place.layout)),
+                    name = place.name.trimmedOrNull() ?: ref,
+                    tag = place.tag.trimmedOrNull(),
+                    blurb = place.blurb.trimmedOrNull().orEmpty(),
+                    orderLine = place.order.trimmedOrNull(),
+                    layout = requireNotNull(ItemLayout.fromValue(place.layout)),
                     photos = place.photos,
                 )
             }
-        val requested = ListStatus.of(file.status) ?: ListStatus.DRAFT
+        val requested = ListStatus.fromValue(file.status) ?: ListStatus.DRAFT
         val draft =
             CuratedList(
                 id = lists.idBySlug(slug) ?: UUID.randomUUID(),
                 slug = slug,
                 cityId = requireNotNull(file.city).trim(),
-                kind = requireNotNull(ListKind.of(file.kind)),
+                kind = requireNotNull(ListKind.fromValue(file.kind)),
                 status = ListStatus.DRAFT,
                 title = requireNotNull(file.title).trim(),
-                lede = file.lede?.trim()?.takeIf { it.isNotEmpty() },
-                closing = file.closing?.trim()?.takeIf { it.isNotEmpty() },
+                lede = file.lede.trimmedOrNull(),
+                closing = file.closing.trimmedOrNull(),
                 cover = file.cover?.let(PhotoRef::parse),
                 startsAt = file.startsAt,
                 endsAt = file.endsAt,
-                badgeSlug = file.badge?.trim()?.takeIf { it.isNotEmpty() },
-                featured = file.featured,
+                badgeSlug = file.badge.trimmedOrNull(),
+                isFeatured = file.isFeatured,
                 position = file.position,
                 checkedOn = file.checked,
                 issues = emptyList(),
@@ -120,26 +81,33 @@ class ListImport(
         file: ListFile,
         slug: String,
     ): List<String> {
-        val errors = mutableListOf<String>()
+        val errors = file.unreadable.toMutableList()
         if (!SLUG.matches(slug)) errors += "slug must be lowercase words joined by hyphens"
         if (file.city.isNullOrBlank()) errors += "city is missing"
-        if (ListKind.of(file.kind) == null) errors += "kind must be ranked or tagged"
-        if (file.status != null && ListStatus.of(file.status) == null) errors += "status must be draft, live or archived"
+        if (ListKind.fromValue(file.kind) == null) errors += "kind must be ranked or tagged"
+        if (file.status != null && ListStatus.fromValue(file.status) == null) errors += "status must be draft, live or archived"
         if (file.title.isNullOrBlank()) errors += "title is missing"
         if (file.cover != null && PhotoRef.parse(file.cover) == null) errors += "cover must look like <restaurant>/<photo number>"
         if (file.startsAt != null && file.endsAt != null && !file.startsAt.isBefore(file.endsAt)) {
             errors += "starts_at must be before ends_at"
         }
-        file.places.forEachIndexed { i, place ->
-            if (place.restaurant.isNullOrBlank()) errors += "place ${i + 1}: restaurant is missing"
-            if (ItemLayout.of(place.layout) == null) errors += "place ${i + 1}: layout must be lead, inset or pair"
-            if (place.photos.any { it < 1 }) errors += "place ${i + 1}: photo numbers start at 1"
-        }
+        file.places.forEachIndexed { i, place -> errors += placeErrors("place ${i + 1}", place) }
         return errors
     }
 
+    private fun placeErrors(
+        label: String,
+        place: ListFilePlace,
+    ): List<String> =
+        buildList {
+            if (place.restaurant.isNullOrBlank()) add("$label: restaurant is missing")
+            if (ItemLayout.fromValue(place.layout) == null) add("$label: layout must be lead, inset or pair")
+            if (place.photos.any { it < 1 }) add("$label: photo numbers start at 1")
+        }
+
+    private fun String?.trimmedOrNull(): String? = this?.run { trim().takeIf { it.isNotEmpty() } }
+
     private companion object {
-        const val GOOGLE = "google"
         val SLUG = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
     }
 }

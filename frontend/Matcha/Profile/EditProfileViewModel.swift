@@ -8,9 +8,6 @@ import Observation
 
 @MainActor @Observable
 final class EditProfileViewModel {
-    /// Matches `ProfileRules` on the backend.
-    static let maxNameLength = 50
-
     var name: String
     var username: String
     private(set) var isSaving = false
@@ -18,13 +15,10 @@ final class EditProfileViewModel {
     private(set) var usernameError: LocalizedStringResource?
     private(set) var saveError: LocalizedStringResource?
 
-    private let service: ProfileService
+    private let service: any ProfileService
     private let defaults: UserDefaults
 
-    init(
-        service: ProfileService = .init(),
-        defaults: UserDefaults = .standard
-    ) {
+    init(service: any ProfileService, defaults: UserDefaults = .standard) {
         self.service = service
         self.defaults = defaults
         let profile = service.profile()
@@ -33,6 +27,12 @@ final class EditProfileViewModel {
         name = firstName.isEmpty ? profile.name : firstName
         username = profile.username
     }
+
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var trimmedUsername: String { username.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Matches `ProfileRules` on the backend.
+    static let maxNameLength = 50
 
     /// Validates first and shows every problem inline; returns true once the server has the changes.
     func save() async -> Bool {
@@ -47,16 +47,20 @@ final class EditProfileViewModel {
             _ = try await service.update(name: trimmedName, username: trimmedUsername)
             defaults.set(trimmedName, forKey: Constants.firstNameKey)
             return true
-        } catch let problem as APIProblem where problem.code == "username_taken" {
+        } catch let problem as APIProblem where problem.code == .usernameTaken {
             usernameError = LocalizedStringResource(
                 "That username is taken.",
                 comment: "Edit profile: error under the username field when someone else has it"
             )
-        } catch let problem as APIProblem where problem.code == "invalid_request"
-            && problem.detail?.hasPrefix("username") == true {
+        } catch let problem as APIProblem
+            where problem.code == .invalidRequest
+            && problem.detail?.hasPrefix("username") == true
+        {
             usernameError = Self.usernameRules
-        } catch let problem as APIProblem where problem.code == "invalid_request"
-            && problem.detail?.hasPrefix("name") == true {
+        } catch let problem as APIProblem
+            where problem.code == .invalidRequest
+            && problem.detail?.hasPrefix("name") == true
+        {
             nameError = Self.nameRules
         } catch {
             saveError = LocalizedStringResource(
@@ -86,7 +90,4 @@ final class EditProfileViewModel {
         "Use 3 to 30 letters, numbers, dots or underscores.",
         comment: "Edit profile: hint and error under the username field"
     )
-
-    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var trimmedUsername: String { username.trimmingCharacters(in: .whitespacesAndNewlines) }
 }

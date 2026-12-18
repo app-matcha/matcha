@@ -1,8 +1,12 @@
+import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.spring)
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
 }
 
 group = "app.matcha"
@@ -18,9 +22,64 @@ java {
     }
 }
 
+ktlint {
+    version.set(
+        libs.versions.ktlint.cli
+            .get(),
+    )
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    allRules = true
+    parallel = true
+    config.setFrom(rootDir.resolve("config/detekt/detekt.yml"))
+}
+
 kotlin {
     compilerOptions {
-        freeCompilerArgs.addAll("-Xjsr305=strict", "-Xannotation-default-target=param-property")
+        allWarningsAsErrors = true
+        extraWarnings = true
+        progressiveMode = true
+        freeCompilerArgs.add("-Xjsr305=strict")
+    }
+}
+
+// NOTE: patched versions of transitive dependencies with known vulnerabilities (osv-scanner in CI).
+// They apply to every configuration, the lint tools' too. Drop an entry once its parent ships the fix.
+val patchedVersions =
+    mapOf(
+        "at.yawk.lz4:lz4-java" to "1.11.4",
+        "org.xerial.snappy:snappy-java" to "1.1.10.9",
+        "com.fasterxml.jackson.core:jackson-core" to "2.22.3",
+        "com.fasterxml.jackson.core:jackson-databind" to "2.22.3",
+        "ch.qos.logback:logback-core" to "1.5.34",
+        "ch.qos.logback:logback-classic" to "1.5.34",
+        "io.opentelemetry:opentelemetry-api" to "1.67.0",
+        "io.opentelemetry:opentelemetry-context" to "1.67.0",
+    )
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        val module = "${requested.group}:${requested.name}"
+        when {
+            // org.lz4 stopped releasing; its fixes ship as the drop-in at.yawk.lz4 fork.
+            module == "org.lz4:lz4-java" -> {
+                useTarget("at.yawk.lz4:lz4-java:${patchedVersions.getValue("at.yawk.lz4:lz4-java")}")
+                because("org.lz4:lz4-java has unfixed vulnerabilities")
+            }
+
+            module == "com.google.guava:guava" -> {
+                val flavor = requested.version.orEmpty().substringAfterLast('-', "jre")
+                useVersion("33.7.2-$flavor")
+                because("GHSA-xxph-c9ww-hj94")
+            }
+
+            module in patchedVersions -> {
+                useVersion(patchedVersions.getValue(module))
+                because("known vulnerabilities in older versions")
+            }
+        }
     }
 }
 
@@ -78,4 +137,35 @@ tasks.bootJar {
 
 tasks.jar {
     enabled = false
+}
+
+// The floors are the coverage measured when the gate was added, rounded down: raise them as tests are added,
+// never lower them.
+kover {
+    reports {
+        verify {
+            rule {
+                bound {
+                    coverageUnits = CoverageUnit.LINE
+                    minValue = 95
+                }
+                bound {
+                    coverageUnits = CoverageUnit.BRANCH
+                    minValue = 73
+                }
+            }
+        }
+    }
+}
+
+// The plain detekt task has no type resolution, so rules that need types (UnsafeCallOnNullableType,
+// UnsafeCast, IgnoredReturnValue and others) only run in detektMain and detektTest.
+tasks.check {
+    dependsOn(tasks.named("detektMain"), tasks.named("detektTest"), tasks.named("koverVerify"))
+}
+
+// detekt gives detektTest the plain main jar as the friend path that may see main's internals, but this build
+// only makes the boot jar, so detektTest gets the main class folders instead.
+tasks.named<dev.detekt.gradle.Detekt>("detektTest") {
+    friendPaths.setFrom(sourceSets.main.map { it.output.classesDirs })
 }

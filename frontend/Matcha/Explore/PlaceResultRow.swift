@@ -20,15 +20,19 @@ struct PlaceResultRow: View {
     }
 }
 
-#Preview("Light") {
-    PlaceResultRow(place: SampleData.lists[1].places[0])
-        .padding()
-        .background(.v2Bg)
-}
+#if DEBUG
+    #Preview("Light") {
+        PlaceResultRow(place: SampleData.lists[1].places[0])
+            .padding()
+            .background(.v2Bg)
+            .sampleEnvironment()
+    }
 
-#Preview("Dark") {
-    PlaceResultRow(place: SampleData.lists[1].places[0])
-        .padding()
-        .background(.v2Bg)
-        .preferredColorScheme(.dark)
-}
+    #Preview("Dark") {
+        PlaceResultRow(place: SampleData.lists[1].places[0])
+            .padding()
+            .background(.v2Bg)
+            .sampleEnvironment()
+            .preferredColorScheme(.dark)
+    }
+#endif

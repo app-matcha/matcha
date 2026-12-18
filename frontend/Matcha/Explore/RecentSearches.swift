@@ -8,6 +8,7 @@ import SwiftUI
 /// The user's recent searches in Explore, each running again on a tap.
 struct RecentSearches: View {
     let viewModel: ExploreViewModel
+
     /// Called with the recent search to run again.
     let onSearch: (String) -> Void
 
@@ -19,7 +20,7 @@ struct RecentSearches: View {
                     comment: "Explore search: title above the user's recent searches"
                 )
             )
-            .padding(.top, 8)
+            .padding(.top, .space200)
             ForEach(viewModel.recentSearches, id: \.self) { text in
                 Button {
                     onSearch(text)

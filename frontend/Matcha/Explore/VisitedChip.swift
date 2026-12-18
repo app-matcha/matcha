@@ -15,9 +15,9 @@ struct VisitedChip: View {
         }
         .font(.matchaCaption)
         .foregroundStyle(.white)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.horizontal, .space200)
+        .padding(.vertical, .space100)
         .background(.black.opacity(0.55), in: .capsule)
-        .padding(10)
+        .padding(.space200)
     }
 }

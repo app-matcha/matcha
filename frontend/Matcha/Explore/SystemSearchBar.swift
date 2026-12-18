@@ -12,9 +12,6 @@ import UIKit
 /// so this wraps `UISearchBar` to look and behave like search in Saved: the glass field, its clear button and the
 /// round close button beside it while typing.
 struct SystemSearchBar: UIViewRepresentable {
-    /// How far the bar insets its field on each side, for lining the field up with what is around it.
-    static let fieldInset = 8.0
-
     @Binding var text: String
     /// True while the field is being typed in; setting it false lowers the keyboard.
     @Binding var isFocused: Bool
@@ -49,10 +46,10 @@ struct SystemSearchBar: UIViewRepresentable {
         context.coordinator.parent = self
         if searchBar.text != text { searchBar.text = text }
         if searchBar.placeholder != prompt { searchBar.placeholder = prompt }
-        if !isFocused && searchBar.isFirstResponder { context.coordinator.lowerKeyboard() }
+        if !isFocused, searchBar.isFirstResponder { context.coordinator.lowerKeyboard() }
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISearchBar, context: Context) -> CGSize? {
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISearchBar, context _: Context) -> CGSize? {
         // NOTE: the bar has no width of its own to offer.
         guard let width = proposal.width, width.isFinite else { return nil }
         let fitting = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
@@ -84,7 +81,7 @@ struct SystemSearchBar: UIViewRepresentable {
 
         @objc func keyboardWillChangeFrame(_ notification: Notification) {
             guard let window = searchBar?.window,
-                  let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+                let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
             else { return }
             let keyboard = window.convert(frame, from: nil)
             let top = keyboard.minY < window.bounds.maxY ? keyboard.minY : .infinity
@@ -92,7 +89,7 @@ struct SystemSearchBar: UIViewRepresentable {
             Task { parent.keyboardTop = top }
         }
 
-        func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+        func searchBar(_: UISearchBar, textDidChange searchText: String) {
             parent.text = searchText
         }
 
@@ -105,11 +102,11 @@ struct SystemSearchBar: UIViewRepresentable {
             searchBar.setShowsCancelButton(false, animated: true)
             // NOTE: the bar also loses the keyboard when its tab is left, which happens during a SwiftUI update.
             Task {
-                if parent.isFocused && !searchBar.isFirstResponder { parent.isFocused = false }
+                if parent.isFocused, !searchBar.isFirstResponder { parent.isFocused = false }
             }
         }
 
-        func searchBarSearchButtonClicked(_ searchBar: UISearchBar) {
+        func searchBarSearchButtonClicked(_: UISearchBar) {
             // The keyboard stays until the search runs; one that can't, such as a single letter, leaves it up.
             parent.onSubmit()
         }
@@ -130,11 +127,11 @@ struct SystemSearchBar: UIViewRepresentable {
         isFocused: $isFocused,
         keyboardTop: $keyboardTop,
         prompt: "Search restaurants",
-        onSubmit: {},
-        onCancel: {}
+        onSubmit: NoAction.run,
+        onCancel: NoAction.run
     )
-        .padding()
-        .background(.v2Bg)
+    .padding()
+    .background(.v2Bg)
 }
 
 #Preview("Dark") {
@@ -146,10 +143,10 @@ struct SystemSearchBar: UIViewRepresentable {
         isFocused: $isFocused,
         keyboardTop: $keyboardTop,
         prompt: "Search restaurants",
-        onSubmit: {},
-        onCancel: {}
+        onSubmit: NoAction.run,
+        onCancel: NoAction.run
     )
-        .padding()
-        .background(.v2Bg)
-        .preferredColorScheme(.dark)
+    .padding()
+    .background(.v2Bg)
+    .preferredColorScheme(.dark)
 }

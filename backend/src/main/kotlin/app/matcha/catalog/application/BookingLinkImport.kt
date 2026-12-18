@@ -1,64 +1,63 @@
 package app.matcha.catalog.application
 
-import app.matcha.catalog.domain.CatalogRepository
-import app.matcha.platform.web.NotFoundException
+import app.matcha.catalog.RestaurantLookup
+import app.matcha.catalog.domain.BookingLinks
 import org.springframework.stereotype.Service
 import java.util.UUID
 
-data class BookingLinkRow(
-    val restaurant: String,
-    val url: String?,
-)
-
-data class BookingLinkReport(
-    val rows: Int,
-    val set: Int,
-    val removed: Int,
-    val unchanged: Int,
-    val skippedBlank: Int,
-    val unknownRestaurants: List<String>,
-    val invalid: List<String>,
-)
-
 @Service
 class BookingLinkImport(
-    private val catalog: CatalogRepository,
+    private val lookup: RestaurantLookup,
     private val curation: Curation,
 ) {
     fun run(rows: List<BookingLinkRow>): BookingLinkReport {
-        var set = 0
-        var removed = 0
-        var unchanged = 0
-        var blank = 0
-        val unknown = mutableListOf<String>()
-        val invalid = mutableListOf<String>()
-        rows.forEach { row ->
-            val key = row.restaurant.trim()
-            val url = row.url?.trim().orEmpty()
-            if (url.isEmpty()) {
-                blank++
-                return@forEach
-            }
-            val id = runCatching { UUID.fromString(key) }.getOrNull()?.takeIf(catalog::exists) ?: catalog.idBySlug(key)
-            if (id == null) {
-                unknown += key
-                return@forEach
-            }
-            val remove = url.equals(REMOVE, ignoreCase = true)
-            try {
-                when {
-                    !curation.setBookingLink(id, url.takeUnless { remove }) -> unchanged++
-                    remove -> removed++
-                    else -> set++
-                }
-            } catch (e: IllegalArgumentException) {
-                invalid += key
-            } catch (e: NotFoundException) {
-                unknown += key
-            }
-        }
-        return BookingLinkReport(rows.size, set, removed, unchanged, blank, unknown, invalid)
+        val results = rows.map { it.restaurant.trim() to apply(it) }
+
+        fun count(result: RowResult) = results.count { it.second == result }
+
+        fun keys(result: RowResult) = results.filter { it.second == result }.map { it.first }
+
+        return BookingLinkReport(
+            rows = rows.size,
+            set = count(RowResult.SET),
+            removed = count(RowResult.REMOVED),
+            unchanged = count(RowResult.UNCHANGED),
+            skippedBlank = count(RowResult.BLANK),
+            unknownRestaurants = keys(RowResult.UNKNOWN),
+            invalid = keys(RowResult.INVALID),
+        )
     }
+
+    private fun apply(row: BookingLinkRow): RowResult {
+        val key = row.restaurant.trim()
+        val url = row.url?.trim().orEmpty()
+        val id =
+            if (url.isEmpty()) {
+                null
+            } else {
+                lookup.byReference(key)
+            }
+        return when {
+            url.isEmpty() -> RowResult.BLANK
+            id == null -> RowResult.UNKNOWN
+            else -> setLink(id, url)
+        }
+    }
+
+    private fun setLink(
+        id: UUID,
+        url: String,
+    ): RowResult {
+        val isRemoval = url.equals(REMOVE, ignoreCase = true)
+        return when {
+            !isRemoval && BookingLinks.normalise(url) == null -> RowResult.INVALID
+            !curation.setBookingLink(id, url.takeUnless { isRemoval }) -> RowResult.UNCHANGED
+            isRemoval -> RowResult.REMOVED
+            else -> RowResult.SET
+        }
+    }
+
+    private enum class RowResult { SET, REMOVED, UNCHANGED, BLANK, UNKNOWN, INVALID }
 
     companion object {
         const val REMOVE = "remove"

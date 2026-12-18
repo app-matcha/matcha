@@ -1,63 +1,18 @@
 package app.matcha.lists.application
 
-import app.matcha.catalog.Point
 import app.matcha.catalog.RestaurantCard
 import app.matcha.catalog.RestaurantCards
 import app.matcha.interactions.SavedPlaces
 import app.matcha.lists.domain.CuratedList
+import app.matcha.lists.domain.ListItem
 import app.matcha.lists.domain.ListRepository
-import app.matcha.platform.web.NotFoundException
+import app.matcha.lists.domain.PhotoRef
+import app.matcha.lists.domain.isShownAt
+import app.matcha.platform.errors.NotFoundException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
-import java.time.Instant
 import java.util.UUID
-
-data class ListPlacePinView(
-    val restaurantId: UUID,
-    val location: Point?,
-)
-
-data class ListSummaryView(
-    val slug: String,
-    val title: String,
-    val lede: String?,
-    val kind: String,
-    val coverPhotoUrl: String?,
-    val featured: Boolean,
-    val placeCount: Int,
-    val places: List<ListPlacePinView>,
-    val startsAt: Instant?,
-    val endsAt: Instant?,
-    val badge: String?,
-)
-
-data class ListItemView(
-    val position: Int,
-    val tag: String?,
-    val blurb: String,
-    val order: String?,
-    val layout: String,
-    val photoUrls: List<String>,
-    val restaurant: RestaurantCard,
-)
-
-data class ListDetailView(
-    val slug: String,
-    val title: String,
-    val lede: String?,
-    val kind: String,
-    val coverPhotoUrl: String?,
-    val featured: Boolean,
-    val placeCount: Int,
-    val places: List<ListPlacePinView>,
-    val startsAt: Instant?,
-    val endsAt: Instant?,
-    val badge: String?,
-    val closing: String?,
-    val items: List<ListItemView>,
-    val keepReading: List<ListSummaryView>,
-)
 
 @Service
 @Transactional(readOnly = true)
@@ -84,7 +39,7 @@ class ListQueries(
             lede = summary.lede,
             kind = summary.kind,
             coverPhotoUrl = summary.coverPhotoUrl,
-            featured = summary.featured,
+            isFeatured = summary.isFeatured,
             placeCount = summary.placeCount,
             places = summary.places,
             startsAt = summary.startsAt,
@@ -93,20 +48,22 @@ class ListQueries(
             closing = list.closing,
             items =
                 list.items.mapNotNull { item ->
-                    val card = item.restaurantId?.let(cards::get) ?: return@mapNotNull null
-                    ListItemView(
-                        position = item.position,
-                        tag = item.tag,
-                        blurb = item.blurb,
-                        order = item.orderLine,
-                        layout = item.layout.value,
-                        photoUrls = item.photos.mapNotNull { card.photo(it) },
-                        restaurant = card,
-                    )
+                    item.restaurantId?.let(cards::get)?.let { card -> item.view(card) }
                 },
             keepReading = others.map { it.summary(cards) },
         )
     }
+
+    private fun ListItem.view(card: RestaurantCard) =
+        ListItemView(
+            position = position,
+            tag = tag,
+            blurb = blurb,
+            order = orderLine,
+            layout = layout.value,
+            photoUrls = photos.mapNotNull { card.photo(it) },
+            restaurant = card,
+        )
 
     @Transactional
     fun save(
@@ -133,21 +90,14 @@ class ListQueries(
 
     private fun CuratedList.summary(cards: Map<UUID, RestaurantCard>): ListSummaryView {
         val places = items.mapNotNull { item -> item.restaurantId?.let(cards::get) }
-        val coverUrl =
-            this.cover?.let { ref ->
-                items
-                    .firstOrNull { it.restaurantRef == ref.restaurantRef }
-                    ?.restaurantId
-                    ?.let(cards::get)
-                    ?.photo(ref.number)
-            }
+        val coverUrl = cover?.let { coverPhoto(ref = it, cards = cards) }
         return ListSummaryView(
             slug = slug,
             title = title,
             lede = lede,
             kind = kind.value,
             coverPhotoUrl = coverUrl,
-            featured = featured,
+            isFeatured = isFeatured,
             placeCount = places.size,
             places = places.map { ListPlacePinView(it.id, it.location) },
             startsAt = startsAt,
@@ -156,7 +106,15 @@ class ListQueries(
         )
     }
 
-    /** Photo 1 is the hero photo, 2 and up the gallery in order. */
+    private fun CuratedList.coverPhoto(
+        ref: PhotoRef,
+        cards: Map<UUID, RestaurantCard>,
+    ): String? {
+        val id = items.firstOrNull { it.restaurantRef == ref.restaurantRef }?.restaurantId
+        return id?.let(cards::get)?.photo(ref.number)
+    }
+
+    // NOTE: Photo 1 is the hero photo, 2 and up the gallery in order.
     private fun RestaurantCard.photo(number: Int): String? = if (number == 1) heroPhotoUrl else photoUrls.getOrNull(number - 2)
 
     private companion object {
