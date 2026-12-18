@@ -10,7 +10,7 @@ struct SectionHeader: View {
     var trailing: Text?
     var action: (() -> Void)?
 
-    @ScaledMetric(relativeTo: .body) private var minTarget = 44.0
+    @ScaledMetric(relativeTo: .body) private var minTarget: CGFloat = .minimumTapTarget
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
@@ -21,7 +21,7 @@ struct SectionHeader: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let trailing, let action {
                 Button(action: action) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: .space100) {
                         trailing
                         Image(systemName: "chevron.forward")
                             .imageScale(.small)

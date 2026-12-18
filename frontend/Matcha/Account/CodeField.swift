@@ -23,7 +23,7 @@ struct CodeField: View {
                 .tint(.clear)
                 .focused($isFocused)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            HStack(spacing: 8) {
+            HStack(spacing: .space200) {
                 ForEach(0..<length, id: \.self) { index in
                     CodeDigitBox(
                         digit: digit(at: index),

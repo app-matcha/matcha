@@ -30,7 +30,7 @@ struct ListLeadPhoto: View {
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, .screenMargin)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, .space300)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background { PhotoScrim() }
                 }

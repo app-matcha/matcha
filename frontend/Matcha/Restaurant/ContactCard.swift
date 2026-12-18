@@ -74,7 +74,9 @@ struct ContactCard: View {
     }
 }
 
-#Preview {
-    ContactCard(restaurant: SampleData.restaurants[0])
-        .padding()
-}
+#if DEBUG
+    #Preview {
+        ContactCard(restaurant: SampleData.restaurants[0])
+            .padding()
+    }
+#endif

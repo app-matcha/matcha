@@ -23,7 +23,7 @@ struct OnboardingStepLayout<Content: View, Actions: View>: View {
         .defaultScrollAnchor(contentAlignment, for: .alignment)
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 12) {
+            VStack(spacing: .space300) {
                 actions
             }
             .padding(.horizontal, .screenMargin)

@@ -10,6 +10,7 @@ struct ExploreSearchView: View {
     @Bindable var viewModel: ExploreViewModel
     let onOpenPlace: (ListPlace) -> Void
     let onOpenList: (PlaceList) -> Void
+
     /// Called after a search runs or the user cancels.
     let onClose: () -> Void
 
@@ -18,21 +19,21 @@ struct ExploreSearchView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
+            HStack(spacing: .space300) {
                 field
                 Button(action: cancel) {
                     Text("Cancel", comment: "Explore search: button that closes search")
                         .font(.matchaBodyStrong)
                         .foregroundStyle(.v2PrimaryText)
-                        .frame(minWidth: 44, minHeight: 44)
+                        .frame(minWidth: .minimumTapTarget, minHeight: .minimumTapTarget)
                         .contentShape(.rect)
                 }
             }
             .padding(.horizontal, .screenMargin)
-            .padding(.vertical, 8)
+            .padding(.vertical, .space200)
 
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
+                LazyVStack(alignment: .leading, spacing: .space400) {
                     if viewModel.query.trimmingCharacters(in: .whitespaces).isEmpty {
                         recent
                     } else {
@@ -40,7 +41,7 @@ struct ExploreSearchView: View {
                     }
                 }
                 .padding(.horizontal, .screenMargin)
-                .padding(.vertical, 8)
+                .padding(.vertical, .space200)
             }
             .scrollDismissesKeyboard(.interactively)
         }
@@ -59,13 +60,8 @@ struct ExploreSearchView: View {
         }
     }
 
-    private func cancel() {
-        viewModel.query = ""
-        onClose()
-    }
-
     private var field: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: .space200) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.v2Text2)
                 .accessibilityHidden(true)
@@ -98,15 +94,15 @@ struct ExploreSearchView: View {
                     }
                     .labelStyle(.iconOnly)
                     .foregroundStyle(.v2Text3)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .frame(minWidth: .minimumTapTarget, minHeight: .minimumTapTarget)
                     .contentShape(.rect)
                 }
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, .space300)
         .frame(minHeight: fieldHeight)
-        .background(.v2Surface, in: .rect(cornerRadius: 14))
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.v2Line, lineWidth: 2) }
+        .background(.v2Surface, in: .rect(cornerRadius: .radius300))
+        .overlay { RoundedRectangle(cornerRadius: .radius300).strokeBorder(.v2Line, lineWidth: 2) }
     }
 
     @ViewBuilder private var recent: some View {
@@ -192,11 +188,18 @@ struct ExploreSearchView: View {
                 .buttonStyle(.plain)
             }
         }
-        if viewModel.query.trimmingCharacters(in: .whitespaces).count >= 2, viewModel.suggestedCuisine == nil,
+        if viewModel.isSearchFailed {
+            SearchFailedView()
+        } else if viewModel.query.trimmingCharacters(in: .whitespaces).count >= 2, viewModel.suggestedCuisine == nil,
             viewModel.matchingPlaces.isEmpty, viewModel.matchingLists.isEmpty
         {
             ContentUnavailableView.search(text: viewModel.query)
         }
+    }
+
+    private func cancel() {
+        viewModel.query = ""
+        onClose()
     }
 
     private func sectionTitle(_ text: Text) -> some View {
@@ -204,19 +207,29 @@ struct ExploreSearchView: View {
             .font(.matchaSection)
             .foregroundStyle(.v2Text)
             .accessibilityAddTraits(.isHeader)
-            .padding(.top, 8)
+            .padding(.top, .space200)
     }
 }
 
-#Preview("Light") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    ExploreSearchView(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onClose: {})
+#if DEBUG
+    #Preview("Light") {
+        @Previewable @State var viewModel = ExploreViewModel(service: SampleListsService())
+        ExploreSearchView(
+            viewModel: viewModel, onOpenPlace: NoAction.run, onOpenList: NoAction.run,
+            onClose: NoAction.run
+        )
+        .sampleEnvironment()
         .task { await viewModel.load() }
-}
+    }
 
-#Preview("Dark") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    ExploreSearchView(viewModel: viewModel, onOpenPlace: { _ in }, onOpenList: { _ in }, onClose: {})
+    #Preview("Dark") {
+        @Previewable @State var viewModel = ExploreViewModel(service: SampleListsService())
+        ExploreSearchView(
+            viewModel: viewModel, onOpenPlace: NoAction.run, onOpenList: NoAction.run,
+            onClose: NoAction.run
+        )
+        .sampleEnvironment()
         .task { await viewModel.load() }
         .preferredColorScheme(.dark)
-}
+    }
+#endif

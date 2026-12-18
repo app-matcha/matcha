@@ -16,7 +16,7 @@ struct ListCard: View {
         ZStack(alignment: .bottomLeading) {
             Color.clear
                 .aspectRatio(3 / 2, contentMode: .fit)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: .space050) {
                 Text(verbatim: list.title)
                     .font(.matchaTitleSmall)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -24,28 +24,30 @@ struct ListCard: View {
                     .font(.matchaCaption)
             }
             .foregroundStyle(.white)
-            .padding(14)
+            .padding(.space300)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { PhotoScrim() }
         }
         .background { ListPhoto(url: list.cover) }
-        .clipShape(.rect(cornerRadius: 20))
-        .contentShape(.rect(cornerRadius: 20))
+        .clipShape(.rect(cornerRadius: .radius500))
+        .contentShape(.rect(cornerRadius: .radius500))
         .accessibilityElement(children: .combine)
     }
 }
 
-#Preview("Light") {
-    ListCard(list: SampleData.lists[2])
-        .frame(width: 260)
-        .padding()
-        .background(.v2Bg)
-}
+#if DEBUG
+    #Preview("Light") {
+        ListCard(list: SampleData.lists[2])
+            .frame(width: 260)
+            .padding()
+            .background(.v2Bg)
+    }
 
-#Preview("AX3") {
-    ListCard(list: SampleData.lists[2])
-        .frame(width: 260)
-        .padding()
-        .background(.v2Bg)
-        .dynamicTypeSize(.accessibility3)
-}
+    #Preview("AX3") {
+        ListCard(list: SampleData.lists[2])
+            .frame(width: 260)
+            .padding()
+            .background(.v2Bg)
+            .dynamicTypeSize(.accessibility3)
+    }
+#endif

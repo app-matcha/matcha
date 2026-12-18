@@ -5,18 +5,13 @@
 
 import CoreLocation
 import Foundation
+import OSLog
 
 @MainActor @Observable final class ExploreViewModel {
-    enum Phase {
-        case loading, failed, loaded
-    }
-
-    static let recentSearchesKey = "exploreRecentSearches"
-    private static let recentLimit = 5
-
     private(set) var phase = Phase.loading
     private(set) var lists: [PlaceList] = []
     private(set) var visits: [Restaurant.ID: Date] = [:]
+
     /// Every place on the shelves, the user's saves and the lists, once.
     private(set) var places: [ListPlace] = []
     private(set) var hot: [ListPlace] = []
@@ -24,37 +19,20 @@ import Foundation
     private(set) var matchingPlaces: [ListPlace] = []
     private(set) var recentSearches: [String]
     private(set) var searchResult: ExploreSearchResult?
+
+    /// True when the search for what is typed failed, as opposed to finding nothing.
+    private(set) var isSearchFailed = false
     var query = ""
 
-    private let service: ListsService
+    private let service: any ListsService
     private let defaults: UserDefaults
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "explore")
     private var near: CLLocationCoordinate2D?
 
-    init(service: ListsService = .init(), defaults: UserDefaults = .standard) {
+    init(service: any ListsService, defaults: UserDefaults = .standard) {
         self.service = service
         self.defaults = defaults
         recentSearches = defaults.stringArray(forKey: Self.recentSearchesKey) ?? []
-    }
-
-    func load(near: CLLocationCoordinate2D? = nil) async {
-        self.near = near
-        if phase == .failed { phase = .loading }
-        async let lists = try? service.lists()
-        async let saved = try? service.saved()
-        do {
-            let shelves = try await service.shelves(near: near)
-            hot = shelves.hot
-            new = shelves.new
-        } catch {
-            if phase != .loaded { phase = .failed }
-            return
-        }
-        self.lists = await lists ?? []
-        visits = service.visits()
-        var seen = Set<Restaurant.ID>()
-        let candidates = hot + new + (await saved ?? []) + self.lists.flatMap(\.places)
-        places = candidates.filter { seen.insert($0.restaurantID).inserted }
-        phase = .loaded
     }
 
     var featuredList: PlaceList? {
@@ -64,26 +42,6 @@ import Foundation
     var otherLists: [PlaceList] {
         lists.filter { $0.id != featuredList?.id }
     }
-
-    func list(id: PlaceList.ID) -> PlaceList? {
-        lists.first { $0.id == id }
-    }
-
-    func progress(of list: PlaceList) -> ListProgress {
-        ListProgress(list: list, visits: visits)
-    }
-
-    /// The pins on the map: the search result or shelf being shown, otherwise every place.
-    func pins() -> [ListPlace] {
-        (searchResult?.places ?? places).filter { $0.coordinate != nil }
-    }
-
-    /// Shows a shelf's places on the map, like a search, after its See all.
-    func showShelf(title: String, places: [ListPlace]) {
-        searchResult = ExploreSearchResult(title: title, places: places)
-    }
-
-    // MARK: - Search
 
     private var trimmedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -105,22 +63,75 @@ import Foundation
         return lists.filter { $0.title.localizedStandardContains(trimmedQuery) }
     }
 
+    static let recentSearchesKey = "exploreRecentSearches"
+    private static let recentLimit = 5
+
+    /// Loads the shelves, the lists and the saved places. If any fails, a screen already loaded keeps what it shows,
+    /// and one that isn't shows the error with Try Again.
+    func load(near: CLLocationCoordinate2D? = nil) async {
+        self.near = near
+        if phase == .failed { phase = .loading }
+        do {
+            let shelves = try await service.shelves(near: near)
+            let lists = try await service.lists()
+            let saved = try await service.saved()
+            hot = shelves.hot
+            new = shelves.new
+            self.lists = lists
+            visits = service.visits(now: .now, calendar: .current)
+            var seen = Set<Restaurant.ID>()
+            let candidates = hot + new + saved + lists.flatMap(\.places)
+            places = candidates.filter { seen.insert($0.restaurantID).inserted }
+            phase = .loaded
+        } catch {
+            guard !Task.isCancelled else { return }
+            logger.error("Couldn’t load Explore: \(error.localizedDescription)")
+            if phase != .loaded { phase = .failed }
+        }
+    }
+
+    func list(id: PlaceList.ID) -> PlaceList? {
+        lists.first { $0.id == id }
+    }
+
+    func progress(of list: PlaceList) -> ListProgress {
+        ListProgress(list: list, visits: visits)
+    }
+
+    /// The pins on the map: the search result or shelf being shown, otherwise every place.
+    func pins() -> [ListPlace] {
+        (searchResult?.places ?? places).filter { $0.coordinate != nil }
+    }
+
+    /// Shows a shelf's places on the map, like a search, after its See all.
+    func showShelf(title: String, places: [ListPlace]) {
+        searchResult = ExploreSearchResult(title: title, outcome: .success(places))
+    }
+
     /// Finds the places for what is typed so far.
     func search() async {
         let text = trimmedQuery
         guard !text.isEmpty else {
             matchingPlaces = []
+            isSearchFailed = false
             return
         }
-        let found = (try? await service.search(text, near: near)) ?? []
-        if text == trimmedQuery { matchingPlaces = found }
+        let found = await matches(for: text)
+        guard text == trimmedQuery else { return }
+        switch found {
+        case .success(let places):
+            matchingPlaces = places
+            isSearchFailed = false
+        case .failure:
+            matchingPlaces = []
+            isSearchFailed = true
+        }
     }
 
     /// Shows every place of `cuisine` on the map.
     func showCuisine(_ cuisine: String) async {
         remember(cuisine)
-        let found = (try? await service.search(cuisine, near: near)) ?? []
-        searchResult = ExploreSearchResult(title: cuisine, places: found)
+        searchResult = ExploreSearchResult(title: cuisine, outcome: await matches(for: cuisine))
     }
 
     /// Runs the typed query: every place whose name or cuisine matches.
@@ -128,8 +139,16 @@ import Foundation
         let text = trimmedQuery
         guard !text.isEmpty else { return }
         remember(text)
-        let found = (try? await service.search(text, near: near)) ?? []
-        searchResult = ExploreSearchResult(title: text, places: found)
+        searchResult = ExploreSearchResult(title: text, outcome: await matches(for: text))
+    }
+
+    private func matches(for text: String) async -> Result<[ListPlace], any Error> {
+        do {
+            return .success(try await service.search(text, near: near))
+        } catch {
+            logger.error("Couldn’t search Explore: \(error.localizedDescription)")
+            return .failure(error)
+        }
     }
 
     /// A recent search runs again as it was typed.
@@ -149,5 +168,10 @@ import Foundation
         searchResult = nil
         query = ""
         matchingPlaces = []
+        isSearchFailed = false
+    }
+
+    enum Phase {
+        case loading, failed, loaded
     }
 }

@@ -17,7 +17,7 @@ struct ListPlaceSection: View {
     private var route: RestaurantRoute { RestaurantRoute(restaurantID: place.restaurantID) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: .space400) {
             if place.layout == .lead {
                 NavigationLink(value: route) {
                     ListLeadPhoto(place: place, rank: rank, isVisited: isVisited)
@@ -39,7 +39,7 @@ struct ListPlaceSection: View {
                 .accessibilityHidden(true)
                 .padding(.horizontal, .screenMargin)
             }
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: .space400) {
                 Text(verbatim: place.blurb)
                     .font(.matchaBody)
                     .foregroundStyle(.v2Text2)
@@ -49,25 +49,27 @@ struct ListPlaceSection: View {
             }
             .padding(.horizontal, .screenMargin)
         }
-        .padding(.bottom, 40)
+        .padding(.bottom, .space1000)
     }
 }
 
-#Preview("Ranked") {
-    ScrollView {
-        ForEach(SampleData.lists[0].places.prefix(3).enumerated(), id: \.element.id) { index, place in
-            ListPlaceSection(place: place, rank: index + 1, isVisited: index == 1)
+#if DEBUG
+    #Preview("Ranked") {
+        ScrollView {
+            ForEach(SampleData.lists[0].places.prefix(3).enumerated(), id: \.element.id) { index, place in
+                ListPlaceSection(place: place, rank: index + 1, isVisited: index == 1)
+            }
         }
+        .background(.v2Bg)
     }
-    .background(.v2Bg)
-}
 
-#Preview("Tagged, dark") {
-    ScrollView {
-        ForEach(SampleData.lists[2].places.prefix(3)) { place in
-            ListPlaceSection(place: place, rank: nil, isVisited: false)
+    #Preview("Tagged, dark") {
+        ScrollView {
+            ForEach(SampleData.lists[2].places.prefix(3)) { place in
+                ListPlaceSection(place: place, rank: nil, isVisited: false)
+            }
         }
+        .background(.v2Bg)
+        .preferredColorScheme(.dark)
     }
-    .background(.v2Bg)
-    .preferredColorScheme(.dark)
-}
+#endif

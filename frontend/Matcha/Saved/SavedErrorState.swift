@@ -41,5 +41,5 @@ struct SavedErrorState: View {
 }
 
 #Preview {
-    SavedErrorState {}
+    SavedErrorState(retry: NoAction.run)
 }

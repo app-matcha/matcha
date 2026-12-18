@@ -10,16 +10,16 @@ struct ExploreLists: View {
     let viewModel: ExploreViewModel
     /// Called with a shelf's title and places after its See all.
     let onShowOnMap: (String, [ListPlace]) -> Void
-    var onRetry: () async -> Void = {}
+    let onRetry: () async -> Void
 
     var body: some View {
         switch viewModel.phase {
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity)
-                .padding(.top, 24)
+                .padding(.top, .space600)
         case .failed:
-            VStack(spacing: 12) {
+            VStack(spacing: .space300) {
                 Text("Couldn’t load Explore", comment: "Explore: message when the places fail to load")
                     .font(.matchaBodyStrong)
                     .foregroundStyle(.v2Text2)
@@ -31,14 +31,14 @@ struct ExploreLists: View {
                 .buttonStyle(.matchaPrimary)
             }
             .padding(.horizontal, .screenMargin)
-            .padding(.top, 16)
+            .padding(.top, .space400)
         case .loaded:
             shelves
         }
     }
 
     private var shelves: some View {
-        LazyVStack(alignment: .leading, spacing: 28) {
+        LazyVStack(alignment: .leading, spacing: .space600) {
             if !viewModel.hot.isEmpty {
                 let title = LocalizedStringResource("Hot right now", comment: "Explore: title of the hot places shelf")
                 PlaceShelf(title: title, places: viewModel.hot) {
@@ -66,31 +66,39 @@ struct ExploreLists: View {
                     .font(.matchaBodyStrong)
                     .foregroundStyle(.v2Text2)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 16)
+                    .padding(.top, .space400)
             }
         }
     }
 }
 
-#Preview("Light") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    NavigationStack {
-        ScrollView {
-            ExploreLists(viewModel: viewModel) { _, _ in }
+#if DEBUG
+    #Preview("Light") {
+        @Previewable @State var viewModel = ExploreViewModel(service: SampleListsService())
+        NavigationStack {
+            ScrollView {
+                ExploreLists(viewModel: viewModel, onShowOnMap: NoAction.run) {
+                    await viewModel.load()
+                }
+            }
+            .background(.v2Bg)
         }
-        .background(.v2Bg)
+        .sampleEnvironment()
+        .task { await viewModel.load() }
     }
-    .task { await viewModel.load() }
-}
 
-#Preview("AX3") {
-    @Previewable @State var viewModel = ExploreViewModel()
-    NavigationStack {
-        ScrollView {
-            ExploreLists(viewModel: viewModel) { _, _ in }
+    #Preview("AX3") {
+        @Previewable @State var viewModel = ExploreViewModel(service: SampleListsService())
+        NavigationStack {
+            ScrollView {
+                ExploreLists(viewModel: viewModel, onShowOnMap: NoAction.run) {
+                    await viewModel.load()
+                }
+            }
+            .background(.v2Bg)
         }
-        .background(.v2Bg)
+        .sampleEnvironment()
+        .task { await viewModel.load() }
+        .dynamicTypeSize(.accessibility3)
     }
-    .task { await viewModel.load() }
-    .dynamicTypeSize(.accessibility3)
-}
+#endif

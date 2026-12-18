@@ -13,7 +13,7 @@ struct ExploreSearchField: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
+            HStack(spacing: .space200) {
                 Image(systemName: "magnifyingglass")
                     .accessibilityHidden(true)
                 Text("Search restaurants", comment: "Explore: placeholder of the search field")
@@ -21,24 +21,24 @@ struct ExploreSearchField: View {
             }
             .font(.matchaBody)
             .foregroundStyle(.v2Text2)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, .space300)
             .frame(minHeight: height)
-            .background(.v2Surface, in: .rect(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.v2Line, lineWidth: 2) }
-            .contentShape(.rect(cornerRadius: 14))
+            .background(.v2Surface, in: .rect(cornerRadius: .radius300))
+            .overlay { RoundedRectangle(cornerRadius: .radius300).strokeBorder(.v2Line, lineWidth: 2) }
+            .contentShape(.rect(cornerRadius: .radius300))
         }
         .buttonStyle(.plain)
     }
 }
 
 #Preview("Light") {
-    ExploreSearchField {}
+    ExploreSearchField(action: NoAction.run)
         .padding()
         .background(.v2Bg)
 }
 
 #Preview("Dark") {
-    ExploreSearchField {}
+    ExploreSearchField(action: NoAction.run)
         .padding()
         .background(.v2Bg)
         .preferredColorScheme(.dark)

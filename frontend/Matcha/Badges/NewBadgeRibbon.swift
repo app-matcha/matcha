@@ -37,11 +37,11 @@ struct NewBadgeRibbon: View {
             .tracking(2.4)
             .foregroundStyle(.v2On)
             .shadow(color: fold.opacity(0.4), radius: 0, y: 1)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, .space500)
             .frame(minHeight: 34)
-            .background(.v2Primary, in: .rect(cornerRadius: 3))
-            .padding(.horizontal, 17)
-            .padding(.bottom, 7)
+            .background(.v2Primary, in: .rect(cornerRadius: .radius050))
+            .padding(.horizontal, .space400)
+            .padding(.bottom, .space150)
             .background(alignment: .bottom) {
                 HStack {
                     RibbonShape(notch: 9, trailingNotch: false)
@@ -68,7 +68,7 @@ struct NewBadgeRibbon: View {
                     .fill(fold)
                     .frame(width: 17, height: 7)
                 }
-                .padding(.horizontal, 11)
+                .padding(.horizontal, .space300)
             }
             .accessibilityAddTraits(.isHeader)
     }

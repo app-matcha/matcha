@@ -20,7 +20,7 @@ struct FeaturedRestaurantCard: View {
 
             Spacer(minLength: 0)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: .space200) {
                 Text(verbatim: restaurant.name)
                     .font(.matchaTitle)
                     .foregroundStyle(.v2On)
@@ -50,15 +50,15 @@ struct FeaturedRestaurantCard: View {
             }
         }
         .padding(.horizontal, .screenMargin)
-        .padding(.top, insets.top + 8)
-        .padding(.bottom, insets.bottom + 16)
+        .padding(.top, insets.top + .space200)
+        .padding(.bottom, insets.bottom + .space400)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background {
             Color.black
                 .overlay {
                     if !redactionReasons.isEmpty {
                         LinearGradient(
-                            colors: [Color(white: 0.24), Color(white: 0.13)],
+                            colors: [.cardPlaceholderTop, .cardPlaceholderBottom],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -91,7 +91,7 @@ struct FeaturedRestaurantCard: View {
         let count: Int
 
         var body: some View {
-            HStack(spacing: 4) {
+            HStack(spacing: .space100) {
                 ForEach(0..<count, id: \.self) { index in
                     Capsule()
                         .fill(.white.opacity(index == current ? 1 : 0.4))
@@ -104,29 +104,31 @@ struct FeaturedRestaurantCard: View {
     }
 }
 
-#Preview("Light") {
-    if let restaurant = SampleData.restaurants.first {
-        FeaturedRestaurantCard(restaurant: restaurant)
+#if DEBUG
+    #Preview("Light") {
+        if let restaurant = SampleData.restaurants.first {
+            FeaturedRestaurantCard(restaurant: restaurant)
+        }
     }
-}
 
-#Preview("Dark") {
-    if let restaurant = SampleData.restaurants.first {
-        FeaturedRestaurantCard(restaurant: restaurant)
-            .preferredColorScheme(.dark)
+    #Preview("Dark") {
+        if let restaurant = SampleData.restaurants.first {
+            FeaturedRestaurantCard(restaurant: restaurant)
+                .preferredColorScheme(.dark)
+        }
     }
-}
 
-#Preview("Loading") {
-    if let restaurant = SampleData.restaurants.first {
-        FeaturedRestaurantCard(restaurant: restaurant)
-            .redacted(reason: .placeholder)
+    #Preview("Loading") {
+        if let restaurant = SampleData.restaurants.first {
+            FeaturedRestaurantCard(restaurant: restaurant)
+                .redacted(reason: .placeholder)
+        }
     }
-}
 
-#Preview("AX3") {
-    if let restaurant = SampleData.restaurants.first {
-        FeaturedRestaurantCard(restaurant: restaurant)
-            .dynamicTypeSize(.accessibility3)
+    #Preview("AX3") {
+        if let restaurant = SampleData.restaurants.first {
+            FeaturedRestaurantCard(restaurant: restaurant)
+                .dynamicTypeSize(.accessibility3)
+        }
     }
-}
+#endif

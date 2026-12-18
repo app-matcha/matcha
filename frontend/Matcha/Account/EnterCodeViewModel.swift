@@ -5,15 +5,12 @@
 
 import Auth
 import Foundation
+import OSLog
 import Observation
 
 @MainActor
 @Observable
 final class EnterCodeViewModel {
-    static let codeLength = 6
-    /// Matches `max_frequency` in supabase/config.toml; Supabase refuses a sooner resend.
-    static let resendDelay: Duration = .seconds(30)
-
     let request: EmailCodeRequest
     var code = "" {
         didSet {
@@ -28,8 +25,9 @@ final class EnterCodeViewModel {
     private(set) var resendAvailableAt: Date
 
     private let auth: any Authenticator
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "account")
 
-    init(request: EmailCodeRequest, auth: any Authenticator = AuthService(), now: Date = .now) {
+    init(request: EmailCodeRequest, auth: any Authenticator, now: Date = .now) {
         self.request = request
         self.auth = auth
         resendAvailableAt = now + TimeInterval(Self.resendDelay.components.seconds)
@@ -39,12 +37,21 @@ final class EnterCodeViewModel {
         code.count == Self.codeLength
     }
 
+    static let codeLength = 6
+
+    /// Matches `max_frequency` in supabase/config.toml; Supabase refuses a sooner resend.
+    static let resendDelay: Duration = .seconds(30)
+
     func verify() async -> Bool {
         guard isComplete, !isWorking else { return false }
         isWorking = true
         defer { isWorking = false }
         do {
             try await auth.verifyCode(code, for: request)
+            return true
+        } catch let error as GuestClaimError {
+            // NOTE: the person is signed in; only what they did as a guest stayed behind, so they carry on.
+            logger.error("Signed in, but the guest's history wasn't moved: \(error.underlying.localizedDescription)")
             return true
         } catch {
             // NOTE: Supabase answers otp_expired for a wrong code too.

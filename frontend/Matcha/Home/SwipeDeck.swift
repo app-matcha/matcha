@@ -7,20 +7,25 @@ import SwiftUI
 
 struct SwipeDeck: View {
     let cards: [Restaurant]
+
     /// Set by the action bar; the deck flies the top card out the same way as a swipe, then clears it.
     @Binding var pendingAction: SwipeAction?
+
     /// Gets the card that was on top when the swipe started.
     let onSwipe: (SwipeAction, Restaurant.ID) -> Void
     let onOpen: (Restaurant) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.photoLoader) private var photoLoader
     @State private var offset: CGSize = .zero
+
     /// Where the deck sits between the bars, and the full screen its cards fill.
     @State private var slot: CGRect = .zero
     @State private var screen: CGRect = .zero
     @State private var photoIndex = 0
     @State private var isFlyingOut = false
     @AccessibilityFocusState private var focusedCardID: Restaurant.ID?
+
     /// Set by a VoiceOver action, so focus follows to the card that comes up rather than getting lost.
     @State private var focusesNextCard = false
 
@@ -29,6 +34,7 @@ struct SwipeDeck: View {
     private let flickVelocity = 800.0
     private let stampStart = 0.15
     private let maxTilt = 12.0
+
     /// Cards drawn under the top one, so their first photos are loaded before they come up.
     private let depth = 3
 
@@ -90,61 +96,9 @@ struct SwipeDeck: View {
             }
             .task(id: cards.prefix(depth).map(\.id)) {
                 // NOTE: every photo of the cards in reach, so paging through a card or swiping to the next never waits.
-                PhotoLoader.shared.prefetch(cards.prefix(depth).flatMap(\.photoURLs))
+                photoLoader.prefetch(cards.prefix(depth).flatMap(\.photoURLs))
             }
             .sensoryFeedback(.impact(weight: .light), trigger: cards.count) { old, new in new < old }
-    }
-
-    private func deck(insets: EdgeInsets) -> some View {
-        ZStack {
-            ForEach(cards.prefix(depth).reversed()) { restaurant in
-                let isTop = restaurant.id == cards.first?.id
-                Button {
-                    onOpen(restaurant)
-                } label: {
-                    FeaturedRestaurantCard(
-                        restaurant: restaurant,
-                        photoIndex: isTop ? photoIndex : 0,
-                        insets: insets
-                    )
-                }
-                .buttonStyle(.plain)
-                .overlay {
-                    if isTop, restaurant.photoCount > 1 {
-                        PhotoTapZones(index: $photoIndex, count: restaurant.photoCount)
-                    }
-                }
-                .overlay {
-                    if isTop {
-                        Stamps(
-                            insets: insets,
-                            like: stampOpacity(horizontalProgress, threshold: likeThreshold),
-                            skip: stampOpacity(-horizontalProgress, threshold: likeThreshold),
-                            save: stampOpacity(verticalProgress, threshold: saveThreshold)
-                        )
-                    }
-                }
-                .visualEffect { [offset, tilt, nextCardScale, reduceMotion] content, _ in
-                    content
-                        .offset(isTop ? offset : .zero)
-                        .rotationEffect(.degrees(isTop && !reduceMotion ? tilt : 0), anchor: .bottom)
-                        .scaleEffect(isTop || reduceMotion ? 1 : nextCardScale)
-                }
-                .highPriorityGesture(drag, including: isTop ? .all : .subviews)
-                .allowsHitTesting(isTop && !isFlyingOut)
-                .accessibilityHidden(!isTop)
-                .modifier(
-                    DeckCardAccessibility(
-                        restaurant: restaurant,
-                        photoIndex: isTop ? $photoIndex : .constant(0),
-                        focusedCardID: $focusedCardID,
-                        onSwipe: commitFromAccessibility,
-                        onOpen: { onOpen(restaurant) }
-                    )
-                )
-                .transition(.opacity)
-            }
-        }
     }
 
     private var tilt: Double {
@@ -173,6 +127,68 @@ struct SwipeDeck: View {
                     withAnimation(.spring(duration: 0.35, bounce: 0.15)) { offset = .zero }
                 }
             }
+    }
+
+    private func deck(insets: EdgeInsets) -> some View {
+        ZStack {
+            ForEach(cards.prefix(depth).reversed()) { restaurant in
+                card(restaurant, insets: insets)
+            }
+        }
+    }
+
+    private func card(_ restaurant: Restaurant, insets: EdgeInsets) -> some View {
+        let isTop = restaurant.id == cards.first?.id
+        return cardFace(restaurant, isTop: isTop, insets: insets)
+            .visualEffect { [offset, tilt, nextCardScale, reduceMotion] content, _ in
+                content
+                    .offset(isTop ? offset : .zero)
+                    .rotationEffect(.degrees(isTop && !reduceMotion ? tilt : 0), anchor: .bottom)
+                    .scaleEffect(isTop || reduceMotion ? 1 : nextCardScale)
+            }
+            .highPriorityGesture(drag, including: isTop ? .all : .subviews)
+            .allowsHitTesting(isTop && !isFlyingOut)
+            .accessibilityHidden(!isTop)
+            .modifier(
+                DeckCardAccessibility(
+                    restaurant: restaurant,
+                    photoIndex: isTop ? $photoIndex : .constant(0),
+                    focusedCardID: $focusedCardID,
+                    onSwipe: commitFromAccessibility
+                ) {
+                    onOpen(restaurant)
+                }
+            )
+            .transition(.opacity)
+    }
+
+    /// The card, its photo tap zones and, on top, the stamps.
+    private func cardFace(_ restaurant: Restaurant, isTop: Bool, insets: EdgeInsets) -> some View {
+        Button {
+            onOpen(restaurant)
+        } label: {
+            FeaturedRestaurantCard(
+                restaurant: restaurant,
+                photoIndex: isTop ? photoIndex : 0,
+                insets: insets
+            )
+        }
+        .buttonStyle(.plain)
+        .overlay {
+            if isTop, restaurant.photoCount > 1 {
+                PhotoTapZones(index: $photoIndex, count: restaurant.photoCount)
+            }
+        }
+        .overlay {
+            if isTop {
+                SwipeStamps(
+                    insets: insets,
+                    like: stampOpacity(horizontalProgress, threshold: likeThreshold),
+                    skip: stampOpacity(-horizontalProgress, threshold: likeThreshold),
+                    save: stampOpacity(verticalProgress, threshold: saveThreshold)
+                )
+            }
+        }
     }
 
     private func stampOpacity(_ progress: Double, threshold: Double) -> Double {
@@ -226,55 +242,20 @@ struct SwipeDeck: View {
             AccessibilityNotification.Announcement(message).post()
         }
     }
-
-    private struct Stamps: View {
-        let insets: EdgeInsets
-        let like: Double
-        let skip: Double
-        let save: Double
-
-        var body: some View {
-            ZStack {
-                Stamp(title: Text("LIKE", comment: "Home card: stamp, dragging right"), color: .v2Primary, angle: -12)
-                    .opacity(like)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                Stamp(title: Text("SKIP", comment: "Home card: stamp while dragging left"), color: .v2On, angle: 12)
-                    .opacity(skip)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                Stamp(title: Text("SAVE", comment: "Home card: stamp while dragging up"), color: .v2Sky, angle: 0)
-                    .opacity(save)
-            }
-            .padding(.horizontal, .screenMargin)
-            .padding(.top, insets.top + 48)
-            .padding(.bottom, insets.bottom + 48)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
-    }
-
-    private struct Stamp: View {
-        let title: Text
-        let color: Color
-        let angle: Double
-
-        var body: some View {
-            title
-                .font(.matchaTitle)
-                .tracking(2)
-                .foregroundStyle(color)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 4)
-                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(color, lineWidth: 4) }
-                .rotationEffect(.degrees(angle))
-        }
-    }
 }
 
-#Preview("Light") {
-    SwipeDeck(cards: SampleData.restaurants, pendingAction: .constant(nil), onSwipe: { _, _ in }, onOpen: { _ in })
-}
+#if DEBUG
+    #Preview("Light") {
+        SwipeDeck(
+            cards: SampleData.restaurants, pendingAction: .constant(nil), onSwipe: NoAction.run,
+            onOpen: NoAction.run)
+    }
 
-#Preview("Dark") {
-    SwipeDeck(cards: SampleData.restaurants, pendingAction: .constant(nil), onSwipe: { _, _ in }, onOpen: { _ in })
+    #Preview("Dark") {
+        SwipeDeck(
+            cards: SampleData.restaurants, pendingAction: .constant(nil), onSwipe: NoAction.run,
+            onOpen: NoAction.run
+        )
         .preferredColorScheme(.dark)
-}
+    }
+#endif

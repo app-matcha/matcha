@@ -36,8 +36,11 @@ struct SavedSearchResults: View {
     }
 }
 
-#Preview {
-    NavigationStack {
-        SavedSearchResults(restaurants: Array(SampleData.restaurants.prefix(2)), searchText: "ramen") { _ in }
+#if DEBUG
+    #Preview {
+        NavigationStack {
+            SavedSearchResults(
+                restaurants: Array(SampleData.restaurants.prefix(2)), searchText: "ramen", onRemove: NoAction.run)
+        }
     }
-}
+#endif

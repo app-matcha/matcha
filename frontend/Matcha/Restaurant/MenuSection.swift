@@ -14,7 +14,7 @@ struct MenuSection: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 12) {
+            HStack(spacing: .space300) {
                 ForEach(photoURLs.indices, id: \.self) { index in
                     Button {
                         onOpen(index)
@@ -22,7 +22,7 @@ struct MenuSection: View {
                         Color.v2Subtle
                             .frame(width: width, height: width * 4 / 3)
                             .overlay { RemotePhoto(url: photoURLs[index]) }
-                            .clipShape(.rect(cornerRadius: 12))
+                            .clipShape(.rect(cornerRadius: .radius300))
                     }
                     .buttonStyle(.plain)
                     .matchedTransitionSource(id: PhotoViewerItem.menu(index), in: transition)
@@ -47,5 +47,5 @@ struct MenuSection: View {
 
 #Preview {
     @Previewable @Namespace var transition
-    MenuSection(photoURLs: [], transition: transition) { _ in }
+    MenuSection(photoURLs: [], transition: transition, onOpen: NoAction.run)
 }

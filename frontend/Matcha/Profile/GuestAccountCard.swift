@@ -10,13 +10,13 @@ struct GuestAccountCard: View {
     let onContinue: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: .space400) {
+            HStack(alignment: .top, spacing: .space300) {
                 Image(systemName: "person.crop.circle.badge.plus")
                     .font(.matchaSection)
                     .foregroundStyle(.v2MatchaText)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: .space100) {
                     Text("Make Matcha yours")
                         .font(.matchaBodyStrong)
                         .foregroundStyle(.v2Text)
@@ -29,11 +29,11 @@ struct GuestAccountCard: View {
                 .buttonStyle(.matchaPrimary)
         }
         .padding()
-        .background(.v2MatchaTint, in: .rect(cornerRadius: 20))
+        .background(.v2MatchaTint, in: .rect(cornerRadius: .radius500))
     }
 }
 
 #Preview {
-    GuestAccountCard {}
+    GuestAccountCard(onContinue: NoAction.run)
         .padding()
 }

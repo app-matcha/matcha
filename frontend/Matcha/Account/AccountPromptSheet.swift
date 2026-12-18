@@ -9,31 +9,32 @@ import SwiftUI
 /// so the caller can carry on with the action that asked.
 struct AccountPromptSheet: View {
     let gate: AccountGate
+    let auth: any Authenticator
     let onAccount: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var isEmailShown = false
-    @ScaledMetric(relativeTo: .body) private var textButtonHeight = 44.0
+    @ScaledMetric(relativeTo: .body) private var textButtonHeight: CGFloat = .minimumTapTarget
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: .space400) {
                     Text(gate.message)
                         .font(.matchaBody)
                         .foregroundStyle(.v2Text2)
                     AccountGateDetails(gate: gate)
                 }
                 .padding(.horizontal, .screenMargin)
-                .padding(.vertical, 24)
+                .padding(.vertical, .space600)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollBounceBehavior(.basedOnSize)
             .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 12) {
+                VStack(spacing: .space300) {
                     Button("Continue with Email") { isEmailShown = true }
                         .buttonStyle(.matchaPrimary)
-                    AppleSignInButton(onSignedIn: onAccount)
+                    AppleSignInButton(auth: auth, onSignedIn: onAccount)
                     LegalNotice()
                     Button {
                         dismiss()
@@ -60,7 +61,7 @@ struct AccountPromptSheet: View {
                 }
             }
             .navigationDestination(isPresented: $isEmailShown) {
-                ContinueWithEmailView(onClose: { dismiss() }, onDone: onAccount)
+                ContinueWithEmailView(auth: auth, onClose: { dismiss() }, onDone: onAccount)
             }
         }
         // NOTE: .medium clipped the last benefit row on a 6.3-inch iPhone; larger text scrolls.
@@ -68,9 +69,13 @@ struct AccountPromptSheet: View {
     }
 }
 
-#Preview {
-    Color.clear
-        .sheet(isPresented: .constant(true)) {
-            AccountPromptSheet(gate: .keepSaves(restaurantName: "Forno da Graça")) {}
-        }
-}
+#if DEBUG
+    #Preview {
+        Color.clear
+            .sheet(isPresented: .constant(true)) {
+                AccountPromptSheet(
+                    gate: .keepSaves(restaurantName: "Forno da Graça"), auth: SampleAuthenticator(),
+                    onAccount: NoAction.run)
+            }
+    }
+#endif

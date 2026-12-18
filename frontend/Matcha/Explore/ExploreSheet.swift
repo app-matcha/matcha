@@ -11,16 +11,14 @@ import SwiftUI
 struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     /// True when the sheet covers the map; setting it false brings the sheet back halfway.
     @Binding var isExpanded: Bool
+
     /// How much of the sheet shows above the bottom safe area at its current stop, for the map to keep clear.
     @Binding var visibleHeight: Double
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
+
     /// Rides on the map just above the sheet's top-right corner, such as the location button.
     @ViewBuilder let accessory: Accessory
-
-    private enum Stop {
-        case lowered, halfway, expanded
-    }
 
     @State private var stop = Stop.halfway
     @State private var height = 0.0
@@ -34,7 +32,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     /// How far down the screen the halfway sheet starts.
     private let halfwayTop = 0.5
     private let pullToCollapse = 70.0
-    private let spacing = 12.0
+    private let spacing: CGFloat = .space300
 
     var body: some View {
         VStack(spacing: spacing) {
@@ -45,7 +43,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                     Capsule()
                         .fill(.v2Line)
                         .frame(width: 40, height: 5)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: .minimumTapTarget)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -65,7 +63,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 header
                     .padding(.horizontal, .screenMargin)
             }
-            .padding(.bottom, 4)
+            .padding(.bottom, .space100)
             .contentShape(.rect)
             .onGeometryChange(for: Double.self) { geometry in
                 geometry.size.height
@@ -78,7 +76,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 content
                     // NOTE: scrollDisabled is inherited, so without this the shelves can't scroll sideways halfway.
                     .scrollDisabled(false)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, .space600)
             }
             // NOTE: VoiceOver and Switch Control can't drag the sheet, so below expanded the list scrolls within the
             // part that shows; otherwise focus would land on rows off the bottom of the screen.
@@ -152,14 +150,6 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         }
     }
 
-    private func position(of stop: Stop) -> Double {
-        switch stop {
-        case .expanded: 0
-        case .halfway: height * halfwayTop
-        case .lowered: max(height * halfwayTop, height - headerHeight)
-        }
-    }
-
     /// Follows the finger between the highest and lowest stops, and gives way only a little past them.
     private var offset: Double {
         let target = position(of: stop) + dragOffset
@@ -171,11 +161,6 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
 
     private var animation: Animation? {
         reduceMotion ? nil : .snappy
-    }
-
-    private func settle(on newStop: Stop) {
-        withAnimation(animation) { stop = newStop }
-        isExpanded = newStop == .expanded
     }
 
     private var drag: some Gesture {
@@ -193,5 +178,22 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                     } ?? stop
                 settle(on: nearest)
             }
+    }
+
+    private func position(of stop: Stop) -> Double {
+        switch stop {
+        case .expanded: 0
+        case .halfway: height * halfwayTop
+        case .lowered: max(height * halfwayTop, height - headerHeight)
+        }
+    }
+
+    private func settle(on newStop: Stop) {
+        withAnimation(animation) { stop = newStop }
+        isExpanded = newStop == .expanded
+    }
+
+    private enum Stop {
+        case lowered, halfway, expanded
     }
 }

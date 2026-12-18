@@ -57,7 +57,7 @@ struct AreaPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { viewModel.isAreaPickerPresented = false }
+                    Button(role: .close) { viewModel.areaPicker.isPresented = false }
                         .tint(.v2Text)
                 }
             }
@@ -84,17 +84,19 @@ struct AreaPickerSheet: View {
     }
 }
 
-#Preview("Light") {
-    Color.clear
-        .sheet(isPresented: .constant(true)) {
-            AreaPickerSheet(viewModel: DiscoverViewModel())
-        }
-}
+#if DEBUG
+    #Preview("Light") {
+        Color.clear
+            .sheet(isPresented: .constant(true)) {
+                AreaPickerSheet(viewModel: DiscoverViewModel.sample())
+            }
+    }
 
-#Preview("Dark") {
-    Color.clear
-        .sheet(isPresented: .constant(true)) {
-            AreaPickerSheet(viewModel: DiscoverViewModel())
-        }
-        .preferredColorScheme(.dark)
-}
+    #Preview("Dark") {
+        Color.clear
+            .sheet(isPresented: .constant(true)) {
+                AreaPickerSheet(viewModel: DiscoverViewModel.sample())
+            }
+            .preferredColorScheme(.dark)
+    }
+#endif

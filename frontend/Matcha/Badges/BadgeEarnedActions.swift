@@ -11,7 +11,7 @@ struct BadgeEarnedActions: View {
     let viewBadges: () -> Void
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: .space100) {
             if let share {
                 ShareLink(
                     item: share.image,

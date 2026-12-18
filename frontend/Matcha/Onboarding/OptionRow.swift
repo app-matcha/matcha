@@ -17,7 +17,7 @@ struct OptionRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
+            HStack(spacing: .space300) {
                 Image(systemName: systemImage)
                     .font(.title2)
                     .foregroundStyle(tint)
@@ -29,12 +29,12 @@ struct OptionRow: View {
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.horizontal, .space400)
+            .padding(.vertical, .space200)
             .frame(maxWidth: .infinity, minHeight: minHeight)
-            .background(isSelected ? Color.v2SkyTint : .v2Surface, in: .rect(cornerRadius: 16))
+            .background(isSelected ? Color.v2SkyTint : .v2Surface, in: .rect(cornerRadius: .radius400))
             .overlay {
-                RoundedRectangle(cornerRadius: 16)
+                RoundedRectangle(cornerRadius: .radius400)
                     .strokeBorder(line, lineWidth: 2)
             }
         }
@@ -58,11 +58,11 @@ private extension OptionRow {
             configuration.label
                 .offset(y: configuration.isPressed ? 4 : 0)
                 .background {
-                    RoundedRectangle(cornerRadius: 16)
+                    RoundedRectangle(cornerRadius: .radius400)
                         .fill(lip)
                         .offset(y: 4)
                 }
-                .padding(.bottom, 4)
+                .padding(.bottom, .space100)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.09), value: configuration.isPressed)
         }
     }
@@ -70,8 +70,12 @@ private extension OptionRow {
 
 #Preview {
     VStack {
-        OptionRow(title: "Pizza & Italian", systemImage: "fork.knife", tint: .v2Primary, isSelected: true) {}
-        OptionRow(title: "Seafood by the river", systemImage: "fish.fill", tint: .v2Sky, isSelected: false) {}
+        OptionRow(
+            title: "Pizza & Italian", systemImage: "fork.knife", tint: .v2Primary, isSelected: true,
+            action: NoAction.run)
+        OptionRow(
+            title: "Seafood by the river", systemImage: "fish.fill", tint: .v2Sky, isSelected: false,
+            action: NoAction.run)
     }
     .padding()
 }

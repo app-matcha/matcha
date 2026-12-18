@@ -6,13 +6,6 @@
 import SwiftUI
 
 struct MetaLabel: View {
-    enum Kind {
-        case rating(Double, reviews: Int?)
-        case distance(Measurement<UnitLength>)
-        case openNow
-        case openUntil(DateComponents)
-    }
-
     let kind: Kind
 
     @Environment(\.isOnPhoto) private var isOnPhoto
@@ -22,7 +15,7 @@ struct MetaLabel: View {
     }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: .space100) {
             KindIcon(kind: kind)
                 .accessibilityHidden(true)
             KindText(kind: kind)
@@ -30,6 +23,13 @@ struct MetaLabel: View {
         }
         .font(.matchaLabel)
         .accessibilityElement(children: .combine)
+    }
+
+    enum Kind {
+        case rating(Double, reviews: Int?)
+        case distance(Measurement<UnitLength>)
+        case openNow
+        case openUntil(DateComponents)
     }
 
     private struct KindIcon: View {

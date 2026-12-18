@@ -10,7 +10,7 @@ struct TasteEmptyState: View {
     @Environment(\.selectedTab) private var selectedTab
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: .space400) {
             Text(
                 "Like or save a few places and the cuisines you love most will show up here.",
                 comment: "Profile: shown under Your taste before the user has liked or saved any place"
@@ -27,21 +27,21 @@ struct TasteEmptyState: View {
             }
             .buttonStyle(.matchaSecondary)
         }
-        .padding(20)
+        .padding(.space500)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.v2Subtle, in: .rect(cornerRadius: 24))
+        .background(.v2Subtle, in: .rect(cornerRadius: .radius600))
     }
 }
 
 #Preview("Light") {
     TasteEmptyState()
-        .padding(24)
+        .padding(.space600)
         .background(.v2Bg)
 }
 
 #Preview("Dark") {
     TasteEmptyState()
-        .padding(24)
+        .padding(.space600)
         .background(.v2Bg)
         .preferredColorScheme(.dark)
 }

@@ -3,7 +3,7 @@
 //  Matcha
 //
 
-enum SwipeAction: String {
+nonisolated enum SwipeAction: String, Encodable, Sendable {
     case like
     case skip
     case save

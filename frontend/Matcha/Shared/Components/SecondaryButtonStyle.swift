@@ -26,20 +26,20 @@ struct SecondaryButtonStyle: ButtonStyle {
                 .font(.matchaButton)
                 .foregroundStyle(isEnabled ? Color.v2SkyText : Color.v2Disabled)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, .space400)
+                .padding(.vertical, .space300)
                 .frame(maxWidth: .infinity, minHeight: minHeight)
-                .background(isEnabled ? Color.v2Surface : Color.v2Subtle, in: .rect(cornerRadius: 16))
+                .background(isEnabled ? Color.v2Surface : Color.v2Subtle, in: .rect(cornerRadius: .radius400))
                 .overlay {
                     if isEnabled {
-                        RoundedRectangle(cornerRadius: 16).strokeBorder(.v2Line, lineWidth: 2)
+                        RoundedRectangle(cornerRadius: .radius400).strokeBorder(.v2Line, lineWidth: 2)
                     }
                 }
-                .contentShape(.rect(cornerRadius: 16))
+                .contentShape(.rect(cornerRadius: .radius400))
                 .offset(y: isEnabled && configuration.isPressed ? lip : 0)
                 .background {
                     if isEnabled {
-                        RoundedRectangle(cornerRadius: 16).fill(.v2Line).offset(y: lip)
+                        RoundedRectangle(cornerRadius: .radius400).fill(.v2Line).offset(y: lip)
                     }
                 }
                 .padding(.bottom, lip)
@@ -54,8 +54,8 @@ extension ButtonStyle where Self == SecondaryButtonStyle {
 
 #Preview("Light") {
     VStack {
-        Button("I already have an account") {}
-        Button("I already have an account") {}.disabled(true)
+        Button("I already have an account", action: NoAction.run)
+        Button("I already have an account", action: NoAction.run).disabled(true)
     }
     .buttonStyle(.matchaSecondary)
     .padding()
@@ -64,8 +64,8 @@ extension ButtonStyle where Self == SecondaryButtonStyle {
 
 #Preview("Dark") {
     VStack {
-        Button("I already have an account") {}
-        Button("I already have an account") {}.disabled(true)
+        Button("I already have an account", action: NoAction.run)
+        Button("I already have an account", action: NoAction.run).disabled(true)
     }
     .buttonStyle(.matchaSecondary)
     .padding()
@@ -74,7 +74,7 @@ extension ButtonStyle where Self == SecondaryButtonStyle {
 }
 
 #Preview("AX3") {
-    Button("I already have an account") {}
+    Button("I already have an account", action: NoAction.run)
         .buttonStyle(.matchaSecondary)
         .padding()
         .background(.v2Bg)

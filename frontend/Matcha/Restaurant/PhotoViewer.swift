@@ -60,7 +60,7 @@ struct PhotoViewer<Photo: View>: View {
                 }
             }
             .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: .space100) {
                     title(selection)?
                         .font(.matchaTitle)
                         .foregroundStyle(.white)
@@ -69,7 +69,7 @@ struct PhotoViewer<Photo: View>: View {
                         .foregroundStyle(.white.opacity(0.7))
                 }
                 .padding(.horizontal, .screenMargin)
-                .padding(.bottom, 48)
+                .padding(.bottom, .space1200)
             }
             .background(.black)
             .toolbar {

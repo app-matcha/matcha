@@ -26,9 +26,9 @@ struct SavedRestaurantCard: View {
                         RestaurantPhoto(restaurant: restaurant)
                     }
                 }
-                .clipShape(.rect(cornerRadius: 20))
+                .clipShape(.rect(cornerRadius: .radius500))
                 // NOTE: clipping only trims the drawing; without this the filled photo's taps reach the chips above.
-                .contentShape(.rect(cornerRadius: 20))
+                .contentShape(.rect(cornerRadius: .radius500))
                 .accessibilityHidden(true)
 
             // Two lines are always reserved so a long name can't shift this card against its neighbour.
@@ -45,9 +45,11 @@ struct SavedRestaurantCard: View {
     }
 }
 
-#Preview {
-    if let restaurant = SampleData.restaurants.first {
-        SavedRestaurantCard(restaurant: restaurant)
-            .padding()
+#if DEBUG
+    #Preview {
+        if let restaurant = SampleData.restaurants.first {
+            SavedRestaurantCard(restaurant: restaurant)
+                .padding()
+        }
     }
-}
+#endif
