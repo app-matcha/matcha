@@ -72,6 +72,7 @@ struct AreaPickerSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { viewModel.isAreaPickerPresented = false }
+                        .tint(.v2Text)
                 }
             }
         }

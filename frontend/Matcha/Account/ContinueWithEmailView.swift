@@ -65,6 +65,7 @@ struct ContinueWithEmailView: View {
             if let onClose {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close, action: onClose)
+                        .tint(.v2Text)
                 }
             }
         }

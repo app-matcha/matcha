@@ -56,6 +56,7 @@ struct WhyMatchSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close, action: onDone)
+                        .tint(.v2Text)
                 }
             }
         }
