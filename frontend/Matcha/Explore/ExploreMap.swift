@@ -7,14 +7,10 @@ import MapKit
 import SwiftUI
 
 struct ExploreMap: View {
-    static let lisbon = MKCoordinateRegion(
-        center: CLLocationCoordinate2D(latitude: 38.7167, longitude: -9.1450),
-        span: MKCoordinateSpan(latitudeDelta: 0.06, longitudeDelta: 0.06)
-    )
-
     /// Only places with a coordinate.
     let pins: [ListPlace]
     @Binding var position: MapCameraPosition
+
     /// Lets a user location button outside the map control it.
     let scope: Namespace.ID
     let onOpen: (ListPlace) -> Void
@@ -34,10 +30,17 @@ struct ExploreMap: View {
             }
         }
     }
+
+    static let lisbon = MKCoordinateRegion(
+        center: CLLocationCoordinate2D(latitude: 38.7167, longitude: -9.1450),
+        span: MKCoordinateSpan(latitudeDelta: 0.06, longitudeDelta: 0.06)
+    )
 }
 
-#Preview("Light") {
-    @Previewable @State var position = MapCameraPosition.region(ExploreMap.lisbon)
-    @Previewable @Namespace var scope
-    ExploreMap(pins: SampleData.lists[1].places, position: $position, scope: scope) { _ in }
-}
+#if DEBUG
+    #Preview("Light") {
+        @Previewable @State var position = MapCameraPosition.region(ExploreMap.lisbon)
+        @Previewable @Namespace var scope
+        ExploreMap(pins: SampleData.lists[1].places, position: $position, scope: scope, onOpen: NoAction.run)
+    }
+#endif

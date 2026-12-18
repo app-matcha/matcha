@@ -5,12 +5,15 @@ import app.matcha.identity.infrastructure.AppleSignInRevoker
 import com.sun.net.httpserver.HttpServer
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.springframework.web.client.RestClient
+import tools.jackson.core.type.TypeReference
 import tools.jackson.databind.json.JsonMapper
 import java.net.InetSocketAddress
 import java.net.URLDecoder
+import java.security.GeneralSecurityException
 import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
@@ -39,9 +42,10 @@ class AppleSignInRevokerTest {
                         }
                 requests += exchange.requestURI.path to form
                 val (status, body) =
-                    when (exchange.requestURI.path) {
-                        "/auth/token" -> tokenStatus to """{"access_token":"access","refresh_token":"refresh-1","id_token":"id"}"""
-                        else -> 200 to ""
+                    if (exchange.requestURI.path == "/auth/token") {
+                        tokenStatus to """{"access_token":"access","refresh_token":"refresh-1","id_token":"id"}"""
+                    } else {
+                        200 to ""
                     }
                 val bytes = body.toByteArray()
                 exchange.responseHeaders.add("Content-Type", "application/json")
@@ -59,7 +63,9 @@ class AppleSignInRevokerTest {
         )
 
     @AfterEach
-    fun stop() = server.stop(0)
+    fun stop() {
+        server.stop(0)
+    }
 
     @Test
     fun `exchanges the code and revokes the refresh token`() {
@@ -96,7 +102,7 @@ class AppleSignInRevokerTest {
 
     @Test
     fun `reads a key whose line breaks are escaped`() {
-        revoker(pem.replace("\n", "\\n")).revoke("code-1")
+        revoker(pem.replace(oldValue = "\n", newValue = "\\n")).revoke("code-1")
 
         assertThat(requests.map { it.first }).containsExactly("/auth/token", "/auth/revoke")
     }
@@ -109,6 +115,16 @@ class AppleSignInRevokerTest {
     }
 
     @Test
+    fun `refuses a key that is only partly set`() {
+        assertThatThrownBy { AppleProperties(teamId = "TEAM123", url = url) }.isInstanceOf(IllegalStateException::class.java)
+    }
+
+    @Test
+    fun `refuses a private key it cannot read`() {
+        assertThatThrownBy { revoker("not a key") }.isInstanceOf(GeneralSecurityException::class.java)
+    }
+
+    @Test
     fun `a code Apple rejects does not stop the deletion`() {
         tokenStatus = 400
 
@@ -116,6 +132,6 @@ class AppleSignInRevokerTest {
         assertThat(requests.map { it.first }).containsExactly("/auth/token")
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private fun json(part: String) = JsonMapper().readValue(Base64.getUrlDecoder().decode(part), Map::class.java) as Map<String, Any>
+    private fun json(part: String): Map<String, Any> =
+        JsonMapper().readValue(Base64.getUrlDecoder().decode(part), object : TypeReference<Map<String, Any>>() {})
 }

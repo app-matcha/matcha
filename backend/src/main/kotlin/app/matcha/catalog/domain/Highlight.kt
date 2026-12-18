@@ -9,6 +9,6 @@ enum class Highlight(
     ;
 
     companion object {
-        fun of(value: String): Highlight? = entries.firstOrNull { it.value == value.trim().lowercase() }
+        fun fromValue(value: String): Highlight? = entries.firstOrNull { it.value == value.trim().lowercase() }
     }
 }

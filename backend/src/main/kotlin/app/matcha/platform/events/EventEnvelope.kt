@@ -6,21 +6,32 @@ import tools.jackson.databind.node.ObjectNode
 import java.time.Instant
 import java.util.UUID
 
+/** The shared shape every event has on Kafka, as contracts/events describes it. */
 data class EventEnvelope(
+    /** The event id, which consumers use to drop duplicates. */
     val id: UUID,
+    /** The event type, such as `user.onboarded`. */
     val type: String,
+    /** The version of the payload shape. */
     val version: Int,
+    /** When it happened. */
     val occurredAt: Instant,
+    /** Who caused it, or null for the system. */
     val actorId: UUID?,
+    /** The thing it is about. */
     val aggregate: AggregateRef,
+    /** The event's own fields. */
     val payload: JsonNode,
 ) {
+    /** Builds envelopes from events. */
     companion object {
+        /** The [EventType] on the class of [event]. */
         fun typeOf(event: DomainEvent): EventType =
             event.javaClass.getAnnotation(EventType::class.java)
                 ?: error("${event.javaClass.name} implements DomainEvent but has no @EventType")
 
-        fun of(
+        /** Wraps [event] in its envelope. */
+        fun wrap(
             event: DomainEvent,
             mapper: JsonMapper,
         ): EventEnvelope {

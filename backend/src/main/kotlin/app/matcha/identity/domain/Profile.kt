@@ -15,26 +15,5 @@ data class Profile(
 ) {
     val isOnboarded get() = onboardedAt != null
 
-    val canCompleteOnboarding get() = onboardedAt == null && name != null
-}
-
-data class Preferences(
-    val cravings: List<String> = emptyList(),
-    val dietary: List<Dietary> = emptyList(),
-    val priceLevels: List<Int> = emptyList(),
-    val notificationsEnabled: Boolean = false,
-    val useLocation: Boolean = false,
-)
-
-enum class Dietary(
-    val value: String,
-) {
-    VEGETARIAN("vegetarian"),
-    VEGAN("vegan"),
-    GLUTEN_FREE("gluten_free"),
-    ;
-
-    companion object {
-        fun of(value: String) = entries.firstOrNull { it.value == value }
-    }
+    val isReadyToFinishOnboarding get() = onboardedAt == null && name != null
 }

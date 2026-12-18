@@ -11,8 +11,8 @@ struct CravingStepView: View {
 
     var body: some View {
         OnboardingStepLayout(step: 3) {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: .space600) {
+                VStack(alignment: .leading, spacing: .space150) {
                     Text("What are you craving?")
                         .font(.matchaTitle)
                         .foregroundStyle(.v2Text)
@@ -20,7 +20,7 @@ struct CravingStepView: View {
                         .font(.matchaBody)
                         .foregroundStyle(.v2Text2)
                 }
-                VStack(spacing: 12) {
+                VStack(spacing: .space300) {
                     ForEach(CravingOption.allCases, id: \.self) { option in
                         OptionRow(
                             title: option.title,
@@ -43,8 +43,14 @@ struct CravingStepView: View {
     }
 }
 
-#Preview {
-    NavigationStack {
-        CravingStepView(viewModel: OnboardingViewModel()) {}
+#if DEBUG
+    #Preview {
+        NavigationStack {
+            CravingStepView(
+                viewModel: OnboardingViewModel(
+                    profiles: SampleProfileService(delay: .zero), location: LocationService(defaults: .standard)),
+                onContinue: NoAction.run
+            )
+        }
     }
-}
+#endif

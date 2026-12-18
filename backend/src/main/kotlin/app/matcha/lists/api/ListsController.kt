@@ -3,8 +3,8 @@ package app.matcha.lists.api
 import app.matcha.lists.application.ListDetailView
 import app.matcha.lists.application.ListQueries
 import app.matcha.lists.application.ListSummaryView
+import app.matcha.platform.errors.InvalidRequestException
 import app.matcha.platform.security.CurrentUser
-import app.matcha.platform.web.BadRequestException
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -21,7 +21,7 @@ class ListsController(
     fun lists(
         @RequestParam city: String,
     ): List<ListSummaryView> {
-        if (!CITY.matches(city)) throw BadRequestException("invalid_request", "city must be a city id, such as lisbon")
+        if (!CITY.matches(city)) throw InvalidRequestException("city must be a city id, such as lisbon")
         return queries.lists(city)
     }
 
@@ -35,7 +35,9 @@ class ListsController(
     fun save(
         user: CurrentUser,
         @PathVariable slug: String,
-    ) = queries.save(user.id, slug)
+    ) {
+        queries.save(user.id, slug)
+    }
 
     private companion object {
         val CITY = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")

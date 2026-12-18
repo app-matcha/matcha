@@ -19,10 +19,11 @@ struct DishButton: View {
             }
             .buttonStyle(.plain)
             .matchedTransitionSource(id: PhotoViewerItem.dish(dish.id), in: transition)
-            .accessibilityHint(Text(
-                "Opens full screen",
-                comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
-            ))
+            .accessibilityHint(
+                Text(
+                    "Opens full screen",
+                    comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
+                ))
         } else {
             DishCard(dish: dish)
         }

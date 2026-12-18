@@ -46,10 +46,10 @@ struct SystemSearchBar: UIViewRepresentable {
         context.coordinator.parent = self
         if searchBar.text != text { searchBar.text = text }
         searchBar.placeholder = prompt
-        if !isFocused && searchBar.isFirstResponder { searchBar.resignFirstResponder() }
+        if !isFocused, searchBar.isFirstResponder { searchBar.resignFirstResponder() }
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISearchBar, context: Context) -> CGSize? {
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISearchBar, context _: Context) -> CGSize? {
         let width = proposal.width ?? uiView.intrinsicContentSize.width
         let fitting = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         return CGSize(width: width, height: fitting.height)
@@ -70,13 +70,13 @@ struct SystemSearchBar: UIViewRepresentable {
 
         @objc func keyboardWillChangeFrame(_ notification: Notification) {
             guard let window = searchBar?.window,
-                  let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+                let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
             else { return }
             let keyboard = window.convert(frame, from: nil)
             parent.keyboardHeight = max(0, window.bounds.maxY - keyboard.minY)
         }
 
-        func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+        func searchBar(_: UISearchBar, textDidChange searchText: String) {
             parent.text = searchText
         }
 
@@ -111,11 +111,11 @@ struct SystemSearchBar: UIViewRepresentable {
         isFocused: $isFocused,
         keyboardHeight: $keyboardHeight,
         prompt: "Search restaurants",
-        onSubmit: {},
-        onCancel: {}
+        onSubmit: NoAction.run,
+        onCancel: NoAction.run
     )
-        .padding()
-        .background(.v2Bg)
+    .padding()
+    .background(.v2Bg)
 }
 
 #Preview("Dark") {
@@ -127,10 +127,10 @@ struct SystemSearchBar: UIViewRepresentable {
         isFocused: $isFocused,
         keyboardHeight: $keyboardHeight,
         prompt: "Search restaurants",
-        onSubmit: {},
-        onCancel: {}
+        onSubmit: NoAction.run,
+        onCancel: NoAction.run
     )
-        .padding()
-        .background(.v2Bg)
-        .preferredColorScheme(.dark)
+    .padding()
+    .background(.v2Bg)
+    .preferredColorScheme(.dark)
 }

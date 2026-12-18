@@ -8,24 +8,26 @@
 import SwiftUI
 
 struct ContentView: View {
+    let services: AppServices
+
     @SceneStorage("selectedTab") private var selectedTab: MainTab = .home
 
     var body: some View {
         TabView(selection: $selectedTab) {
             Tab("Home", systemImage: "house", value: .home) {
-                HomeView()
+                HomeView(services: services)
                     .tint(.v2Text)
             }
             Tab("Explore", systemImage: "map", value: .explore) {
-                ExploreView()
+                ExploreView(services: services)
                     .tint(.v2Text)
             }
             Tab("Saved", systemImage: "heart", value: .saved) {
-                SavedEatsView()
+                SavedEatsView(services: services)
                     .tint(.v2Text)
             }
             Tab("Profile", systemImage: "person.crop.circle", value: .profile) {
-                ProfileView()
+                ProfileView(services: services)
                     .tint(.v2Text)
             }
         }
@@ -36,8 +38,10 @@ struct ContentView: View {
     }
 }
 
-#Preview {
-    ContentView()
-        .environment(SavedStore())
-        .environment(AccountStore())
-}
+#if DEBUG
+    #Preview {
+        let services = AppServices.sample()
+        ContentView(services: services)
+            .sampleEnvironment(services)
+    }
+#endif

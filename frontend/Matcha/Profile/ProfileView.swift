@@ -3,41 +3,41 @@
 //  Matcha
 //
 
+import OSLog
 import SwiftUI
 
 struct ProfileView: View {
+    let services: AppServices
+
     @State private var path: [ProfileRoute] = []
-    @State private var profile = ProfileService().profile()
+    @State private var profile: UserProfile
     @State private var showsSavedToast = false
-    @State private var badges = BadgesViewModel()
+    @State private var badges: BadgesViewModel
     @State private var shownBadge: ListProgress?
     @State private var celebratesBadge = false
     @AppStorage(Constants.firstNameKey) private var firstName = ""
     @Environment(AccountStore.self) private var account
     @Environment(\.selectedTab) private var selectedTab
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "profile")
+
+    init(services: AppServices) {
+        self.services = services
+        _profile = State(initialValue: services.profiles.profile())
+        _badges = State(initialValue: BadgesViewModel(service: services.lists))
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: .space600) {
                     ProfileIdentityRow(
                         name: displayName,
                         isGuest: account.isGuest,
                         memberSinceYear: profile.memberSinceYear
                     )
 
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: statColumns)) {
-                        StatColumn(value: profile.liked, label: LocalizedStringResource(
-                            "liked", comment: "Profile: stat label under the number of places liked"
-                        ))
-                        StatColumn(value: profile.saved, label: LocalizedStringResource(
-                            "saved", comment: "Profile: stat label under the number of places saved"
-                        ))
-                        StatColumn(value: profile.reviews, label: LocalizedStringResource(
-                            "reviews", comment: "Profile: stat label under the number of reviews written"
-                        ))
-                    }
+                    stats
 
                     if account.isGuest {
                         GuestAccountCard { path.append(.continueWithEmail) }
@@ -73,24 +73,15 @@ struct ProfileView: View {
             .task(id: selectedTab.wrappedValue) {
                 guard selectedTab.wrappedValue == .profile else { return }
                 await badges.load()
-                if let refreshed = try? await ProfileService().refresh() {
-                    profile = refreshed
+                do {
+                    profile = try await services.profiles.refresh()
+                } catch {
+                    // NOTE: the profile last loaded stays; the next visit to the tab asks again.
+                    logger.warning("Couldn’t refresh the profile: \(error.localizedDescription)")
                 }
             }
             .navigationDestination(for: ProfileRoute.self) { route in
-                switch route {
-                case .settings:
-                    SettingsView(showsSavedToast: $showsSavedToast)
-                case .editProfile:
-                    EditProfileView {
-                        path.removeLast()
-                        showsSavedToast = true
-                    }
-                case .continueWithEmail:
-                    ContinueWithEmailView { path = [] }
-                case .badges:
-                    BadgesView(viewModel: badges)
-                }
+                destination(for: route)
             }
             .fullScreenCover(item: $shownBadge) { progress in
                 BadgeEarnedView(progress: progress, celebrates: celebratesBadge) { path.append(.badges) }
@@ -106,21 +97,63 @@ struct ProfileView: View {
     private var statColumns: Int {
         dynamicTypeSize.isAccessibilitySize ? 1 : 3
     }
+
+    private var stats: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: statColumns)) {
+            StatColumn(
+                value: profile.liked,
+                label: LocalizedStringResource(
+                    "liked", comment: "Profile: stat label under the number of places liked"
+                ))
+            StatColumn(
+                value: profile.saved,
+                label: LocalizedStringResource(
+                    "saved", comment: "Profile: stat label under the number of places saved"
+                ))
+            StatColumn(
+                value: profile.reviews,
+                label: LocalizedStringResource(
+                    "reviews", comment: "Profile: stat label under the number of reviews written"
+                ))
+        }
+    }
+
+    @ViewBuilder
+    private func destination(for route: ProfileRoute) -> some View {
+        switch route {
+        case .settings:
+            SettingsView(services: services, showsSavedToast: $showsSavedToast)
+        case .editProfile:
+            EditProfileView(profiles: services.profiles) {
+                path.removeLast()
+                showsSavedToast = true
+            }
+        case .continueWithEmail:
+            ContinueWithEmailView(auth: services.auth) { path = [] }
+        case .badges:
+            BadgesView(viewModel: badges)
+        }
+    }
 }
 
-#Preview("Light") {
-    ProfileView()
-        .environment(AccountStore())
-}
+#if DEBUG
+    #Preview("Light") {
+        let services = AppServices.sample()
+        ProfileView(services: services)
+            .sampleEnvironment(services)
+    }
 
-#Preview("Dark") {
-    ProfileView()
-        .environment(AccountStore())
-        .preferredColorScheme(.dark)
-}
+    #Preview("Dark") {
+        let services = AppServices.sample()
+        ProfileView(services: services)
+            .sampleEnvironment(services)
+            .preferredColorScheme(.dark)
+    }
 
-#Preview("AX3") {
-    ProfileView()
-        .environment(AccountStore())
-        .dynamicTypeSize(.accessibility3)
-}
+    #Preview("AX3") {
+        let services = AppServices.sample()
+        ProfileView(services: services)
+            .sampleEnvironment(services)
+            .dynamicTypeSize(.accessibility3)
+    }
+#endif

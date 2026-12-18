@@ -40,11 +40,11 @@ object ScrapeRows {
     val BELEM_TOWER = 38.6916 to -9.2160
     val PORTO = 41.1496 to -8.6109
 
-    fun newId() = "ChIJtest" + UUID.randomUUID().toString().replace("-", "")
-
     private val week = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-    fun everyDay(hours: String) = week.joinToString(",", "[", "]") { """{"day":"$it","hours":"$hours"}""" }
+    fun newId() = "ChIJtest" + UUID.randomUUID().toString().replace(oldValue = "-", newValue = "")
+
+    fun everyDay(hours: String) = week.joinToString(separator = ",", prefix = "[", postfix = "]") { """{"day":"$it","hours":"$hours"}""" }
 
     fun listFormat(
         id: String,
@@ -65,7 +65,8 @@ object ScrapeRows {
         "rating" to "4.5",
         "businessHours" to """[{"day":"Monday","hours":["12–3 PM"]}]""",
         "scrapedAt" to scrapedAt,
-    ) + extra
+    ) +
+        extra
 
     fun placeFormat(
         id: String,
@@ -89,7 +90,8 @@ object ScrapeRows {
         "categories" to """["Pizza restaurant","Restaurant"]""",
         "permanentlyClosed" to "False",
         "scrapedAt" to scrapedAt,
-    ) + extra
+    ) +
+        extra
 
     fun csv(rows: List<Map<String, String>>): String =
         buildString {
@@ -98,5 +100,13 @@ object ScrapeRows {
             rows.forEach { row -> appendLine(columns.joinToString(",") { quote(row[it].orEmpty()) }) }
         }
 
-    private fun quote(value: String) = if (value.any { it in ",\"\n" }) "\"" + value.replace("\"", "\"\"") + "\"" else value
+    private fun quote(value: String) =
+        if (value.any {
+                it in ",\"\n"
+            }
+        ) {
+            "\"" + value.replace(oldValue = "\"", newValue = "\"\"") + "\""
+        } else {
+            value
+        }
 }

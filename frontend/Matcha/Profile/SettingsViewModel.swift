@@ -5,6 +5,7 @@
 
 import AuthenticationServices
 import Foundation
+import OSLog
 import Observation
 
 @MainActor @Observable
@@ -16,17 +17,20 @@ final class SettingsViewModel {
     var isDeleteConfirmationPresented = false
     private(set) var isDeleting = false
     private(set) var deleteError: LocalizedStringResource?
+    /// Set when the server didn't take the Use my location change; the phone keeps it either way.
+    private(set) var preferenceError: LocalizedStringResource?
 
     private let auth: any Authenticator
     private let defaults: UserDefaults
-    private let profiles: ProfileService
+    private let profiles: any ProfileService
     private let location: LocationService
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "settings")
 
     init(
-        auth: any Authenticator = AuthService(),
-        defaults: UserDefaults = .standard,
-        profiles: ProfileService = .init(),
-        location: LocationService = .shared
+        auth: any Authenticator,
+        profiles: any ProfileService,
+        location: LocationService,
+        defaults: UserDefaults = .standard
     ) {
         self.auth = auth
         self.defaults = defaults
@@ -42,7 +46,16 @@ final class SettingsViewModel {
             location.requestPermission()
         }
         refreshPermissions()
-        await profiles.sync(useLocation: useLocationOn)
+        preferenceError = nil
+        do {
+            try await profiles.syncUseLocation(isOn)
+        } catch {
+            logger.error("Couldn’t save Use my location: \(error.localizedDescription)")
+            preferenceError = LocalizedStringResource(
+                "Couldn’t save this setting to your account. Check your connection and try again.",
+                comment: "Settings: error under Use my location when the change can't be saved to the account"
+            )
+        }
     }
 
     /// Reads what iOS allows now. Call it when Settings opens and whenever the app becomes active,
@@ -52,8 +65,12 @@ final class SettingsViewModel {
     }
 
     func signOut() async {
-        // NOTE: signOut(scope: .local) clears the session even offline, so the error is ignored.
-        try? await auth.signOut()
+        do {
+            try await auth.signOut()
+        } catch {
+            // NOTE: signing out clears the session on the phone even offline, so there's nothing to show.
+            logger.error("Sign-out failed: \(error.localizedDescription)")
+        }
     }
 
     /// Returns true once the account is gone; on failure sets `deleteError`.

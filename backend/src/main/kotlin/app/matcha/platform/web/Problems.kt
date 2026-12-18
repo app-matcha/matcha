@@ -1,5 +1,9 @@
 package app.matcha.platform.web
 
+import app.matcha.platform.errors.ApplicationException
+import app.matcha.platform.errors.ConflictException
+import app.matcha.platform.errors.InvalidRequestException
+import app.matcha.platform.errors.NotFoundException
 import app.matcha.platform.security.AccountClosedException
 import app.matcha.platform.security.AccountRequiredException
 import jakarta.servlet.http.HttpServletResponse
@@ -16,43 +20,32 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 
-open class ProblemException(
-    val status: HttpStatus,
-    val code: String,
-    message: String,
-    /** Extra members of the problem body, such as what is missing. */
-    val properties: Map<String, Any> = emptyMap(),
-) : RuntimeException(message)
-
-class NotFoundException(
-    message: String,
-) : ProblemException(HttpStatus.NOT_FOUND, "not_found", message)
-
-class BadRequestException(
-    code: String,
-    message: String,
-) : ProblemException(HttpStatus.BAD_REQUEST, code, message)
-
-class ConflictException(
-    code: String,
-    message: String,
-    properties: Map<String, Any> = emptyMap(),
-) : ProblemException(HttpStatus.CONFLICT, code, message, properties)
-
+/** Turns errors into RFC 9457 problem documents with a stable `code`. */
 @RestControllerAdvice
 class Problems : ResponseEntityExceptionHandler() {
+    /** 403 `account_required` for a guest. */
     @ExceptionHandler(AccountRequiredException::class)
-    fun accountRequired(e: AccountRequiredException) = problem(HttpStatus.FORBIDDEN, "account_required", e.message)
+    fun accountRequired(e: AccountRequiredException) = problem(status = HttpStatus.FORBIDDEN, code = "account_required", detail = e.message)
 
+    /** 401 `account_closed`, with a challenge so the app signs in again. */
     @ExceptionHandler(AccountClosedException::class)
     fun accountClosed(e: AccountClosedException): ResponseEntity<ProblemDetail> =
         ResponseEntity
             .status(HttpStatus.UNAUTHORIZED)
             .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer error=\"invalid_token\"")
-            .body(problem(HttpStatus.UNAUTHORIZED, "account_closed", e.message))
+            .body(problem(status = HttpStatus.UNAUTHORIZED, code = "account_closed", detail = e.message))
 
-    @ExceptionHandler(ProblemException::class)
-    fun problem(e: ProblemException) = problem(e.status, e.code, e.message).apply { e.properties.forEach(::setProperty) }
+    /** 404, 400 or 409 by the kind of [ApplicationException], with its code and properties. */
+    @ExceptionHandler(ApplicationException::class)
+    fun problem(e: ApplicationException): ProblemDetail {
+        val status =
+            when (e) {
+                is NotFoundException -> HttpStatus.NOT_FOUND
+                is InvalidRequestException -> HttpStatus.BAD_REQUEST
+                is ConflictException -> HttpStatus.CONFLICT
+            }
+        return problem(status = status, code = e.code, detail = e.message).apply { e.properties.forEach(::setProperty) }
+    }
 
     override fun handleExceptionInternal(
         ex: Exception,
@@ -68,17 +61,14 @@ class Problems : ResponseEntityExceptionHandler() {
         return super.handleExceptionInternal(ex, problem, headers, statusCode, request)
     }
 
+    /** Builds problem documents. */
     companion object {
         private fun codeFor(status: HttpStatusCode) =
-            when (status.value()) {
-                400 -> "invalid_request"
-                404 -> "not_found"
-                405 -> "method_not_allowed"
-                406 -> "not_acceptable"
-                415 -> "unsupported_media_type"
-                else -> HttpStatus.resolve(status.value())?.name?.lowercase() ?: "error"
-            }
+            HttpStatus.resolve(status.value())?.let { known ->
+                if (known == HttpStatus.BAD_REQUEST) "invalid_request" else known.name.lowercase()
+            } ?: "error"
 
+        /** A problem document with [status], [code] and [detail]. */
         fun problem(
             status: HttpStatus,
             code: String,
@@ -90,6 +80,7 @@ class Problems : ResponseEntityExceptionHandler() {
                 setProperty("code", code)
             }
 
+        /** Writes a fixed problem straight to a response, for the security filters that run before MVC. */
         fun writer(
             mapper: JsonMapper,
             status: HttpStatus,

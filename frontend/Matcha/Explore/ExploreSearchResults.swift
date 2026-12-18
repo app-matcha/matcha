@@ -10,8 +10,10 @@ struct ExploreSearchResults: View {
     let result: ExploreSearchResult
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 16) {
-            if result.places.isEmpty {
+        LazyVStack(alignment: .leading, spacing: .space400) {
+            if result.isFailed {
+                SearchFailedView()
+            } else if result.places.isEmpty {
                 ContentUnavailableView.search(text: result.title)
             }
             ForEach(result.places) { place in

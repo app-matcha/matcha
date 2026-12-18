@@ -2,18 +2,8 @@ package app.matcha.interactions
 
 import java.util.UUID
 
-enum class Signal {
-    LIKE,
-    SAVE,
-    SKIP,
-    REJECT,
-}
-
-data class TasteSignal(
-    val restaurantId: UUID,
-    val signal: Signal,
-)
-
+/** Gives discovery what each person did with places, to learn their taste. */
 interface TasteSignals {
+    /** [userId]'s likes, skips, saves and rejections that still stand. */
     fun signals(userId: UUID): List<TasteSignal>
 }

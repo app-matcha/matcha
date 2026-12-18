@@ -13,17 +13,18 @@ struct OpeningHoursRow: View {
         DisclosureGroup {
             WeekHours(hours: hours)
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: .space300) {
                 Image(systemName: "clock.fill")
                     .accessibilityHidden(true)
                 StatusText(status: status)
             }
             .font(.matchaBodyStrong)
             .foregroundStyle(tint)
-            .accessibilityHint(Text(
-                "Shows the opening hours for the week",
-                comment: "Restaurant detail: hint on the opening state"
-            ))
+            .accessibilityHint(
+                Text(
+                    "Shows the opening hours for the week",
+                    comment: "Restaurant detail: hint on the opening state"
+                ))
         }
         .tint(.v2Text2)
     }
@@ -97,7 +98,7 @@ private struct WeekHours: View {
                 .font(weekday == today ? .matchaBodyStrong.bold() : .matchaBody)
             }
         }
-        .padding(.leading, 36)
+        .padding(.leading, .space800)
     }
 
     static var today: Int {
@@ -112,10 +113,14 @@ private struct WeekHours: View {
 }
 
 #Preview {
-    let hours = (1...6).flatMap {
-        [OpeningInterval(weekday: $0, opens: 720, closes: 930), OpeningInterval(weekday: $0, opens: 1110, closes: 1380)]
-    }
-    VStack(alignment: .leading, spacing: 24) {
+    let hours = (1...6)
+        .flatMap { weekday in
+            [
+                OpeningInterval(weekday: weekday, opens: 720, closes: 930),
+                OpeningInterval(weekday: weekday, opens: 1110, closes: 1380),
+            ]
+        }
+    VStack(alignment: .leading, spacing: .space600) {
         OpeningHoursRow(hours: hours, status: .open(closes: 930, reopens: 1110))
         OpeningHoursRow(hours: hours, status: .closingSoon(closes: 930))
         OpeningHoursRow(hours: hours, status: .closed(opens: 1110, weekday: nil))

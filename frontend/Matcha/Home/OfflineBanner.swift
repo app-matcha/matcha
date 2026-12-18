@@ -15,15 +15,18 @@ struct OfflineBanner: View {
                 .foregroundStyle(.v2ButterText)
         }
         .font(.matchaLabel)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, .space400)
+        .padding(.vertical, .space300)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.v2ButterTint, in: .rect(cornerRadius: 16))
+        .background(.v2ButterTint, in: .rect(cornerRadius: .radius400))
         .onAppear {
-            AccessibilityNotification.Announcement(String(
-                localized: "You’re offline, showing saved places",
-                comment: "Home: banner shown over the deck when offline"
-            )).post()
+            AccessibilityNotification.Announcement(
+                String(
+                    localized: "You’re offline, showing saved places",
+                    comment: "Home: banner shown over the deck when offline"
+                )
+            )
+            .post()
         }
     }
 }

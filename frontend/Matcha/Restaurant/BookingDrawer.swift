@@ -16,64 +16,15 @@ struct BookingDrawer: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 12) {
-                    switch restaurant.bookingOption {
-                    case .online(let provider, let url):
-                        Button {
-                            open(url)
-                        } label: {
-                            if provider.contains(".") {
-                                Text(
-                                    "Book on their website",
-                                    comment: "Booking drawer: opens the restaurant's own booking page"
-                                )
-                            } else {
-                                Text(
-                                    "Book on \(provider)",
-                                    comment: """
-                                    Booking drawer: opens the booking site; the value is its name, e.g. TheFork
-                                    """
-                                )
-                            }
-                        }
-                        .buttonStyle(.matchaPrimary)
-                        DirectionsButton(restaurant: restaurant, open: open)
-                    case .call(let url):
-                        Button {
-                            open(url)
-                        } label: {
-                            Label {
-                                Text("Call to book", comment: "Booking drawer: calls the restaurant to book a table")
-                            } icon: {
-                                Image(systemName: "phone.fill")
-                            }
-                        }
-                        .buttonStyle(.matchaPrimary)
-                        DirectionsButton(restaurant: restaurant, open: open)
-                    case .walkIn:
-                        if let url = restaurant.directionsURL {
-                            Button {
-                                open(url)
-                            } label: {
-                                Label {
-                                    Text(
-                                        "Get directions",
-                                        comment: "Booking drawer: opens directions when the place takes no bookings"
-                                    )
-                                } icon: {
-                                    Image(systemName: "location.fill")
-                                }
-                            }
-                            .buttonStyle(.matchaPrimary)
-                        }
-                    }
+                VStack(spacing: .space300) {
+                    options
                 }
                 .padding(.horizontal, .screenMargin)
                 .padding(.vertical)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .onScrollGeometryChange(for: Double.self) {
-                $0.contentSize.height + $0.contentInsets.top + $0.contentInsets.bottom
+            .onScrollGeometryChange(for: Double.self) { geometry in
+                geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
             } action: { _, newHeight in
                 height = newHeight
             }
@@ -91,12 +42,56 @@ struct BookingDrawer: View {
         .callUnavailableAlert(phone: restaurant.phone, isPresented: $isCallUnavailable)
     }
 
-    private func open(_ url: URL) {
-        openURL(url) { accepted in
-            if accepted {
-                dismiss()
-            } else {
-                isCallUnavailable = url.scheme == "tel"
+    @ViewBuilder
+    private var options: some View {
+        switch restaurant.bookingOption {
+        case .online(let provider, let url):
+            Button {
+                open(url)
+            } label: {
+                if provider.contains(".") {
+                    Text(
+                        "Book on their website",
+                        comment: "Booking drawer: opens the restaurant's own booking page"
+                    )
+                } else {
+                    Text(
+                        "Book on \(provider)",
+                        comment: """
+                            Booking drawer: opens the booking site; the value is its name, e.g. TheFork
+                            """
+                    )
+                }
+            }
+            .buttonStyle(.matchaPrimary)
+            DirectionsButton(restaurant: restaurant, open: open)
+        case .call(let url):
+            Button {
+                open(url)
+            } label: {
+                Label {
+                    Text("Call to book", comment: "Booking drawer: calls the restaurant to book a table")
+                } icon: {
+                    Image(systemName: "phone.fill")
+                }
+            }
+            .buttonStyle(.matchaPrimary)
+            DirectionsButton(restaurant: restaurant, open: open)
+        case .walkIn:
+            if let url = restaurant.directionsURL {
+                Button {
+                    open(url)
+                } label: {
+                    Label {
+                        Text(
+                            "Get directions",
+                            comment: "Booking drawer: opens directions when the place takes no bookings"
+                        )
+                    } icon: {
+                        Image(systemName: "location.fill")
+                    }
+                }
+                .buttonStyle(.matchaPrimary)
             }
         }
     }
@@ -109,6 +104,16 @@ struct BookingDrawer: View {
             Text("Book by phone", comment: "Booking drawer: title when the place only books by phone")
         case .walkIn:
             Text("Just walk in", comment: "Booking drawer: title when the place takes no bookings")
+        }
+    }
+
+    private func open(_ url: URL) {
+        openURL(url) { accepted in
+            if accepted {
+                dismiss()
+            } else {
+                isCallUnavailable = url.scheme == "tel"
+            }
         }
     }
 
@@ -129,17 +134,19 @@ struct BookingDrawer: View {
     }
 }
 
-#Preview("Online") {
-    Color.clear
-        .sheet(isPresented: .constant(true)) {
-            BookingDrawer(restaurant: SampleData.restaurants[0])
-        }
-}
+#if DEBUG
+    #Preview("Online") {
+        Color.clear
+            .sheet(isPresented: .constant(true)) {
+                BookingDrawer(restaurant: SampleData.restaurants[0])
+            }
+    }
 
-#Preview("Call") {
-    Color.clear
-        .sheet(isPresented: .constant(true)) {
-            BookingDrawer(restaurant: SampleData.restaurants[1])
-        }
-        .preferredColorScheme(.dark)
-}
+    #Preview("Call") {
+        Color.clear
+            .sheet(isPresented: .constant(true)) {
+                BookingDrawer(restaurant: SampleData.restaurants[1])
+            }
+            .preferredColorScheme(.dark)
+    }
+#endif

@@ -10,8 +10,8 @@ struct OrderCallout: View {
     let text: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            RoundedRectangle(cornerRadius: 2)
+        HStack(alignment: .top, spacing: .space300) {
+            RoundedRectangle(cornerRadius: .radius050)
                 .fill(.v2Primary)
                 .frame(width: 4)
             Text(verbatim: text)

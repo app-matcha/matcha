@@ -10,7 +10,7 @@ struct ResendCodeRow: View {
     let availableAt: Date
     let onResend: () -> Void
 
-    @ScaledMetric(relativeTo: .body) private var minHeight = 44.0
+    @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = .minimumTapTarget
 
     var body: some View {
         // NOTE: an explicit schedule shows its first date at once, even a future one, and never

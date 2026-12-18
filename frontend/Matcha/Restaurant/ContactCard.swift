@@ -39,17 +39,19 @@ struct ContactCard: View {
                     }
                 }
             }
-            if !restaurant.address.isEmpty, let phoneURL {
+            if !restaurant.address.isEmpty, phoneURL != nil {
                 Divider().overlay(.v2Line)
             }
             if let phoneURL {
                 LinkRow(systemImage: "phone.fill", text: Text(verbatim: restaurant.phone)) {
                     openURL(phoneURL) { accepted in isCallUnavailable = !accepted }
                 }
-                .accessibilityHint(Text(
-                    "Calls the restaurant",
-                    comment: "Restaurant: VoiceOver hint on the phone number"
-                ))
+                .accessibilityHint(
+                    Text(
+                        "Calls the restaurant",
+                        comment: "Restaurant: VoiceOver hint on the phone number"
+                    )
+                )
                 .contextMenu {
                     Button(
                         String(localized: "Copy Number", comment: "Restaurant: copies the restaurant's phone number"),
@@ -72,7 +74,9 @@ struct ContactCard: View {
     }
 }
 
-#Preview {
-    ContactCard(restaurant: SampleData.restaurants[0])
-        .padding()
-}
+#if DEBUG
+    #Preview {
+        ContactCard(restaurant: SampleData.restaurants[0])
+            .padding()
+    }
+#endif

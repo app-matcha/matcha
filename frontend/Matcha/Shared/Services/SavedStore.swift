@@ -3,6 +3,7 @@
 //  Matcha
 //
 
+import OSLog
 import Observation
 
 /// The single owner of saved state; the app injects one instance into the environment.
@@ -12,27 +13,24 @@ import Observation
     /// True when the last refresh failed, so `savedIDs` may be missing places saved on the server.
     private(set) var hasRefreshFailed = false
 
-    private let interactions: InteractionsService
-    private let restaurants: RestaurantService
+    private let restaurants: any RestaurantService
+    private let interactions: InteractionQueue
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "saved")
 
-    init(
-        savedIDs: [Restaurant.ID] = Constants.usesBackend || SampleScenario.current == .savedEmpty
-            ? []
-            : SampleData.savedRestaurantIDs,
-        interactions: InteractionsService = .init(),
-        restaurants: RestaurantService = .init()
-    ) {
-        self.savedIDs = savedIDs
-        self.interactions = interactions
+    init(restaurants: any RestaurantService, interactions: InteractionQueue, savedIDs: [Restaurant.ID] = []) {
         self.restaurants = restaurants
+        self.interactions = interactions
+        self.savedIDs = savedIDs
     }
 
     func refresh() async {
         do {
-            if let ids = try await restaurants.savedIDs() { savedIDs = ids }
+            savedIDs = try await restaurants.savedIDs()
             hasRefreshFailed = false
         } catch {
-            if !Task.isCancelled { hasRefreshFailed = true }
+            guard !Task.isCancelled else { return }
+            logger.error("Couldn’t load the saved places: \(error.localizedDescription)")
+            hasRefreshFailed = true
         }
     }
 
@@ -43,13 +41,13 @@ import Observation
     func save(_ id: Restaurant.ID) {
         guard !isSaved(id) else { return }
         savedIDs.insert(id, at: 0)
-        Task { try? await interactions.save(id) }
+        interactions.enqueue(.save(id))
     }
 
     func unsave(_ id: Restaurant.ID) {
         guard isSaved(id) else { return }
         savedIDs.removeAll { $0 == id }
-        Task { try? await interactions.unsave(id) }
+        interactions.enqueue(.unsave(id))
     }
 
     func removeAll() {

@@ -5,6 +5,7 @@ import app.matcha.ingestion.domain.Cleaning
 import app.matcha.ingestion.domain.Merging
 import app.matcha.ingestion.domain.SourcePlace
 import app.matcha.ingestion.domain.Tagging
+import app.matcha.ingestion.domain.changedSince
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -18,8 +19,8 @@ class CleaningTest {
             lng = -9.1,
             countryCode = "PT",
             tagSlugs = listOf("italian"),
-            permanentlyClosed = false,
-            temporarilyClosed = null,
+            isPermanentlyClosed = false,
+            isTemporarilyClosed = null,
             scrapedAt = Instant.parse("2026-09-01T00:00:00Z"),
         )
 
@@ -57,17 +58,22 @@ class CleaningTest {
 
     @Test
     fun `the newest known closure flags win`() {
-        val closed = base.copy(permanentlyClosed = true, temporarilyClosed = true)
-        val reopened = base.copy(permanentlyClosed = false, temporarilyClosed = false, scrapedAt = Instant.parse("2026-09-07T00:00:00Z"))
-        val unknown = base.copy(permanentlyClosed = null, temporarilyClosed = null, scrapedAt = Instant.parse("2026-09-08T00:00:00Z"))
+        val closed = base.copy(isPermanentlyClosed = true, isTemporarilyClosed = true)
+        val reopened =
+            base.copy(
+                isPermanentlyClosed = false,
+                isTemporarilyClosed = false,
+                scrapedAt = Instant.parse("2026-09-07T00:00:00Z"),
+            )
+        val unknown = base.copy(isPermanentlyClosed = null, isTemporarilyClosed = null, scrapedAt = Instant.parse("2026-09-08T00:00:00Z"))
         val merged = Merging.merge(listOf(closed, reopened, unknown))
-        assertThat(merged.permanentlyClosed).isFalse
-        assertThat(merged.temporarilyClosed).isFalse
+        assertThat(merged.isPermanentlyClosed).isFalse
+        assertThat(merged.isTemporarilyClosed).isFalse
     }
 
     @Test
     fun `a temporary closure counts as a change`() {
-        assertThat(base.copy(temporarilyClosed = true).changedSince(base)).containsExactly(ImportedField.TEMPORARILY_CLOSED)
-        assertThat(base.copy(temporarilyClosed = false).changedSince(base)).isEmpty()
+        assertThat(base.copy(isTemporarilyClosed = true).changedSince(base)).containsExactly(ImportedField.TEMPORARILY_CLOSED)
+        assertThat(base.copy(isTemporarilyClosed = false).changedSince(base)).isEmpty()
     }
 }

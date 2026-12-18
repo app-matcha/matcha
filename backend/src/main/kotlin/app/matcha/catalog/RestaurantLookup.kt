@@ -4,11 +4,9 @@ import java.util.UUID
 
 /** Finds a restaurant by how other data refers to it, whatever its status. */
 interface RestaurantLookup {
-    /** The restaurant imported from [source] with this id there, such as a Google place id. */
-    fun bySource(
-        source: String,
-        externalId: String,
-    ): UUID?
+    /** The restaurant with this Google place id, the id the catalog keeps for places from Google Maps. */
+    fun byPlaceId(placeId: String): UUID?
 
-    fun bySlug(slug: String): UUID?
+    /** The restaurant a curator's file names by its id, its Google place id or its slug, tried in that order. */
+    fun byReference(reference: String): UUID?
 }

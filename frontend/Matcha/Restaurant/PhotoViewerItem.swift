@@ -3,8 +3,6 @@
 //  Matcha
 //
 
-import Foundation
-
 enum PhotoViewerItem: Identifiable, Hashable {
     case photos(Int)
     case dish(Dish.ID)

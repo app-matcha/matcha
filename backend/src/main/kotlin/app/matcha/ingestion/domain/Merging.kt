@@ -9,9 +9,9 @@ object Merging {
         val ordered = places.sortedWith(compareByDescending<SourcePlace, Instant?>(nullsFirst()) { it.scrapedAt })
         return ordered.first().copy(
             countryCode = ordered.firstNotNullOfOrNull { it.countryCode },
-            tagSlugs = ordered.flatMap { it.tagSlugs }.distinct().sorted(),
-            permanentlyClosed = ordered.firstNotNullOfOrNull { it.permanentlyClosed },
-            temporarilyClosed = ordered.firstNotNullOfOrNull { it.temporarilyClosed },
+            tagSlugs = ordered.flatMapTo(sortedSetOf()) { it.tagSlugs }.toList(),
+            isPermanentlyClosed = ordered.firstNotNullOfOrNull { it.isPermanentlyClosed },
+            isTemporarilyClosed = ordered.firstNotNullOfOrNull { it.isTemporarilyClosed },
         )
     }
 }

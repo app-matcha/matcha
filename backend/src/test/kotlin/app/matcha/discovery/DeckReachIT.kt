@@ -30,7 +30,7 @@ class DeckReachIT(
 ) {
     private val userId = UUID.randomUUID()
     private val token = "Bearer ${TestTokens.guest(userId)}"
-    private val allDay = (1..7).map { OpeningInterval(it, 0, OpeningInterval.MINUTES_PER_DAY) }
+    private val allDay = (1..7).map { OpeningInterval(weekday = it, opensMinute = 0, closesMinute = OpeningInterval.MINUTES_PER_DAY) }
 
     // NOTE: a place can only be published inside a Lisbon area, so each test has its own spot in the city,
     // more than 2 km from the places of every other test.
@@ -115,7 +115,12 @@ class DeckReachIT(
                 .now(ZoneId.of("Europe/Lisbon"))
                 .plusDays(1)
                 .dayOfWeek.value
-        val closed = restaurants.published("Order Closed", at, hours = listOf(OpeningInterval(tomorrow, 180, 181)))
+        val closed =
+            restaurants.published(
+                "Order Closed",
+                at,
+                hours = listOf(OpeningInterval(weekday = tomorrow, opensMinute = 180, closesMinute = 181)),
+            )
         val openFurther = restaurants.published("Order Open Further", at.first + 0.0045 to at.second, hours = allDay)
         val open = restaurants.published("Order Open", at, hours = allDay)
 

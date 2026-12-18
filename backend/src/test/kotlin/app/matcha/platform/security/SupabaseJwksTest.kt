@@ -1,6 +1,7 @@
 package app.matcha.platform.security
 
 import app.matcha.support.TestTokens
+import app.matcha.support.TestTokens.Claims
 import com.nimbusds.jose.jwk.JWKSet
 import com.sun.net.httpserver.HttpServer
 import org.assertj.core.api.Assertions.assertThat
@@ -26,19 +27,21 @@ class SupabaseJwksTest {
     private val decoder = SecurityConfig().jwtDecoder(SupabaseProperties(url))
 
     @AfterEach
-    fun stop() = server.stop(0)
+    fun stop() {
+        server.stop(0)
+    }
 
     @Test
     fun `the production decoder accepts a token signed by a key in the project's JWKS`() {
         val id = UUID.randomUUID()
-        val jwt = decoder.decode(TestTokens.sign(id, anonymous = true, issuer = "$url/auth/v1"))
+        val jwt = decoder.decode(TestTokens.sign(Claims(id, isAnonymous = true, issuer = "$url/auth/v1")))
         assertThat(jwt.subject).isEqualTo(id.toString())
         assertThat(jwt.getClaimAsBoolean("is_anonymous")).isTrue()
     }
 
     @Test
     fun `the production decoder refuses a token from another issuer`() {
-        assertThatThrownBy { decoder.decode(TestTokens.sign(UUID.randomUUID(), anonymous = false)) }
+        assertThatThrownBy { decoder.decode(TestTokens.sign(Claims(UUID.randomUUID(), isAnonymous = false))) }
             .isInstanceOf(JwtException::class.java)
     }
 }

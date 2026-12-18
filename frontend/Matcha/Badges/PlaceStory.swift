@@ -10,7 +10,7 @@ struct PlaceStory: View {
     let place: ListPlace
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: .space200) {
             if let url = place.photos.first {
                 PlacePhoto(url: url)
                     .frame(width: 84, height: 84)

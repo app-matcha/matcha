@@ -12,12 +12,12 @@ struct PhotoViewerCover: View {
     var body: some View {
         switch item {
         case .photos(let index):
-            PhotoViewer(count: restaurant.photoCount, startIndex: index) {
-                RestaurantPhoto(restaurant: restaurant, index: $0)
+            PhotoViewer(count: restaurant.photoCount, startIndex: index) { index in
+                RestaurantPhoto(restaurant: restaurant, index: index)
             }
         case .menu(let index):
-            PhotoViewer(count: restaurant.menuPhotoURLs.count, startIndex: index, aspectRatio: 3 / 4) {
-                RemotePhoto(url: restaurant.menuPhotoURLs[$0])
+            PhotoViewer(count: restaurant.menuPhotoURLs.count, startIndex: index, aspectRatio: 3 / 4) { index in
+                RemotePhoto(url: restaurant.menuPhotoURLs[index])
             }
         case .dish(let id):
             let dishes = restaurant.dishes.filter { $0.photo != nil || $0.photoURL != nil }

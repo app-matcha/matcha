@@ -1,7 +1,9 @@
 package app.matcha.identity.api
 
 import app.matcha.identity.application.AccountDeletion
+import app.matcha.identity.application.GuestClaims
 import app.matcha.identity.application.MeView
+import app.matcha.identity.application.PreferenceService
 import app.matcha.identity.application.PreferencesInput
 import app.matcha.identity.application.PreferencesView
 import app.matcha.identity.application.ProfileChanges
@@ -18,22 +20,16 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
-data class ClaimGuestRequest(
-    val guestToken: String,
-)
-
-data class DeleteMeRequest(
-    val appleAuthorizationCode: String? = null,
-)
-
 @RestController
 @RequestMapping("/v1/me")
 class MeController(
     private val profiles: ProfileService,
+    private val preferences: PreferenceService,
+    private val guests: GuestClaims,
     private val accounts: AccountDeletion,
 ) {
     @GetMapping
-    fun me(user: CurrentUser): MeView = profiles.me(user)
+    fun getMe(user: CurrentUser): MeView = profiles.meView(user)
 
     @PatchMapping
     fun update(
@@ -46,21 +42,25 @@ class MeController(
     fun delete(
         user: CurrentUser,
         @RequestBody(required = false) request: DeleteMeRequest?,
-    ) = accounts.delete(user, request?.appleAuthorizationCode)
+    ) {
+        accounts.delete(user, request?.appleAuthorizationCode)
+    }
 
     @GetMapping("/preferences")
-    fun preferences(user: CurrentUser): PreferencesView = profiles.preferences(user)
+    fun preferences(user: CurrentUser): PreferencesView = preferences.preferences(user)
 
     @PutMapping("/preferences")
     fun setPreferences(
         user: CurrentUser,
         @RequestBody input: PreferencesInput,
-    ): PreferencesView = profiles.setPreferences(user, input)
+    ): PreferencesView = preferences.setPreferences(user, input)
 
     @PostMapping("/claim-guest")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun claimGuest(
         user: CurrentUser,
         @RequestBody request: ClaimGuestRequest,
-    ) = profiles.claimGuest(user, request.guestToken)
+    ) {
+        guests.claimGuest(user, request.guestToken)
+    }
 }

@@ -6,6 +6,7 @@
 import AuthenticationServices
 import CryptoKit
 import Foundation
+import OSLog
 import Observation
 import SwiftUI
 
@@ -18,8 +19,9 @@ final class AppleSignInViewModel {
     /// Supabase gets the raw nonce and Apple its SHA-256, so a stolen ID token can't be replayed.
     private var nonce = ""
     private let auth: any Authenticator
+    private let logger = Logger(subsystem: Constants.logSubsystem, category: "account")
 
-    init(auth: any Authenticator = AuthService()) {
+    init(auth: any Authenticator) {
         self.auth = auth
     }
 
@@ -40,8 +42,9 @@ final class AppleSignInViewModel {
             return false
         case .success(let authorization):
             guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-                  let tokenData = credential.identityToken,
-                  let idToken = String(data: tokenData, encoding: .utf8) else {
+                let tokenData = credential.identityToken,
+                let idToken = String(data: tokenData, encoding: .utf8)
+            else {
                 showError()
                 return false
             }
@@ -49,6 +52,11 @@ final class AppleSignInViewModel {
             defer { isWorking = false }
             do {
                 try await auth.continueWithApple(idToken: idToken, nonce: nonce)
+                return true
+            } catch let error as GuestClaimError {
+                // NOTE: the person is signed in; only what they did as a guest stayed behind, so they carry on.
+                logger.error(
+                    "Signed in, but the guest's history wasn't moved: \(error.underlying.localizedDescription)")
                 return true
             } catch {
                 showError()
@@ -62,8 +70,9 @@ final class AppleSignInViewModel {
     static func authorizationCode(using controller: AuthorizationController) async throws -> String {
         let result = try await controller.performRequests([ASAuthorizationAppleIDProvider().createRequest()])
         guard case .appleID(let credential) = result,
-              let codeData = credential.authorizationCode,
-              let code = String(data: codeData, encoding: .utf8) else {
+            let codeData = credential.authorizationCode,
+            let code = String(data: codeData, encoding: .utf8)
+        else {
             throw ASAuthorizationError(.failed)
         }
         return code

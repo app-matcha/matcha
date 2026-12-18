@@ -12,7 +12,7 @@ struct AccountGateDetails: View {
     var body: some View {
         switch gate {
         case .keepSaves:
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: .space300) {
                 Label("Your saves and likes come with you", systemImage: "bookmark.fill")
                 Label("Your taste profile keeps learning", systemImage: "sparkles")
                 Label("Pick up on any phone, anytime", systemImage: "iphone")

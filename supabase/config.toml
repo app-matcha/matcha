@@ -52,8 +52,11 @@ max_client_conn = 100
 # secret_key = "env(SECRET_VALUE)"
 
 [db.migrations]
-# If disabled, migrations will be skipped during a db push or reset.
-enabled = true
+# Off: Flyway owns the schema (backend/src/main/resources/db/migration) and the API applies it on
+# start, locally and in production. supabase/migrations held one legacy file, a public.user_profiles
+# table from before the Kotlin backend; nothing reads it (identity_profile replaced it), so it was
+# deleted rather than ported. Never add migrations here: Flyway would not know about them.
+enabled = false
 # Specifies an ordered list of schema files that describe your database.
 # Supports glob patterns relative to supabase directory: "./schemas/*.sql"
 schema_paths = []

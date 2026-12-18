@@ -1,12 +1,6 @@
 package app.matcha.ingestion.domain
 
-import java.time.Instant
 import java.util.UUID
-
-data class StoredPlace(
-    val place: SourcePlace,
-    val scrapedAt: Instant?,
-)
 
 interface PlaceRepository {
     fun lockKey(

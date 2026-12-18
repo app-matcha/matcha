@@ -6,17 +6,18 @@
 import SwiftUI
 
 struct FlowLayout: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
         arrangeSubviews(proposal: proposal, subviews: subviews).size
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         let result = arrangeSubviews(proposal: proposal, subviews: subviews)
         for (index, position) in result.positions.enumerated() {
-            subviews[index].place(
-                at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y),
-                proposal: childProposal(for: subviews[index], maxWidth: proposal.width ?? .infinity)
-            )
+            subviews[index]
+                .place(
+                    at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y),
+                    proposal: childProposal(for: subviews[index], maxWidth: proposal.width ?? .infinity)
+                )
         }
     }
 

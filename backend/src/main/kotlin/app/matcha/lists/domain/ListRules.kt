@@ -17,18 +17,25 @@ object ListRules {
         if (list.cover != null && list.items.none { it.restaurantRef == list.cover.restaurantRef }) {
             issues += "the cover ${list.cover.restaurantRef}/${list.cover.number} is not a place on the list"
         }
-        list.items.forEach { item ->
-            val place = "${item.position}. ${item.name}"
-            when {
-                item.restaurantId == null -> issues += "$place: not in the catalog"
-                item.restaurantId !in live -> issues += "$place: not live in the catalog"
-            }
-            if (item.blurb.isBlank()) issues += "$place: no text"
-            if (list.kind == ListKind.TAGGED && item.tag.isNullOrBlank()) issues += "$place: no tag"
-            if (item.photos.size < item.layout.photos) {
-                issues += "$place: needs ${item.layout.photos} photo${if (item.layout.photos > 1) "s" else ""} for ${item.layout.value}"
-            }
-        }
+        list.items.forEach { item -> issues += itemIssues(list.kind, item, live) }
         return issues
+    }
+
+    private fun itemIssues(
+        kind: ListKind,
+        item: ListItem,
+        live: Set<UUID>,
+    ): List<String> {
+        val place = "${item.position}. ${item.name}"
+        val photos = item.layout.photos
+        return buildList {
+            when {
+                item.restaurantId == null -> add("$place: not in the catalog")
+                item.restaurantId !in live -> add("$place: not live in the catalog")
+            }
+            if (item.blurb.isBlank()) add("$place: no text")
+            if (kind == ListKind.TAGGED && item.tag.isNullOrBlank()) add("$place: no tag")
+            if (item.photos.size < photos) add("$place: needs $photos photo${if (photos > 1) "s" else ""} for ${item.layout.value}")
+        }
     }
 }

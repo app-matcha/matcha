@@ -3,6 +3,8 @@ package app.matcha.catalog.domain
 import java.net.URI
 
 object BookingLinks {
+    private const val SERVME = "servme"
+
     private val providers =
         mapOf(
             "thefork" to "TheFork",
@@ -13,8 +15,8 @@ object BookingLinks {
             "opentable" to "OpenTable",
             "sevenrooms" to "SevenRooms",
             "covermanager" to "CoverManager",
-            "servmeco" to "servme",
-            "servme" to "servme",
+            "servmeco" to SERVME,
+            "servme" to SERVME,
             "resdiary" to "ResDiary",
             "eveve" to "Eveve",
             "dig-in" to "DIG-IN",
@@ -22,15 +24,16 @@ object BookingLinks {
         )
     private val tracking = Regex("""^(utm_[a-z]+|gclid|fbclid|cc)$""")
 
-    fun normalise(url: String): String {
+    /** The link without tracking parameters, or null when [url] is not a plain https link. */
+    fun normalise(url: String): String? {
         val uri = runCatching { URI(url.trim()) }.getOrNull()
-        require(
+        val isValid =
             uri != null &&
                 uri.scheme == "https" &&
                 uri.userInfo == null &&
                 uri.port == -1 &&
-                !uri.host.isNullOrBlank(),
-        ) { "Booking links must be https links" }
+                !uri.host.isNullOrBlank()
+        if (!isValid) return null
         val host = uri.host.lowercase()
         val query =
             uri.rawQuery

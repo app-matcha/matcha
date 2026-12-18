@@ -17,9 +17,9 @@ struct CodeDigitBox: View {
             .font(.matchaTitle)
             .foregroundStyle(.v2Text)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(isActive ? Color.v2Surface : .v2Subtle, in: .rect(cornerRadius: 12))
+            .background(isActive ? Color.v2Surface : .v2Subtle, in: .rect(cornerRadius: .radius300))
             .overlay {
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: .radius300)
                     .strokeBorder(stroke, lineWidth: 2)
             }
     }

@@ -14,7 +14,7 @@ struct MenuSection: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 12) {
+            HStack(spacing: .space300) {
                 ForEach(photoURLs.indices, id: \.self) { index in
                     Button {
                         onOpen(index)
@@ -22,18 +22,21 @@ struct MenuSection: View {
                         Color.v2Subtle
                             .frame(width: width, height: width * 4 / 3)
                             .overlay { RemotePhoto(url: photoURLs[index]) }
-                            .clipShape(.rect(cornerRadius: 12))
+                            .clipShape(.rect(cornerRadius: .radius300))
                     }
                     .buttonStyle(.plain)
                     .matchedTransitionSource(id: PhotoViewerItem.menu(index), in: transition)
-                    .accessibilityLabel(Text(
-                        "Menu page \(index + 1) of \(photoURLs.count)",
-                        comment: "Restaurant detail: VoiceOver label of a photo of the menu, e.g. Menu page 1 of 4"
-                    ))
-                    .accessibilityHint(Text(
-                        "Opens full screen",
-                        comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
-                    ))
+                    .accessibilityLabel(
+                        Text(
+                            "Menu page \(index + 1) of \(photoURLs.count)",
+                            comment: "Restaurant detail: VoiceOver label of a photo of the menu, e.g. Menu page 1 of 4"
+                        )
+                    )
+                    .accessibilityHint(
+                        Text(
+                            "Opens full screen",
+                            comment: "Restaurant detail: VoiceOver hint on a photo that opens the photo viewer"
+                        ))
                 }
             }
             .padding(.horizontal, .screenMargin)
@@ -44,5 +47,5 @@ struct MenuSection: View {
 
 #Preview {
     @Previewable @Namespace var transition
-    MenuSection(photoURLs: [], transition: transition) { _ in }
+    MenuSection(photoURLs: [], transition: transition, onOpen: NoAction.run)
 }

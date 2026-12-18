@@ -11,17 +11,18 @@ struct RestaurantMetaLine: View {
     var body: some View {
         let cuisine = restaurant.cuisineTags.first
         let hasPrice = restaurant.priceRange != nil || restaurant.priceLevel > 0
-        HStack(spacing: 6) {
+        HStack(spacing: .space150) {
             if let rating = restaurant.rating {
                 Image(systemName: "star.fill")
                     .foregroundStyle(.v2Butter)
                     .accessibilityHidden(true)
                 Text(rating, format: .number.precision(.fractionLength(1)))
                     .foregroundStyle(.v2Text)
-                    .accessibilityLabel(Text(
-                        "Rated \(rating, format: .number.precision(.fractionLength(1))) out of 5",
-                        comment: "Restaurant detail: VoiceOver label of the rating, e.g. Rated 4.5 out of 5"
-                    ))
+                    .accessibilityLabel(
+                        Text(
+                            "Rated \(rating, format: .number.precision(.fractionLength(1))) out of 5",
+                            comment: "Restaurant detail: VoiceOver label of the rating, e.g. Rated 4.5 out of 5"
+                        ))
                 if cuisine != nil || hasPrice { Separator() }
             }
             if let cuisine {

@@ -17,11 +17,13 @@ struct LegalNotice: View {
         .tint(.v2SkyText)
         .multilineTextAlignment(.center)
         // NOTE: the matcha:// links are resolved here so the addresses live in Constants, not in each translation.
-        .environment(\.openURL, OpenURLAction { url in
-            let page = url.host() == "terms" ? Constants.termsURL : Constants.privacyPolicyURL
-            guard let pageURL = URL(string: page) else { return .discarded }
-            return .systemAction(pageURL)
-        })
+        .environment(
+            \.openURL,
+            OpenURLAction { url in
+                let page = url.host() == "terms" ? Constants.termsURL : Constants.privacyPolicyURL
+                guard let pageURL = URL(string: page) else { return .discarded }
+                return .systemAction(pageURL)
+            })
     }
 }
 

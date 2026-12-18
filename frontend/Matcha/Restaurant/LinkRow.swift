@@ -12,7 +12,7 @@ struct LinkRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 16) {
+            HStack(spacing: .space400) {
                 Image(systemName: systemImage)
                     .foregroundStyle(.v2Sky)
                     .accessibilityHidden(true)
@@ -21,7 +21,7 @@ struct LinkRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(.matchaBodyStrong)
-            .padding(.vertical, 18)
+            .padding(.vertical, .space400)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -31,6 +31,6 @@ struct LinkRow: View {
 extension View {
     func linkCard() -> some View {
         padding(.horizontal, 20)
-            .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(.v2Line, lineWidth: 2) }
+            .overlay { RoundedRectangle(cornerRadius: .radius500).strokeBorder(.v2Line, lineWidth: 2) }
     }
 }

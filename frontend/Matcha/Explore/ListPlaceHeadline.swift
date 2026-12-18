@@ -15,13 +15,13 @@ struct ListPlaceHeadline: View {
 
     var body: some View {
         NavigationLink(value: RestaurantRoute(restaurantID: place.restaurantID)) {
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: .space300) {
                 if !isLead, let rank {
                     Text(rank, format: .number)
                         .font(.matchaRank)
                         .foregroundStyle(.v2Primary)
                 }
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: .space050) {
                     if !isLead, let tag = place.tag {
                         Text(verbatim: tag)
                             .font(.matchaKicker)
@@ -59,10 +59,11 @@ struct ListPlaceHeadline: View {
             parts.append(tag)
         }
         if isVisited {
-            parts.append(String(
-                localized: "Visited",
-                comment: "VoiceOver: after a place on a list the user has been to"
-            ))
+            parts.append(
+                String(
+                    localized: "Visited",
+                    comment: "VoiceOver: after a place on a list the user has been to"
+                ))
         }
         return parts.joined(separator: ", ")
     }

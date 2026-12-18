@@ -5,35 +5,39 @@
 
 import Foundation
 import Testing
+
 @testable import Matcha
 
 @MainActor
 struct RestaurantDetailViewModelTests {
-    private func makeViewModel(_ route: RestaurantRoute) -> RestaurantDetailViewModel {
-        RestaurantDetailViewModel(
-            route: route,
-            restaurants: RestaurantService(scenario: .normal, delay: .zero)
-        )
-    }
+    private let restaurants = SampleRestaurantService(scenario: .normal, delay: .zero)
 
-    @Test func loadsSampleRestaurant() {
-        let viewModel = makeViewModel(RestaurantRoute(restaurantID: "forno-da-graca"))
+    @Test func placeKnownFromItsCardShowsAtOnce() {
+        let viewModel = RestaurantDetailViewModel(
+            route: RestaurantRoute(restaurantID: "forno-da-graca"),
+            restaurants: restaurants
+        )
+
         #expect(viewModel.restaurant?.id == "forno-da-graca")
+        #expect(!viewModel.isLoading)
         #expect(!viewModel.isBookingPresented)
     }
 
     @Test func startsBookingWhenRouteAsks() {
-        let viewModel = makeViewModel(RestaurantRoute(restaurantID: "forno-da-graca", startsBooking: true))
+        let viewModel = RestaurantDetailViewModel(
+            route: RestaurantRoute(restaurantID: "forno-da-graca", startsBooking: true),
+            restaurants: restaurants
+        )
+
         #expect(viewModel.isBookingPresented)
     }
 
-    @Test func unknownIDHasNoRestaurant() {
-        #expect(makeViewModel(RestaurantRoute(restaurantID: "nowhere")).restaurant == nil)
-    }
-
     @Test func failedLoadStopsLoadingAndCanRetry() async {
-        let failing = RestaurantService(api: APIClient(baseURL: ""), usesBackend: true)
-        let viewModel = RestaurantDetailViewModel(route: RestaurantRoute(restaurantID: "nowhere"), restaurants: failing)
+        let server = StubServer()
+        server.problem("GET /v1/restaurants/nowhere", status: 503)
+        server.respond("GET /v1/restaurants/nowhere", json: Fixture.detail("nowhere", name: "Found"))
+        let live = LiveRestaurantService(api: .stub(server), cache: RestaurantCache())
+        let viewModel = RestaurantDetailViewModel(route: RestaurantRoute(restaurantID: "nowhere"), restaurants: live)
         #expect(viewModel.isLoading)
 
         await viewModel.load()
@@ -41,8 +45,6 @@ struct RestaurantDetailViewModelTests {
         #expect(!viewModel.isLoading)
 
         await viewModel.retry()
-        #expect(viewModel.restaurant == nil)
-        #expect(!viewModel.isLoading)
+        #expect(viewModel.restaurant?.name == "Found")
     }
-
 }

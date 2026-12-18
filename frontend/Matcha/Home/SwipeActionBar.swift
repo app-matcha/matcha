@@ -11,7 +11,7 @@ struct SwipeActionBar: View {
     let onSwipe: (SwipeAction) -> Void
 
     var body: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: .space400) {
             Button("Rewind", systemImage: "arrow.counterclockwise", action: onRewind)
                 .buttonStyle(CircleStyle(diameter: 48, face: .v2Surface, lip: .v2Line, icon: .v2Butter))
                 .disabled(!canRewind)
@@ -24,7 +24,7 @@ struct SwipeActionBar: View {
         }
         .labelStyle(.iconOnly)
         // NOTE: 12 pt to the card above and, with the 4 pt lip, 12 pt to the tab bar below.
-        .padding(EdgeInsets(top: 12, leading: .screenMargin, bottom: 8, trailing: .screenMargin))
+        .padding(EdgeInsets(top: .space300, leading: .screenMargin, bottom: .space200, trailing: .screenMargin))
         // NOTE: the bar keeps its fixed sizes so it fits one row; large text uses the Large Content Viewer.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -73,13 +73,13 @@ struct SwipeActionBar: View {
 }
 
 #Preview("Light") {
-    SwipeActionBar(canRewind: true, onRewind: {}, onSwipe: { _ in })
+    SwipeActionBar(canRewind: true, onRewind: NoAction.run, onSwipe: NoAction.run)
         .padding()
         .background(.v2Text2)
 }
 
 #Preview("Dark") {
-    SwipeActionBar(canRewind: false, onRewind: {}, onSwipe: { _ in })
+    SwipeActionBar(canRewind: false, onRewind: NoAction.run, onSwipe: NoAction.run)
         .padding()
         .background(.v2Text2)
         .preferredColorScheme(.dark)

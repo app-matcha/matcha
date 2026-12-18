@@ -7,12 +7,13 @@ import Auth
 import Foundation
 import Synchronization
 import Testing
+
 @testable import Matcha
 
-// NOTE: serialized because AuthService shares one pending guest across instances.
-@MainActor @Suite(.serialized)
+@MainActor
 struct AuthServiceTests {
     private let server = Server()
+    private let backend = StubServer()
     private let service: AuthService
     private let client: AuthClient
 
@@ -24,7 +25,7 @@ struct AuthServiceTests {
             fetch: { [server] in server.respond(to: $0) },
             autoRefreshToken: false
         )
-        service = AuthService(client: client)
+        service = AuthService(client: client, backendURL: backend.baseURL, urlSession: backend.session())
     }
 
     @Test(arguments: ["bad_jwt", "session_not_found", "user_not_found"])
@@ -46,7 +47,8 @@ struct AuthServiceTests {
 
         #expect(!request.linksGuest)
         #expect(server.count("POST otp") == 1)
-        let body = try #require(server.lastBody("POST otp"))
+        let data = try #require(server.lastBody("POST otp"))
+        let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(body["create_user"] as? Bool == false)
     }
 
@@ -67,6 +69,45 @@ struct AuthServiceTests {
         #expect(server.count("POST signup") == 0)
         #expect(server.count("POST otp") == 1)
     }
+
+    @Test func simultaneousRequestsShareOneGuest() async throws {
+        async let first = service.accessToken()
+        async let second = service.accessToken()
+
+        _ = try await (first, second)
+
+        #expect(server.count("POST signup") == 1)
+    }
+
+    @Test func signingInHandsTheGuestsHistoryToTheAccount() async throws {
+        backend.respond("POST /v1/me/claim-guest", json: "", status: 204)
+        let request = try await signInCodeForAGuest()
+
+        try await service.verifyCode("482917", for: request)
+
+        let claim = try #require(backend.requests("POST /v1/me/claim-guest").first)
+        #expect(try claim.json()["guest_token"] as? String == "token")
+    }
+
+    @Test func failedClaimIsReported() async throws {
+        backend.problem("POST /v1/me/claim-guest", status: 500)
+        let request = try await signInCodeForAGuest()
+
+        let error = try await #require(throws: GuestClaimError.self) {
+            try await service.verifyCode("482917", for: request)
+        }
+
+        #expect((error.underlying as? APIProblem)?.status == 500)
+        #expect(server.count("POST verify") == 1)
+    }
+
+    /// A guest asks for a code to an email that already has an account, so signing in leaves the guest behind.
+    private func signInCodeForAGuest() async throws -> EmailCodeRequest {
+        server.queue("PUT user", Server.error(422, "email_exists"))
+        let request = try await service.sendCode(to: "joana@mail.pt")
+        #expect(!request.linksGuest)
+        return request
+    }
 }
 
 extension AuthServiceTests {
@@ -83,18 +124,19 @@ extension AuthServiceTests {
             requests.withLock { $0.filter { $0.route == route }.count }
         }
 
-        func lastBody(_ route: String) -> [String: Any]? {
-            let body = requests.withLock { $0.last { $0.route == route }?.body }
-            return body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        /// The body of the last request to `route`, or nil when it was never called or had no body.
+        func lastBody(_ route: String) -> Data? {
+            requests.withLock { $0.last { $0.route == route }?.body }
         }
 
         func respond(to request: URLRequest) -> (Data, URLResponse) {
             let url = request.url ?? URL(filePath: "/")
             let route = "\(request.httpMethod ?? "GET") \(url.lastPathComponent)"
             requests.withLock { $0.append((route, request.httpBody)) }
-            let (status, data) = queued.withLock { queued in
-                queued[route]?.isEmpty == false ? queued[route]?.removeFirst() : nil
-            } ?? Self.answer(route)
+            let (status, data) =
+                queued.withLock { queued in
+                    queued[route]?.isEmpty == false ? queued[route]?.removeFirst() : nil
+                } ?? Self.answer(route)
             let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)
             return (data, response ?? URLResponse())
         }
@@ -115,10 +157,12 @@ extension AuthServiceTests {
 
         private static func session(isAnonymous: Bool) -> Data {
             let expiresAt = Int(Date.now.timeIntervalSince1970) + 3_600
-            return Data("""
-            {"access_token":"token","token_type":"bearer","expires_in":3600,"expires_at":\(expiresAt),\
-            "refresh_token":"refresh","user":\(user(isAnonymous: isAnonymous))}
-            """.utf8)
+            return Data(
+                """
+                {"access_token":"token","token_type":"bearer","expires_in":3600,"expires_at":\(expiresAt),\
+                "refresh_token":"refresh","user":\(user(isAnonymous: isAnonymous))}
+                """
+                .utf8)
         }
 
         private static func user(isAnonymous: Bool) -> String {
@@ -132,8 +176,8 @@ extension AuthServiceTests {
     final class MemoryStorage: AuthLocalStorage {
         private let values = Mutex<[String: Data]>([:])
 
-        func store(key: String, value: Data) throws { values.withLock { $0[key] = value } }
-        func retrieve(key: String) throws -> Data? { values.withLock { $0[key] } }
-        func remove(key: String) throws { values.withLock { $0[key] = nil } }
+        func store(key: String, value: Data) { values.withLock { $0[key] = value } }
+        func retrieve(key: String) -> Data? { values.withLock { $0[key] } }
+        func remove(key: String) { values.withLock { $0[key] = nil } }
     }
 }

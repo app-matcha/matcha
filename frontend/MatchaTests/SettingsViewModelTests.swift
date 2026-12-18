@@ -6,21 +6,28 @@
 import AuthenticationServices
 import Foundation
 import Testing
+
 @testable import Matcha
 
 @MainActor
 struct SettingsViewModelTests {
     private let auth = FakeAuthenticator()
+    private let profiles = FailingProfileService()
     private let defaults: UserDefaults
     private let viewModel: SettingsViewModel
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
-        viewModel = Self.makeViewModel(auth: auth, defaults: defaults)
+        defaults = try #require(UserDefaults(suiteName: "SettingsViewModelTests-\(UUID().uuidString)"))
+        viewModel = Self.makeViewModel(auth: auth, profiles: profiles, defaults: defaults)
     }
 
-    private static func makeViewModel(auth: FakeAuthenticator, defaults: UserDefaults) -> SettingsViewModel {
-        SettingsViewModel(auth: auth, defaults: defaults, profiles: ProfileService(delay: .zero, usesBackend: false))
+    private static func makeViewModel(
+        auth: FakeAuthenticator,
+        profiles: FailingProfileService,
+        defaults: UserDefaults
+    ) -> SettingsViewModel {
+        SettingsViewModel(
+            auth: auth, profiles: profiles, location: LocationService(defaults: defaults), defaults: defaults)
     }
 
     @Test func deleteAccountSucceeds() async {
@@ -64,7 +71,26 @@ struct SettingsViewModelTests {
         await viewModel.setUseLocation(false)
         #expect(!viewModel.useLocationOn)
         #expect(!viewModel.isLocationBlocked)
-        #expect(!Self.makeViewModel(auth: auth, defaults: defaults).useLocationOn)
+        #expect(!Self.makeViewModel(auth: auth, profiles: profiles, defaults: defaults).useLocationOn)
+        #expect(viewModel.preferenceError == nil)
+    }
+
+    @Test func refusedLocationChangeIsKeptOnThePhoneAndExplained() async {
+        profiles.error = URLError(.notConnectedToInternet)
+
+        await viewModel.setUseLocation(false)
+
+        #expect(!viewModel.useLocationOn)
+        #expect(viewModel.preferenceError != nil)
+        #expect(defaults.object(forKey: Constants.useLocationOnKey) as? Bool == false)
+    }
+
+    @Test func failedSignOutIsNotShown() async {
+        auth.error = URLError(.timedOut)
+
+        await viewModel.signOut()
+
+        #expect(viewModel.deleteError == nil)
     }
 
     @Test func locationTurnedOffIsNeverBlocked() async {

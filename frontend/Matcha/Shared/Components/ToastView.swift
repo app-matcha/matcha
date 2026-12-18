@@ -11,10 +11,10 @@ struct ToastView: View {
     var actionTitle: LocalizedStringResource?
     var action: (() -> Void)?
 
-    @ScaledMetric(relativeTo: .body) private var minHeight = 44.0
+    @ScaledMetric(relativeTo: .body) private var minHeight: CGFloat = .minimumTapTarget
 
     var body: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: .space400) {
             Text(message)
                 .font(.matchaBodyStrong)
                 .foregroundStyle(.v2Bg)
@@ -30,10 +30,10 @@ struct ToastView: View {
                 .tint(.v2ToastAction)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, .space400)
+        .padding(.vertical, .space200)
         .frame(minHeight: minHeight)
-        .background(.v2Text, in: .rect(cornerRadius: 16))
+        .background(.v2Text, in: .rect(cornerRadius: .radius400))
         .accessibilityElement(children: .combine)
         .accessibilityActions {
             if let actionTitle, let action {
@@ -48,7 +48,7 @@ struct ToastView: View {
 
 #Preview("Light") {
     VStack {
-        ToastView(message: "Saved for later", actionTitle: "Undo") {}
+        ToastView(message: "Saved for later", actionTitle: "Undo", action: NoAction.run)
         ToastView(message: "Saved changes")
     }
     .padding()
@@ -57,7 +57,7 @@ struct ToastView: View {
 
 #Preview("Dark") {
     VStack {
-        ToastView(message: "Saved for later", actionTitle: "Undo") {}
+        ToastView(message: "Saved for later", actionTitle: "Undo", action: NoAction.run)
         ToastView(message: "Saved changes")
     }
     .padding()
@@ -66,7 +66,7 @@ struct ToastView: View {
 }
 
 #Preview("AX3") {
-    ToastView(message: "Saved for later", actionTitle: "Undo") {}
+    ToastView(message: "Saved for later", actionTitle: "Undo", action: NoAction.run)
         .padding()
         .background(.v2Bg)
         .dynamicTypeSize(.accessibility3)

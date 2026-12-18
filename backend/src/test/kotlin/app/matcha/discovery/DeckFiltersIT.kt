@@ -39,12 +39,12 @@ class DeckFiltersIT(
                 .andExpect { match(openApi().isValid(validator)) }
                 .andReturn()
                 .response.contentAsString
-        return Regex("\"id\":\"([0-9a-f-]{36})\"").findAll(body).map { it.groupValues[1] }.toList()
+        return Regex(""""id":"([0-9a-f-]{36})"""").findAll(body).map { it.groupValues[1] }.toList()
     }
 
     @Test
     fun `every card satisfies every filter`() {
-        val allDay = (1..7).map { OpeningInterval(it, 0, OpeningInterval.MINUTES_PER_DAY) }
+        val allDay = (1..7).map { OpeningInterval(weekday = it, opensMinute = 0, closesMinute = OpeningInterval.MINUTES_PER_DAY) }
         val tomorrow =
             LocalDate
                 .now(ZoneId.of("Europe/Lisbon"))
@@ -53,16 +53,22 @@ class DeckFiltersIT(
         val lateVeggie =
             restaurants
                 .published(
-                    "Late Veggie",
-                    at,
-                    listOf("pizza", "vegetarian", "vegan"),
+                    name = "Late Veggie",
+                    at = at,
+                    tags = listOf("pizza", "vegetarian", "vegan"),
                     price = 1,
                     hours = allDay,
                 ).toString()
-        val lunchVeggie = restaurants.published("Lunch Veggie", at, listOf("pizza", "vegetarian"), price = 2).toString()
+        val lunchVeggie = restaurants.published(name = "Lunch Veggie", at = at, tags = listOf("pizza", "vegetarian"), price = 2).toString()
         val cheapLunch = restaurants.published("Cheap Lunch", at, price = 1).toString()
         val closedNow =
-            restaurants.published("Closed Now", at, price = 1, hours = listOf(OpeningInterval(tomorrow, 180, 181))).toString()
+            restaurants
+                .published(
+                    name = "Closed Now",
+                    at = at,
+                    price = 1,
+                    hours = listOf(OpeningInterval(weekday = tomorrow, opensMinute = 180, closesMinute = 181)),
+                ).toString()
 
         assertThat(deck()).containsExactlyInAnyOrder(lateVeggie, lunchVeggie, cheapLunch, closedNow)
         assertThat(deck("&prices=1")).containsExactlyInAnyOrder(lateVeggie, cheapLunch, closedNow)
@@ -72,7 +78,7 @@ class DeckFiltersIT(
         assertThat(deck("&open_now=true")).contains(lateVeggie).doesNotContain(closedNow)
         assertThat(deck("&prices=1&prices=2")).hasSize(4)
 
-        assertThat(records.awaitEvent(Topic.DISCOVERY.address, userId.toString(), "deck.served"))
+        assertThat(records.awaitEvent(topic = Topic.DISCOVERY.address, key = userId.toString(), type = "deck.served"))
             .satisfies({ assertThat(Contracts.validateEvent(it)).isEmpty() })
     }
 

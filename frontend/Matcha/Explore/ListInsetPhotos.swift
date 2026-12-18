@@ -14,14 +14,14 @@ struct ListInsetPhotos: View {
     @ScaledMetric(relativeTo: .largeTitle) private var height = 210.0
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: .space200) {
             ForEach((photos.isEmpty ? [nil] : photos.map(Optional.some)).enumerated(), id: \.offset) { _, photo in
                 Color.v2Subtle
                     .frame(maxWidth: .infinity)
                     .frame(height: height)
                     .overlay { ListPhoto(url: photo) }
-                    .clipShape(.rect(cornerRadius: 20))
-                    .contentShape(.rect(cornerRadius: 20))
+                    .clipShape(.rect(cornerRadius: .radius500))
+                    .contentShape(.rect(cornerRadius: .radius500))
             }
         }
         .overlay(alignment: .topTrailing) {

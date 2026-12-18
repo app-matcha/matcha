@@ -11,25 +11,26 @@ import SwiftUI
 struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     /// True when the sheet covers the map; setting it false brings the sheet back halfway.
     @Binding var isExpanded: Bool
+
     /// How much of the sheet shows above the bottom of the screen at its current stop, for the map to keep clear.
     @Binding var visibleHeight: Double
+
     /// How far the keyboard reaches up the screen; the sheet keeps still and makes room for it under its content.
     let keyboardHeight: Double
+
     /// False hides the grabber, such as while searching, when the sheet is a page of its own.
     var showsHandle = true
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
+
     /// Rides on the map just above the sheet's top-right corner, such as the location button.
     @ViewBuilder let accessory: Accessory
-
-    private enum Stop {
-        case lowered, halfway, expanded
-    }
 
     @State private var stop = Stop.halfway
     @State private var height = 0.0
     @State private var headerHeight = 0.0
     @State private var accessoryHeight = 0.0
+
     /// The tab bar and home indicator under the sheet, which its background runs behind.
     @State private var bottomInset = 0.0
     @GestureState private var dragOffset = 0.0
@@ -37,12 +38,13 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
 
+    /// How much content still shows under the header when lowered, so the lists never hide behind the map.
+    @ScaledMetric(relativeTo: .body) private var loweredPeek = 120.0
+
     /// How far down the screen the halfway sheet starts.
     private let halfwayTop = 0.5
     private let pullToCollapse = 70.0
-    private let spacing = 12.0
-    /// How much content still shows under the header when lowered, so the lists never hide behind the map.
-    @ScaledMetric(relativeTo: .body) private var loweredPeek = 120.0
+    private let spacing: CGFloat = .space300
 
     var body: some View {
         VStack(spacing: spacing) {
@@ -51,17 +53,21 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
                 header
                     .padding(.horizontal, .screenMargin)
             }
-            .padding(.top, showsHandle ? 0 : 8)
-            .padding(.bottom, 4)
+            .padding(.top, showsHandle ? CGFloat.zero : .space200)
+            .padding(.bottom, .space100)
             .contentShape(.rect)
-            .onGeometryChange(for: Double.self) { $0.size.height } action: { headerHeight = $0 }
+            .onGeometryChange(for: Double.self) { geometry in
+                geometry.size.height
+            } action: { newValue in
+                headerHeight = newValue
+            }
             .gesture(drag)
 
             ScrollView {
                 content
                     // NOTE: scrollDisabled is inherited, so without this the shelves can't scroll sideways halfway.
                     .scrollDisabled(false)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, .space600)
             }
             .contentMargins(.bottom, max(0, keyboardHeight - bottomInset), for: .scrollContent)
             // NOTE: VoiceOver and Switch Control can't drag the sheet, so below expanded the list scrolls within the
@@ -70,20 +76,14 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             .scrollDisabled(stop != .expanded && !usesAssistiveScrolling)
             .scrollIndicators(.hidden)
             // Pulling the expanded list down past its top brings the sheet back halfway, like the system sheets do.
-            .onScrollGeometryChange(for: Bool.self) {
-                $0.contentOffset.y + $0.contentInsets.top < -pullToCollapse
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top < -pullToCollapse
             } action: { _, pulled in
-                if pulled && stop == .expanded { settle(on: .halfway) }
+                if pulled, stop == .expanded { settle(on: .halfway) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius)
-                .fill(.v2Bg)
-                // At the top the sheet meets the filled status bar, where a shadow would draw a line across.
-                .shadow(color: .black.opacity(offset <= 0 ? 0 : 0.12), radius: 12, y: -2)
-                .ignoresSafeArea(edges: [.bottom, .horizontal])
-        }
+        .background { background }
         // Expanded, the sheet stops at the safe area; this fills the status bar above it, moving with the sheet, so
         // no strip of map shows behind the clock.
         .background(alignment: .top) {
@@ -98,15 +98,27 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         .overlay(alignment: .topTrailing) {
             if stop != .expanded {
                 accessory
-                    .onGeometryChange(for: Double.self) { $0.size.height } action: { accessoryHeight = $0 }
+                    .onGeometryChange(for: Double.self) { geometry in
+                        geometry.size.height
+                    } action: { newValue in
+                        accessoryHeight = newValue
+                    }
                     .offset(y: -accessoryHeight - 12)
                     .padding(.trailing, .screenMargin)
             }
         }
         .gesture(drag, isEnabled: stop != .expanded)
         .offset(y: offset)
-        .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
-        .onGeometryChange(for: Double.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+        .onGeometryChange(for: Double.self) { geometry in
+            geometry.size.height
+        } action: { newValue in
+            height = newValue
+        }
+        .onGeometryChange(for: Double.self) { geometry in
+            geometry.safeAreaInsets.bottom
+        } action: { newValue in
+            bottomInset = newValue
+        }
         // Expanded, the map is hidden, so it keeps the halfway inset; otherwise it would refit the whole region into
         // the sliver above the sheet and zoom far out as the list rises.
         .onChange(
@@ -130,7 +142,7 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             Capsule()
                 .fill(.v2Line)
                 .frame(width: 40, height: 5)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .frame(maxWidth: .infinity, minHeight: .minimumTapTarget)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -149,9 +161,17 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         }
     }
 
+    private var background: some View {
+        UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius)
+            .fill(.v2Bg)
+            // At the top the sheet meets the filled status bar, where a shadow would draw a line across.
+            .shadow(color: .black.opacity(offset <= 0 ? 0 : 0.12), radius: 12, y: -2)
+            .ignoresSafeArea(edges: [.bottom, .horizontal])
+    }
+
     /// Square at the top, where the sheet meets the filled status bar and reads as one page; rounded below it.
-    private var cornerRadius: Double {
-        offset <= 0 ? 0 : 24
+    private var cornerRadius: CGFloat {
+        offset <= 0 ? 0 : .radius600
     }
 
     private var usesAssistiveScrolling: Bool {
@@ -173,14 +193,6 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         }
     }
 
-    private func position(of stop: Stop) -> Double {
-        switch stop {
-        case .expanded: 0
-        case .halfway: height * halfwayTop
-        case .lowered: max(height * halfwayTop, height - headerHeight - spacing - loweredPeek)
-        }
-    }
-
     /// Follows the finger between the highest and lowest stops, and gives way only a little past them.
     private var offset: Double {
         let target = position(of: stop) + dragOffset
@@ -194,11 +206,6 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
         reduceMotion ? nil : .snappy
     }
 
-    private func settle(on newStop: Stop) {
-        withAnimation(animation) { stop = newStop }
-        isExpanded = newStop == .expanded
-    }
-
     private var drag: some Gesture {
         DragGesture(minimumDistance: 12)
             .updating($dragOffset) { value, state, _ in
@@ -207,10 +214,29 @@ struct ExploreSheet<Header: View, Content: View, Accessory: View>: View {
             .onEnded { value in
                 // Settles on the stop nearest to where the sheet would land, so a flick carries it further.
                 let landing = position(of: stop) + value.predictedEndTranslation.height
-                let nearest = [Stop.expanded, .halfway, .lowered].min {
-                    abs(position(of: $0) - landing) < abs(position(of: $1) - landing)
-                } ?? stop
+                let nearest =
+                    [Stop.expanded, .halfway, .lowered]
+                    .min { first, second in
+                        abs(position(of: first) - landing) < abs(position(of: second) - landing)
+                    } ?? stop
                 settle(on: nearest)
             }
+    }
+
+    private func position(of stop: Stop) -> Double {
+        switch stop {
+        case .expanded: 0
+        case .halfway: height * halfwayTop
+        case .lowered: max(height * halfwayTop, height - headerHeight - spacing - loweredPeek)
+        }
+    }
+
+    private func settle(on newStop: Stop) {
+        withAnimation(animation) { stop = newStop }
+        isExpanded = newStop == .expanded
+    }
+
+    private enum Stop {
+        case lowered, halfway, expanded
     }
 }
