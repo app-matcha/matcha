@@ -6,6 +6,7 @@ import app.matcha.ingestion.ScrapeRows
 import app.matcha.ingestion.application.PlaceImport
 import app.matcha.ingestion.domain.PlaceFormat
 import app.matcha.support.IntegrationTest
+import app.matcha.support.TestPhotos
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -152,5 +153,53 @@ class PlaceDetailsIT(
         val google = restaurant(viaGoogle)
         assertThat(google["booking_url"]).isEqualTo("https://www.google.com/maps/reserve/v/dine/c/abc")
         assertThat(google["booking_provider"]).isEqualTo("UMAI")
+    }
+
+    @Test
+    fun `a re-import copies only photos that are new or changed`(
+        @TempDir dir: Path,
+    ) {
+        val id = ScrapeRows.newId()
+        val scrape = { inside: String ->
+            ScrapeRows.csv(
+                listOf(
+                    ScrapeRows.placeFormat(
+                        id,
+                        "Photo Place",
+                        extra =
+                            mapOf(
+                                "imageUrl" to "https://photos.example/front.jpg",
+                                "imageUrls" to """["https://photos.example/front.jpg","$inside"]""",
+                            ),
+                    ),
+                ),
+            )
+        }
+        val command =
+            PlaceDetailsCommand(
+                details,
+                json,
+                org.springframework.context.support
+                    .GenericApplicationContext(),
+            )
+        val run = { csv: String ->
+            val file = dir.resolve("maps.csv").also { Files.writeString(it, csv) }
+            details.run(command.read("google", file))
+        }
+        val copies = { TestPhotos.copied.filter { it.startsWith("google/$id") } }
+        val first = scrape("https://photos.example/inside.jpg")
+        import.run("google", "test", format.read(StringReader(first)))
+
+        run(first)
+        assertThat(copies()).containsExactly("google/$id", "google/$id-1")
+
+        run(first)
+        assertThat(copies()).hasSize(2)
+
+        run(scrape("https://photos.example/inside-new.jpg"))
+        assertThat(copies()).containsExactly("google/$id", "google/$id-1", "google/$id-1")
+        assertThat(
+            jdbc.queryForObject("select hero_photo_url from catalog_restaurant where external_id = ?", String::class.java, id),
+        ).isEqualTo("https://photos.test/google/$id")
     }
 }

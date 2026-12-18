@@ -257,6 +257,32 @@ class JdbcCatalogRepository(
         }
     }
 
+    override fun storedPhoto(
+        key: String,
+        sourceUrl: String,
+    ): String? =
+        jdbc
+            .sql("select stored_url from catalog_photo_copy where key = ? and source_url = ?")
+            .params(key, sourceUrl)
+            .query(String::class.java)
+            .optional()
+            .orElse(null)
+
+    override fun recordPhoto(
+        key: String,
+        sourceUrl: String,
+        storedUrl: String,
+    ) {
+        jdbc
+            .sql(
+                """
+                insert into catalog_photo_copy (key, source_url, stored_url) values (?, ?, ?)
+                on conflict (key) do update set source_url = excluded.source_url, stored_url = excluded.stored_url, copied_at = now()
+                """.trimIndent(),
+            ).params(key, sourceUrl, storedUrl)
+            .update()
+    }
+
     private data class TraitRow(
         val id: UUID,
         val priceLevel: Int?,
