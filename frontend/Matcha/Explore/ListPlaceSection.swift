@@ -28,7 +28,10 @@ struct ListPlaceSection: View {
                 ListPlaceHeadline(place: place, rank: rank, showsTag: true)
                     .padding(.horizontal, .screenMargin)
                 NavigationLink(value: route) {
-                    ListInsetPhotos(photos: Array(place.photos.prefix(place.layout == .pair ? 2 : 1)), isVisited: isVisited)
+                    ListInsetPhotos(
+                        photos: Array(place.photos.prefix(place.layout == .pair ? 2 : 1)),
+                        isVisited: isVisited
+                    )
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, .screenMargin)
