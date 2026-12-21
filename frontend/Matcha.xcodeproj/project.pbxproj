@@ -496,7 +496,7 @@
 			repositoryURL = "https://github.com/supabase/supabase-swift";
 			requirement = {
 				kind = exactVersion;
-				version = 2.55.8;
+				version = 2.55.9;
 			};
 		};
 		C1E4C0002F40000000000014 /* XCRemoteSwiftPackageReference "SwiftLintPlugins" */ = {
