@@ -110,9 +110,12 @@ import OSLog
         self.near = near
         if phase == .failed { phase = .loading }
         do {
-            let shelves = try await service.shelves(near: near)
-            let lists = try await service.lists()
-            let saved = try await service.saved()
+            // NOTE: the service isn't Sendable, so each request reaches it through a method of this main-actor class
+            // rather than straight from its child task.
+            async let shelvesRequest = loadShelves(near: near)
+            async let listsRequest = loadLists()
+            async let savedRequest = loadSaved()
+            let (shelves, lists, saved) = try await (shelvesRequest, listsRequest, savedRequest)
             hot = shelves.hot
             new = shelves.new
             self.lists = lists
@@ -126,6 +129,18 @@ import OSLog
             logger.error("Couldn’t load Explore: \(error.localizedDescription)")
             if phase != .loaded { phase = .failed }
         }
+    }
+
+    private func loadShelves(near: CLLocationCoordinate2D?) async throws -> Shelves {
+        try await service.shelves(near: near)
+    }
+
+    private func loadLists() async throws -> [PlaceList] {
+        try await service.lists()
+    }
+
+    private func loadSaved() async throws -> [ListPlace] {
+        try await service.saved()
     }
 
     func list(id: PlaceList.ID) -> PlaceList? {
