@@ -18,6 +18,7 @@ struct ExploreView: View {
     /// back to it.
     @State private var isSearchOpen = false
     @State private var isFieldFocused = false
+    @State private var mapTopInset = 0.0
     @State private var mapBottomInset = 0.0
     @State private var position = MapCameraPosition.region(ExploreMap.lisbon)
     @Namespace private var mapScope
@@ -101,6 +102,11 @@ struct ExploreView: View {
             onSubmit: { search(viewModel.query) },
             onClose: closeSearch
         )
+        .onGeometryChange(for: Double.self) { geometry in
+            geometry.size.height
+        } action: { height in
+            mapTopInset = height
+        }
     }
 
     private var searchPage: some View {
@@ -125,6 +131,8 @@ struct ExploreView: View {
             path.append(RestaurantRoute(restaurantID: place.restaurantID))
         }
         .equatable()
+        // Automatic framing otherwise puts pins behind the search field.
+        .safeAreaPadding(.top, mapTopInset)
         // Keeps the Apple Maps logo, Legal link and automatic framing above the sheet.
         .safeAreaPadding(.bottom, mapBottomInset)
         // NOTE: automatic framing fits the pins' points, not their photos, so without this margin the pins nearest
