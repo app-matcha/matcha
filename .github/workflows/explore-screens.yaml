@@ -42,10 +42,11 @@ jobs:
           printf 'import SwiftUI\nextension View {\n    func earnPop(trigger _: Int) -> some View { self }\n}\n' > "Matcha/Badges/View+EarnPop.swift"
 
       - name: Build
-        timeout-minutes: 30
+        timeout-minutes: 20
         run: |
           set -o pipefail
           mkdir -p screens
+          bash ../.github/watch-compiler.sh > screens/compiler.log 2>&1 &
           xcodebuild build-for-testing -project Matcha.xcodeproj -scheme Matcha \
             -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData \
             -clonedSourcePackagesDirPath SourcePackages -skipPackagePluginValidation \
