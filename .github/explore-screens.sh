@@ -9,6 +9,7 @@ shot() {
   sleep "${2:-2}"
   xcrun simctl io "$UDID" screenshot "$out/$1.png" >/dev/null 2>&1
   axe describe-ui --minimal-keys --udid "$UDID" >"$out/$1.json" 2>"$out/$1.err"
+  jq -r --arg shot "$1" '.. | objects | select(.AXLabel? != null and .AXLabel != "") | "UI \($shot) \(.role // .type) \(.AXLabel | .[0:50]) = \(.AXValue // "" | tostring | .[0:40]) \(.AXFrame // "")"' "$out/$1.json" | head -60
 }
 tap() { echo "tap $*"; axe tap "$@" --wait-timeout 5 --udid "$UDID" || echo "FAILED tap $*"; }
 swipe() {
@@ -29,8 +30,6 @@ xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100
 axe displays --udid "$UDID"
 xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "Matcha"' >"$out/app.log" 2>&1 &
 logger=$!
-axe record-video --udid "$UDID" --fps 15 --output "$out/explore.mp4" &
-recorder=$!
 
 launch
 shot 01-resting 8
@@ -69,8 +68,6 @@ launch
 shot 15-large-text 5
 xcrun simctl ui "$UDID" content_size large
 
-kill -INT "$recorder"
-wait "$recorder"
 kill "$logger"
 echo "cycles: $(grep -c 'AttributeGraph: cycle' "$out/app.log")"
 ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -i matcha
