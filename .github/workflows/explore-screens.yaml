@@ -16,8 +16,12 @@ concurrency:
 
 jobs:
   screens:
-    runs-on: macos-26
-    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 70
     defaults:
       run:
         working-directory: frontend
@@ -33,14 +37,14 @@ jobs:
           key: swift-packages-${{ hashFiles('frontend/Matcha.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
       - name: Build
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           set -o pipefail
           mkdir -p screens
           xcodebuild build-for-testing -project Matcha.xcodeproj -scheme Matcha \
             -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData \
             -clonedSourcePackagesDirPath SourcePackages -skipPackagePluginValidation \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO | tee screens/xcodebuild.log
+            ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO | tee screens/xcodebuild.log
 
       - name: Boot a simulator
         run: |
@@ -67,5 +71,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: explore-screens
+          name: explore-screens-${{ matrix.runner }}
           path: frontend/screens
