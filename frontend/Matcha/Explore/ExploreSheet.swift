@@ -19,7 +19,8 @@ struct ExploreSheet<Content: View, Accessory: View>: View {
     @State private var frame = CGRect.zero
     @State private var scrollPosition = ScrollPosition(edge: .top)
     @State private var isScrollingByHand = false
-    @GestureState(resetTransaction: Transaction(animation: .snappy)) private var drag: ExploreSheetDrag?
+    /// How far a finger has moved the sheet from its stop.
+    @State private var dragged = 0.0
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -50,9 +51,6 @@ struct ExploreSheet<Content: View, Accessory: View>: View {
                 if isPulledPastTop, isRaised, isScrollingByHand { setRaised(false) }
             }
         }
-        // NOTE: the drag runs alongside what is under the finger, so a card it began on would still open when the
-        // finger lifts.
-        .disabled(drag?.movesSheet == true)
         .background {
             shape
                 .fill(.v2Bg)
@@ -61,8 +59,7 @@ struct ExploreSheet<Content: View, Accessory: View>: View {
         }
         // The whole sheet takes touches, gaps included, so a drag on it never pans the map underneath.
         .contentShape(shape)
-        // NOTE: simultaneous, because an ordinary gesture loses to the shelves' sideways scrolling.
-        .simultaneousGesture(sheetDrag)
+        .gesture(pan)
         // After the gesture, so a touch on the accessory doesn't drag the sheet.
         .overlay(alignment: .topTrailing) {
             accessory
@@ -72,22 +69,11 @@ struct ExploreSheet<Content: View, Accessory: View>: View {
                 .allowsHitTesting(!isRaised)
                 .accessibilityHidden(isRaised)
         }
-        .offset(y: ExploreSheetStops.top(isRaised: isRaised, translation: translation, height: frame.height))
+        .offset(y: ExploreSheetStops.top(isRaised: isRaised, translation: dragged, height: frame.height))
         .onGeometryChange(for: CGRect.self) { geometry in
             geometry.frame(in: .global)
         } action: { newFrame in
             frame = newFrame
-        }
-        .onChange(of: drag) { oldDrag, newDrag in
-            // Also reached when the system cancels a drag, which never calls the gesture's onEnded.
-            guard newDrag == nil, let oldDrag, oldDrag.movesSheet else { return }
-            setRaised(
-                ExploreSheetStops.isRaised(
-                    after: oldDrag.predictedTranslation,
-                    isRaised: isRaised,
-                    height: frame.height
-                )
-            )
         }
         .transaction { transaction in
             if reduceMotion { transaction.animation = nil }
@@ -102,11 +88,6 @@ struct ExploreSheet<Content: View, Accessory: View>: View {
         ExploreSheetStops.restingTop(height: frame.height)
     }
 
-    private var translation: Double {
-        guard let drag, drag.movesSheet else { return 0 }
-        return drag.translation
-    }
-
     private var shape: UnevenRoundedRectangle {
         .rect(topLeadingRadius: .radius600, topTrailingRadius: .radius600)
     }
@@ -115,22 +96,24 @@ struct ExploreSheet<Content: View, Accessory: View>: View {
         voiceOverEnabled || switchControlEnabled
     }
 
-    private var sheetDrag: some Gesture {
-        // NOTE: measured on screen; in the sheet's own space a drag moves the very thing it's measured against.
-        DragGesture(minimumDistance: 12, coordinateSpace: .global)
-            .updating($drag) { value, drag, _ in
-                if drag == nil {
-                    // Raised, the list scrolls, so only the handle moves the sheet.
-                    let isOnHandle = value.startLocation.y < frame.minY + ExploreSheetHandle.height
-                    drag = ExploreSheetDrag(value, isOnSheet: !isRaised || isOnHandle)
-                } else {
-                    drag?.update(value)
-                }
-            }
+    private var pan: ExploreSheetPan {
+        ExploreSheetPan { startY in
+            // Raised, the list scrolls, so only the handle moves the sheet.
+            !isRaised || startY < frame.minY + ExploreSheetHandle.height
+        } onChange: { translation in
+            dragged = translation
+        } onEnd: { predictedTranslation in
+            setRaised(
+                ExploreSheetStops.isRaised(after: predictedTranslation, isRaised: isRaised, height: frame.height)
+            )
+        }
     }
 
     private func setRaised(_ raised: Bool) {
-        withAnimation(.snappy) { isRaised = raised }
+        withAnimation(.snappy) {
+            isRaised = raised
+            dragged = 0
+        }
     }
 }
 
