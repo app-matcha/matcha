@@ -41,46 +41,55 @@ final class ExploreScreens: XCTestCase {
         if button.waitForExistence(timeout: 5) { button.tap() } else { XCTFail("no button \(label)") }
     }
 
-    func test1Search() {
-        launch()
-        app.searchFields.firstMatch.tap()
-        app.searchFields.firstMatch.typeText("mitsu")
-        sleep(4)
-        let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] 'Mitsu'"))
-        for match in matches.allElementsBoundByIndex.prefix(6) {
-            print("NOTE match \(match.elementType.rawValue) \(match.label) \(match.frame) \(match.isHittable)")
-        }
-        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 130, dy: 215)).tap()
-        sleep(5)
-        shot("18-place-from-search")
-        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 38, dy: 90)).tap()
-        sleep(4)
-        shot("19-back-to-search")
+    private func note(_ name: String) {
+        sleep(1)
+        let pins = app.buttons.matching(NSPredicate(format: "label == 'Zhanglala' OR label == 'Mitsu'")).count
+        print("NOTE \(name) list=\(app.buttons["Show list"].exists) map=\(app.buttons["Show map"].exists) pins=\(pins) "
+            + "seeAll=\(app.buttons["See all"].firstMatch.exists)")
+        fflush(stdout)
     }
 
-    func test2Sheet() {
+    func test1Drags() {
         launch()
-        drag(130, 580, 130, 300)
-        shot("30-raised-from-a-card")
-        drag(130, 250, 130, 700)
-        shot("31-pulled-down-from-top")
-        drag(130, 600, 130, 570)
-        shot("32-short-drag")
+        note("resting")
+        drag(130, 418, 130, 200)
+        note("handle drag up, default speed")
+        drag(130, 156, 130, 400)
+        note("handle drag down")
+        shot("40-after-handle-drags")
+        drag(130, 418, 130, 300, fast: true)
+        note("handle flick up")
+        drag(130, 156, 130, 260, fast: true)
+        note("handle flick down")
+        drag(130, 580, 130, 480, fast: true)
+        note("card flick up")
+        press("Show map")
+        note("handle tap down")
+        press("Show list")
+        note("handle tap up")
+        shot("41-raised-by-tap")
+        drag(130, 600, 130, 400)
+        shot("42-list-scrolled")
+        press("Show map")
         drag(340, 580, 60, 580)
-        shot("33-sideways")
-        drag(130, 420, 130, 250, fast: true)
-        shot("34-raised-by-handle-drag")
-        drag(130, 156, 130, 500)
-        shot("35-lowered-by-handle-drag")
+        shot("43-sideways")
+        app.searchFields.firstMatch.tap()
+        note("search open")
+        press("Close")
+        note("search closed")
         app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 130, dy: 580)).tap()
-        sleep(4)
-        shot("36-card-opens")
+        sleep(3)
+        shot("44-card-opens")
     }
 
-    func test3Looks() {
-        launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
-        shot("22-large-text")
+    func test2Results() {
+        launch()
         app.searchFields.firstMatch.tap()
-        shot("23-large-text-search")
+        app.searchFields.firstMatch.typeText("japanese\n")
+        sleep(5)
+        shot("50-results")
+        app.buttons["Clear text"].firstMatch.tap()
+        sleep(3)
+        shot("51-field-cleared")
     }
 }
