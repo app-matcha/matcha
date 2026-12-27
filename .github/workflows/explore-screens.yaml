@@ -39,7 +39,7 @@ jobs:
       # The badge animation compiles with Xcode 27, which CI uses, but not with these runners' Xcode 26.
       - name: Leave out the badge animation
         run: |
-          printf 'import SwiftUI\nextension View {\n    func earnPop(trigger _: Int) -> some View { self }\n}\n' > "Matcha/Badges/View+EarnPop.swift"
+          printf '//\n//  View+EarnPop.swift\n//  Matcha\n//\n\nimport SwiftUI\n\nextension View {\n    func earnPop(trigger _: Int) -> some View { self }\n}\n' > "Matcha/Badges/View+EarnPop.swift"
 
       - name: Build
         timeout-minutes: 20
@@ -72,6 +72,20 @@ jobs:
           xcodebuild test-without-building -project Matcha.xcodeproj -scheme Matcha \
             -destination "id=$UDID" -derivedDataPath DerivedData -only-testing:MatchaTests \
             CODE_SIGNING_ALLOWED=NO | tail -60
+
+      # The session that reads this can open the job's log but not its artifacts.
+      - name: Print the results
+        if: always()
+        run: |
+          cat screens/compiler.log | tail -150
+          for shot in screens/*.png; do
+            [ -e "$shot" ] || continue
+            name=$(basename "$shot" .png)
+            sips --resampleWidth 804 -s format jpeg -s formatOptions 70 "$shot" --out "/tmp/$name.jpg" >/dev/null
+            base64 -i "/tmp/$name.jpg" | tr -d '\n' | fold -w 8000 | sed "s/^/IMG $name /"
+            echo
+          done
+          [ ! -e screens/app.log ] || tail -c 20000 screens/app.log
 
       - name: Upload
         if: always()
