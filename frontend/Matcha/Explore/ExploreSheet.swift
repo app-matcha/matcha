@@ -66,7 +66,7 @@ struct ExploreSheet<Content: View, Accessory: View>: View {
         // After the gesture, so a touch on the accessory doesn't drag the sheet.
         .overlay(alignment: .topTrailing) {
             accessory
-                .alignmentGuide(.top) { $0[.bottom] + .space300 }
+                .alignmentGuide(.top) { [gap = CGFloat.space300] dimensions in dimensions[.bottom] + gap }
                 .padding(.trailing, .screenMargin)
                 .opacity(isRaised ? 0 : 1)
                 .allowsHitTesting(!isRaised)
