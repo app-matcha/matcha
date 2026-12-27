@@ -63,5 +63,13 @@ struct ExploreSheetPan: UIGestureRecognizerRepresentable {
             guard abs(translation.y) > abs(translation.x) else { return false }
             return canBegin(pan.location(in: nil).y - translation.y)
         }
+
+        /// Makes the button under the finger, the handle included, wait until this turns out not to be a drag.
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldBeRequiredToFailBy _: UIGestureRecognizer
+        ) -> Bool {
+            canBegin(gestureRecognizer.location(in: nil).y)
+        }
     }
 }

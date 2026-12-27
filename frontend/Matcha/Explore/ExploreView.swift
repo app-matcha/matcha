@@ -39,7 +39,6 @@ struct ExploreView: View {
                 .background { map }
                 // The keyboard belongs to the search page; the map and the sheet under it stay still.
                 .ignoresSafeArea(.keyboard)
-                .accessibilityHidden(isSearchOpen)
                 .overlay {
                     if isSearchOpen { searchPage }
                 }
@@ -80,6 +79,7 @@ struct ExploreView: View {
                 .buttonBorderShape(.circle)
                 .tint(.v2Text)
         }
+        .accessibilityHidden(isSearchOpen)
         // VoiceOver's escape gesture.
         .accessibilityAction(.escape) { withAnimation(animation) { isSheetRaised = false } }
         // Read before the map's pins.
@@ -139,7 +139,7 @@ struct ExploreView: View {
         // an edge show only half, cut off by the sheet or the status bar.
         .safeAreaPadding(min(pinReach, PlacePin.maxReach))
         .ignoresSafeArea()
-        .accessibilityHidden(isSheetRaised)
+        .accessibilityHidden(isSheetRaised || isSearchOpen)
     }
 
     private var animation: Animation? {
