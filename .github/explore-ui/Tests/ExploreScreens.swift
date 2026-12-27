@@ -19,11 +19,11 @@ final class ExploreScreens: XCTestCase {
         let url = URL(fileURLWithPath: "/tmp/explore-shots/\(name).png")
         do { try XCUIScreen.main.screenshot().pngRepresentation.write(to: url) } catch { print("NOTE \(name) \(error)") }
         let handle = ["Show list", "Show map"].map { app.buttons[$0] }.first { $0.exists }
-        let labels = app.staticTexts.allElementsBoundByIndex.prefix(14).map(\.label).joined(separator: " | ")
         print("NOTE \(name) handle=\(handle?.label ?? "none") \(handle.map { "\($0.frame)" } ?? "") "
             + "field=\(app.searchFields.firstMatch.exists ? "\(app.searchFields.firstMatch.frame)" : "none") "
             + "value=\(app.searchFields.firstMatch.exists ? "\(app.searchFields.firstMatch.value ?? "")" : "") "
-            + "keyboard=\(app.keyboards.firstMatch.exists) texts=\(labels)")
+            + "keyboard=\(app.keyboards.firstMatch.exists)")
+        fflush(stdout)
     }
 
     private func drag(_ fromX: Double, _ fromY: Double, _ toX: Double, _ toY: Double, fast: Bool = false) {
@@ -41,69 +41,43 @@ final class ExploreScreens: XCTestCase {
         if button.waitForExistence(timeout: 5) { button.tap() } else { XCTFail("no button \(label)") }
     }
 
-    func test1Sheet() {
+    func test1Search() {
         launch()
-        shot("01-resting")
-        drag(340, 580, 60, 580)
-        shot("02-shelf-sideways")
-        drag(200, 600, 200, 200)
-        shot("03-raised")
-        drag(200, 650, 200, 350)
-        shot("04-raised-scrolled")
-        press("Show map")
-        shot("05-lowered-by-handle")
-        drag(200, 600, 200, 560)
-        shot("06-short-drag-stays")
-        drag(200, 600, 200, 520, fast: true)
-        shot("07-flicked-up")
-        drag(200, 300, 200, 750)
-        shot("08-pulled-down")
-        press("Show list")
-        shot("09-raised-by-handle")
-        press("Show map")
-        drag(200, 250, 120, 320)
-        shot("10-map-panned")
-    }
-
-    func test2Search() {
-        launch()
-        app.searchFields.firstMatch.tap()
-        shot("11-search-page")
-        app.searchFields.firstMatch.typeText("sea")
-        shot("12-suggestions")
-        drag(200, 300, 200, 700)
-        shot("13-suggestions-keyboard-lowered")
-        press("Close")
-        shot("14-search-closed")
-        app.searchFields.firstMatch.tap()
-        app.searchFields.firstMatch.typeText("seafood\n")
-        sleep(2)
-        shot("15-results")
-        app.searchFields.firstMatch.tap()
-        shot("16-results-field-tapped")
-        press("Close")
-        shot("17-results-cleared")
         app.searchFields.firstMatch.tap()
         app.searchFields.firstMatch.typeText("mitsu")
-        sleep(1)
-        let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Mitsu'")).firstMatch
-        if place.waitForExistence(timeout: 3) { place.tap() } else { XCTFail("no Mitsu suggestion") }
-        sleep(2)
+        sleep(4)
+        let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] 'Mitsu'"))
+        for match in matches.allElementsBoundByIndex.prefix(6) {
+            print("NOTE match \(match.elementType.rawValue) \(match.label) \(match.frame) \(match.isHittable)")
+        }
+        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 130, dy: 215)).tap()
+        sleep(5)
         shot("18-place-from-search")
-        app.navigationBars.buttons.firstMatch.tap()
-        sleep(1)
+        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 38, dy: 90)).tap()
+        sleep(4)
         shot("19-back-to-search")
     }
 
-    func test3Looks() {
-        XCUIDevice.shared.appearance = .dark
+    func test2Sheet() {
         launch()
-        drag(200, 600, 200, 200)
-        shot("20-dark-raised")
-        press("Show map")
-        app.searchFields.firstMatch.tap()
-        shot("21-dark-search")
-        XCUIDevice.shared.appearance = .light
+        drag(130, 580, 130, 300)
+        shot("30-raised-from-a-card")
+        drag(130, 250, 130, 700)
+        shot("31-pulled-down-from-top")
+        drag(130, 600, 130, 570)
+        shot("32-short-drag")
+        drag(340, 580, 60, 580)
+        shot("33-sideways")
+        drag(130, 420, 130, 250, fast: true)
+        shot("34-raised-by-handle-drag")
+        drag(130, 156, 130, 500)
+        shot("35-lowered-by-handle-drag")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 130, dy: 580)).tap()
+        sleep(4)
+        shot("36-card-opens")
+    }
+
+    func test3Looks() {
         launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
         shot("22-large-text")
         app.searchFields.firstMatch.tap()

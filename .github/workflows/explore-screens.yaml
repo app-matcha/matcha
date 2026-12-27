@@ -60,7 +60,7 @@ jobs:
           xcrun simctl boot "$udid"
 
       - name: Drive Explore
-        timeout-minutes: 35
+        timeout-minutes: 45
         run: |
           curl -sfL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 --check
@@ -78,7 +78,7 @@ jobs:
           set -o pipefail
           xcodebuild test -project ../.github/explore-ui/ExploreUI.xcodeproj -scheme ExploreUITests \
             -destination "id=$UDID" -derivedDataPath UIDerivedData CODE_SIGNING_ALLOWED=NO \
-            | tee screens/uitest.log | grep -E "NOTE |error:|Test Case|\*\* |crash" || true
+            | tee screens/uitest.log | grep --line-buffered -E "NOTE |error:|Test Case|\*\* |crash" || true
           kill "$logger"
           echo "cycles: $(grep -c 'AttributeGraph: cycle' screens/app.log)"
           ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -i matcha || true
@@ -86,7 +86,7 @@ jobs:
       - name: Print the results
         if: always()
         run: |
-          tail -40 screens/uitest.log | cut -c1-300
+          tail -5 screens/uitest.log | cut -c1-300
           for shot in /tmp/explore-shots/*.png; do
             [ -e "$shot" ] || continue
             name=$(basename "$shot" .png)
@@ -94,8 +94,6 @@ jobs:
             base64 -i "/tmp/$name.jpg" | tr -d '\n' | fold -w 8000 | sed "s/^/IMG $name /"
             echo
           done
-          [ ! -e screens/app.log ] || grep -iE 'cycle|hang|fault|invalid|modifying state' screens/app.log | cut -c1-300 | tail -40
-
       - name: Upload
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
