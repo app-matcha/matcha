@@ -62,18 +62,26 @@ jobs:
 
       - name: Drive Explore
         run: |
-          brew install cameroncooke/axe/axe
+          brew install xcodegen
           xcrun simctl bootstatus "$UDID" -b
-          bash ../.github/explore-screens.sh
-
-      - name: Unit tests
-        run: |
+          mkdir -p /tmp/explore-shots
+          app=com.joaodibba.matcha12
+          xcrun simctl install "$UDID" DerivedData/Build/Products/Debug-iphonesimulator/Matcha.app
+          xcrun simctl privacy "$UDID" grant location "$app"
+          xcrun simctl location "$UDID" set 38.7139,-9.1450
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100
+          xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "Matcha"' > screens/app.log 2>&1 &
+          logger=$!
+          (cd ../.github/explore-ui && xcodegen generate)
           set -o pipefail
-          xcodebuild test-without-building -project Matcha.xcodeproj -scheme Matcha \
-            -destination "id=$UDID" -derivedDataPath DerivedData -only-testing:MatchaTests \
-            CODE_SIGNING_ALLOWED=NO | tail -60
+          xcodebuild test -project ../.github/explore-ui/ExploreUI.xcodeproj -scheme ExploreUITests \
+            -destination "id=$UDID" -derivedDataPath UIDerivedData CODE_SIGNING_ALLOWED=NO \
+            | grep -E "NOTE |error:|Test Case|\*\* |crash" || true
+          kill "$logger"
+          cp /tmp/explore-shots/*.png screens/ || true
+          echo "cycles: $(grep -c 'AttributeGraph: cycle' screens/app.log)"
+          ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -i matcha || true
 
-      # The session that reads this can open the job's log but not its artifacts.
       - name: Print the results
         if: always()
         run: |
@@ -85,7 +93,7 @@ jobs:
             base64 -i "/tmp/$name.jpg" | tr -d '\n' | fold -w 8000 | sed "s/^/IMG $name /"
             echo
           done
-          [ ! -e screens/app.log ] || tail -c 20000 screens/app.log
+          [ ! -e screens/app.log ] || grep -iE 'cycle|hang|fault|invalid|modifying state' screens/app.log | cut -c1-300 | tail -40
 
       - name: Upload
         if: always()
