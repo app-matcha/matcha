@@ -46,7 +46,6 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p screens
-          bash ../.github/watch-compiler.sh > screens/compiler.log 2>&1 &
           xcodebuild build-for-testing -project Matcha.xcodeproj -scheme Matcha \
             -destination "generic/platform=iOS Simulator" -derivedDataPath DerivedData \
             -clonedSourcePackagesDirPath SourcePackages -skipPackagePluginValidation \
@@ -61,8 +60,11 @@ jobs:
           xcrun simctl boot "$udid"
 
       - name: Drive Explore
+        timeout-minutes: 35
         run: |
-          brew install xcodegen
+          curl -sfL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           xcrun simctl bootstatus "$UDID" -b
           mkdir -p /tmp/explore-shots
           app=com.joaodibba.matcha12
@@ -72,21 +74,20 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100
           xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process == "Matcha"' > screens/app.log 2>&1 &
           logger=$!
-          (cd ../.github/explore-ui && xcodegen generate)
+          (cd ../.github/explore-ui && "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate)
           set -o pipefail
           xcodebuild test -project ../.github/explore-ui/ExploreUI.xcodeproj -scheme ExploreUITests \
             -destination "id=$UDID" -derivedDataPath UIDerivedData CODE_SIGNING_ALLOWED=NO \
-            | grep -E "NOTE |error:|Test Case|\*\* |crash" || true
+            | tee screens/uitest.log | grep -E "NOTE |error:|Test Case|\*\* |crash" || true
           kill "$logger"
-          cp /tmp/explore-shots/*.png screens/ || true
           echo "cycles: $(grep -c 'AttributeGraph: cycle' screens/app.log)"
           ls "$HOME/Library/Logs/DiagnosticReports" 2>/dev/null | grep -i matcha || true
 
       - name: Print the results
         if: always()
         run: |
-          cat screens/compiler.log | tail -150
-          for shot in screens/*.png; do
+          tail -40 screens/uitest.log | cut -c1-300
+          for shot in /tmp/explore-shots/*.png; do
             [ -e "$shot" ] || continue
             name=$(basename "$shot" .png)
             sips --resampleWidth 804 -s format jpeg -s formatOptions 70 "$shot" --out "/tmp/$name.jpg" >/dev/null
