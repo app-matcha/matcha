@@ -6,17 +6,19 @@
 import MapKit
 import SwiftUI
 
+/// The map with its places, the sheet of lists over it and the search field on top, which opens a page of its own.
 struct ExploreView: View {
     let services: AppServices
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewModel: ExploreViewModel
     @State private var path = NavigationPath()
-    @State private var isExpanded = false
-    @State private var isSearching = false
+    @State private var isSheetRaised = false
+    /// True while the search page covers the map. It outlasts the keyboard, so a place opened from the page leads
+    /// back to it.
+    @State private var isSearchOpen = false
+    @State private var isFieldFocused = false
     @State private var mapBottomInset = 0.0
-    @State private var keyboardTop = Double.infinity
-    @State private var topInset = 0.0
     @State private var position = MapCameraPosition.region(ExploreMap.lisbon)
     @Namespace private var mapScope
 
@@ -32,17 +34,19 @@ struct ExploreView: View {
         NavigationStack(path: $path) {
             sheet
                 // NOTE: behind the sheet, not beside it. The map's padding gives it a least height, which as a
-                // sibling would size the screen and push it off the top once the keyboard leaves less room than that.
+                // sibling would size the screen.
                 .background { map }
-                // The sheet keeps its place when the keyboard opens; its content makes room for the keyboard instead.
+                // The keyboard belongs to the search page; the map and the sheet under it stay still.
                 .ignoresSafeArea(.keyboard)
+                .accessibilityHidden(isSearchOpen)
+                .overlay {
+                    if isSearchOpen { searchPage }
+                }
+                .safeAreaInset(edge: .top, spacing: .space200) { searchField }
                 .mapScope(mapScope)
                 .toolbarVisibility(.hidden, for: .navigationBar)
-                .onChange(of: isSearching) { _, searching in
-                    if searching { withAnimation(animation) { isExpanded = true } }
-                }
-                .onChange(of: isExpanded) { _, expanded in
-                    if !expanded { leaveSearch() }
+                .onChange(of: isFieldFocused) { _, focused in
+                    if focused { withAnimation(animation) { isSearchOpen = true } }
                 }
                 .onChange(of: viewModel.pins.map(\.id)) { _, ids in
                     // A search that found nothing leaves the map where it was.
@@ -61,32 +65,11 @@ struct ExploreView: View {
                     listPage(route)
                 }
         }
-        // NOTE: read outside the screen's own layout, where the status bar's height doesn't change with the keyboard.
-        .onGeometryChange(for: Double.self) { geometry in
-            geometry.safeAreaInsets.top
-        } action: { inset in
-            topInset = inset
-        }
     }
 
     private var sheet: some View {
-        ExploreSheet(
-            isExpanded: $isExpanded,
-            // Only the search field's own keyboard makes the list leave room.
-            keyboardTop: isSearching ? keyboardTop : .infinity,
-            topInset: topInset
-        ) {
-            searchBar
-        } content: {
-            if showsSuggestions {
-                ExploreSearchSuggestions(viewModel: viewModel) { place in
-                    open(RestaurantRoute(restaurantID: place.restaurantID))
-                } onOpenList: { list in
-                    open(ListRoute(listID: list.id))
-                } onSearch: { text in
-                    search(text)
-                }
-            } else if let result = viewModel.searchResult {
+        ExploreSheet(isRaised: $isSheetRaised) {
+            if let result = viewModel.searchResult {
                 ExploreSearchResults(result: result)
             } else {
                 ExploreLists(viewModel: viewModel, onSeeAll: { path.append($0) }, onRetry: load)
@@ -96,33 +79,45 @@ struct ExploreView: View {
                 .buttonBorderShape(.circle)
                 .tint(.v2Text)
         }
-        // VoiceOver's escape gesture; lowering the sheet also leaves search.
-        .accessibilityAction(.escape) { withAnimation(animation) { isExpanded = false } }
+        // VoiceOver's escape gesture.
+        .accessibilityAction(.escape) { withAnimation(animation) { isSheetRaised = false } }
         // Read before the map's pins.
         .accessibilitySortPriority(1)
-        // NOTE: fixed to the resting stop. Following the sheet as it rises would refit the map's region into a
-        // sliver and zoom far out.
+        // NOTE: the resting stop's height, whatever the sheet does. Following the sheet as it rises would refit the
+        // map's region into a sliver and zoom far out.
         .onGeometryChange(for: Double.self) { geometry in
-            geometry.size.height * (1 - ExploreSheetPosition.restingTopFraction) + geometry.safeAreaInsets.bottom
+            let height = geometry.size.height
+            return height - ExploreSheetStops.restingTop(height: height) + geometry.safeAreaInsets.bottom
         } action: { inset in
             mapBottomInset = inset
         }
-        // Laid out from the top of the screen, so the expanded sheet covers the status bar itself.
-        .ignoresSafeArea(edges: .top)
     }
 
-    private var searchBar: some View {
-        SystemSearchBar(
+    private var searchField: some View {
+        ExploreSearchField(
             text: $viewModel.query,
-            isFocused: $isSearching,
-            keyboardTop: $keyboardTop,
-            prompt: String(localized: "Search restaurants", comment: "Explore: placeholder of the search field"),
+            isFocused: $isFieldFocused,
+            isSearchOpen: isSearchOpen,
             onSubmit: { search(viewModel.query) },
-            onCancel: cancelSearch
+            onClose: closeSearch
         )
-        // NOTE: the system bar insets its field by 8 points on each side; this lines the field up with the sheet's
-        // content.
-        .padding(.horizontal, -CGFloat.space200)
+    }
+
+    private var searchPage: some View {
+        ScrollView {
+            ExploreSearchSuggestions(viewModel: viewModel) { place in
+                open(RestaurantRoute(restaurantID: place.restaurantID))
+            } onOpenList: { list in
+                open(ListRoute(listID: list.id))
+            } onSearch: { text in
+                search(text)
+            }
+            .padding(.vertical, .space200)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(.v2Bg)
+        .accessibilityAction(.escape, closeSearch)
+        .transition(.opacity)
     }
 
     private var map: some View {
@@ -136,15 +131,7 @@ struct ExploreView: View {
         // an edge show only half, cut off by the sheet or the status bar.
         .safeAreaPadding(min(pinReach, PlacePin.maxReach))
         .ignoresSafeArea()
-        .accessibilityHidden(isExpanded)
-        // Hidden under the expanded sheet, the map takes no touches, so no flick on the list can pan it.
-        .allowsHitTesting(!isExpanded)
-    }
-
-    /// Suggestions stay up after the keyboard goes while what is typed hasn't been searched for, such as on the
-    /// way back from a place opened from them.
-    private var showsSuggestions: Bool {
-        isSearching || (isExpanded && viewModel.hasUnrunQuery)
+        .accessibilityHidden(isSheetRaised)
     }
 
     private var animation: Animation? {
@@ -167,39 +154,27 @@ struct ExploreView: View {
 
     private func search(_ text: String) {
         Task {
-            if await viewModel.search(for: text) { showResults() }
+            // A page opened while the search was running stays in front, and leads back to the search page.
+            guard await viewModel.search(for: text), path.isEmpty else { return }
+            isFieldFocused = false
+            withAnimation(animation) {
+                isSearchOpen = false
+                isSheetRaised = false
+            }
         }
-    }
-
-    /// Lowers the sheet onto the search that just ran, so its pins show.
-    private func showResults() {
-        // A page opened while the search was running stays in front.
-        guard path.isEmpty else { return }
-        isSearching = false
-        withAnimation(animation) { isExpanded = false }
     }
 
     /// Lowers the keyboard before a page is pushed, so the push doesn't have to take it away mid-transition.
     private func open(_ route: some Hashable) {
-        isSearching = false
+        isFieldFocused = false
         path.append(route)
     }
 
-    /// Lowering the sheet over suggestions closes search, as the close button does, rather than leaving the
-    /// keyboard or a half-typed search over the lists. Over a search that ran, it goes back to it.
-    private func leaveSearch() {
-        if viewModel.hasUnrunQuery || viewModel.searchResult == nil {
-            cancelSearch()
-        } else {
-            isSearching = false
-        }
-    }
-
-    private func cancelSearch() {
-        isSearching = false
+    private func closeSearch() {
+        isFieldFocused = false
         withAnimation(animation) {
             viewModel.clearSearch()
-            isExpanded = false
+            isSearchOpen = false
         }
     }
 }
