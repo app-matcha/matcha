@@ -5,8 +5,7 @@
 
 import SwiftUI
 
-/// What shows in Explore's sheet while the search field is being typed in: recent searches until the user types,
-/// then matches as they type.
+/// What shows on Explore's search page: recent searches until the user types, then matches as they type.
 struct ExploreSearchSuggestions: View {
     let viewModel: ExploreViewModel
     let onOpenPlace: (ListPlace) -> Void

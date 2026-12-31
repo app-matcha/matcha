@@ -6,21 +6,16 @@
 import SwiftUI
 import UIKit
 
-/// The system search bar, for a search field that lives inside our own views rather than a navigation bar.
+/// The system search bar as a view, for Explore's field, which floats over the map.
 ///
-/// SwiftUI's `searchable` puts the same bar in the navigation bar or toolbar only, and Explore's sheet has neither,
-/// so this wraps `UISearchBar` to look and behave like search in Saved: the glass field, its clear button and the
-/// round close button beside it while typing.
+/// NOTE: `searchable` doesn't fit here. It only puts the bar in a navigation bar or toolbar, and closing it clears
+/// the text, while Explore keeps the search that ran in the field.
 struct SystemSearchBar: UIViewRepresentable {
     @Binding var text: String
     /// True while the field is being typed in; setting it false lowers the keyboard.
     @Binding var isFocused: Bool
-    /// Where the keyboard's top edge sits in the window, or infinity while it's closed.
-    @Binding var keyboardTop: Double
     let prompt: String
     let onSubmit: () -> Void
-    /// Called when the close button beside the field is tapped.
-    let onCancel: () -> Void
 
     func makeUIView(context: Context) -> UISearchBar {
         let searchBar = UISearchBar()
@@ -32,13 +27,6 @@ struct SystemSearchBar: UIViewRepresentable {
         searchBar.searchTextField.adjustsFontForContentSizeCategory = true
         searchBar.delegate = context.coordinator
         searchBar.setContentHuggingPriority(.defaultHigh, for: .vertical)
-        NotificationCenter.default.addObserver(
-            context.coordinator,
-            selector: #selector(Coordinator.keyboardWillChangeFrame(_:)),
-            name: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil
-        )
-        context.coordinator.searchBar = searchBar
         return searchBar
     }
 
@@ -46,7 +34,7 @@ struct SystemSearchBar: UIViewRepresentable {
         context.coordinator.parent = self
         if searchBar.text != text { searchBar.text = text }
         if searchBar.placeholder != prompt { searchBar.placeholder = prompt }
-        if !isFocused, searchBar.isFirstResponder { context.coordinator.lowerKeyboard() }
+        if !isFocused, searchBar.isFirstResponder { context.coordinator.lowerKeyboard(of: searchBar) }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISearchBar, context _: Context) -> CGSize? {
@@ -63,43 +51,29 @@ struct SystemSearchBar: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, UISearchBarDelegate {
         var parent: SystemSearchBar
-        weak var searchBar: UISearchBar?
 
         init(parent: SystemSearchBar) {
             self.parent = parent
         }
 
         /// Lowers the keyboard once SwiftUI has finished the update that asked for it.
-        func lowerKeyboard() {
+        func lowerKeyboard(of searchBar: UISearchBar) {
             // NOTE: resigning moves the keyboard at once; inside `updateUIView` that lands mid-update, which SwiftUI
             // reports as a cycle and can hang on until the system kills the app.
             Task {
-                guard let searchBar, !parent.isFocused, searchBar.isFirstResponder else { return }
-                searchBar.resignFirstResponder()
+                if !parent.isFocused { searchBar.resignFirstResponder() }
             }
-        }
-
-        @objc func keyboardWillChangeFrame(_ notification: Notification) {
-            guard let window = searchBar?.window,
-                let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
-            else { return }
-            let keyboard = window.convert(frame, from: nil)
-            let top = keyboard.minY < window.bounds.maxY ? keyboard.minY : .infinity
-            // NOTE: the keyboard can move while SwiftUI is updating, and state can't be written then.
-            Task { parent.keyboardTop = top }
         }
 
         func searchBar(_: UISearchBar, textDidChange searchText: String) {
             parent.text = searchText
         }
 
-        func searchBarTextDidBeginEditing(_ searchBar: UISearchBar) {
-            searchBar.setShowsCancelButton(true, animated: true)
+        func searchBarTextDidBeginEditing(_: UISearchBar) {
             parent.isFocused = true
         }
 
         func searchBarTextDidEndEditing(_ searchBar: UISearchBar) {
-            searchBar.setShowsCancelButton(false, animated: true)
             // NOTE: the bar also loses the keyboard when its tab is left, which happens during a SwiftUI update.
             Task {
                 if parent.isFocused, !searchBar.isFirstResponder { parent.isFocused = false }
@@ -110,43 +84,22 @@ struct SystemSearchBar: UIViewRepresentable {
             // The keyboard stays until the search runs; one that can't, such as a single letter, leaves it up.
             parent.onSubmit()
         }
-
-        func searchBarCancelButtonClicked(_ searchBar: UISearchBar) {
-            searchBar.resignFirstResponder()
-            parent.onCancel()
-        }
     }
 }
 
 #Preview("Light") {
     @Previewable @State var text = ""
     @Previewable @State var isFocused = false
-    @Previewable @State var keyboardTop = Double.infinity
-    SystemSearchBar(
-        text: $text,
-        isFocused: $isFocused,
-        keyboardTop: $keyboardTop,
-        prompt: "Search restaurants",
-        onSubmit: NoAction.run,
-        onCancel: NoAction.run
-    )
-    .padding()
-    .background(.v2Bg)
+    SystemSearchBar(text: $text, isFocused: $isFocused, prompt: "Search restaurants", onSubmit: NoAction.run)
+        .padding()
+        .background(.v2Bg)
 }
 
 #Preview("Dark") {
     @Previewable @State var text = "Seafood"
     @Previewable @State var isFocused = false
-    @Previewable @State var keyboardTop = Double.infinity
-    SystemSearchBar(
-        text: $text,
-        isFocused: $isFocused,
-        keyboardTop: $keyboardTop,
-        prompt: "Search restaurants",
-        onSubmit: NoAction.run,
-        onCancel: NoAction.run
-    )
-    .padding()
-    .background(.v2Bg)
-    .preferredColorScheme(.dark)
+    SystemSearchBar(text: $text, isFocused: $isFocused, prompt: "Search restaurants", onSubmit: NoAction.run)
+        .padding()
+        .background(.v2Bg)
+        .preferredColorScheme(.dark)
 }

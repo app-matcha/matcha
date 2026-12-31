@@ -64,11 +64,6 @@ import OSLog
         !trimmedQuery.isEmpty
     }
 
-    /// True while what is typed isn't the search that ran, which is when the suggestions show.
-    var hasUnrunQuery: Bool {
-        hasQuery && searchResult?.title != trimmedQuery
-    }
-
     var matchingPlaces: [ListPlace] {
         matches?.places ?? []
     }

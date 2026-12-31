@@ -127,12 +127,10 @@ struct ExploreViewModelTests {
     @Test func aSuggestedCuisineRunsAsASearchAndFillsTheField() async {
         await viewModel.load()
         viewModel.query = "sus"
-        #expect(viewModel.hasUnrunQuery)
         #expect(await viewModel.search(for: "Sushi"))
 
         #expect(viewModel.query == "Sushi")
         #expect(viewModel.searchResult?.title == "Sushi")
-        #expect(!viewModel.hasUnrunQuery)
         #expect(viewModel.recentSearches == ["Sushi"])
     }
 
@@ -141,7 +139,7 @@ struct ExploreViewModelTests {
         #expect(await viewModel.search(for: "Japanese"))
 
         viewModel.query = "sus"
-        #expect(viewModel.hasUnrunQuery)
+        #expect(viewModel.suggestedCuisine == "Sushi")
         #expect(viewModel.searchResult?.title == "Japanese")
     }
 
