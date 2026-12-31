@@ -149,23 +149,26 @@ key in `/home/deploy/.ssh/authorized_keys` (mode 600, owned by `deploy`):
 restrict,command="/opt/matcha/bin/matcha-deploy" ssh-ed25519 AAAA... github-actions
 ```
 
-With that key, CI can only ask for `deploy <commit> <image digest>` or
-`rollback`. The script checks with GitHub that the commit is on `develop`,
-downloads that commit's `deploy/app` files itself and runs them, and refuses
-an image whose `org.opencontainers.image.revision` label is not that commit.
-The image is pulled by digest, never by tag, and the Deploy workflow only
-passes a digest whose signed build provenance says the Deploy workflow built
-it on `develop` (`gh attestation verify`). It needs `curl` and `python3`,
-which Ubuntu has. One limit remains: the `deploy` user is in the `docker`
-group, which is equivalent to root, so whoever can log in as `deploy` some
-other way owns the server. Keep write access to the repository small.
+With that key, CI can only ask for `deploy sha-<commit>`. The script checks
+with GitHub that the commit is on `develop`, downloads that commit's
+`deploy/app` files itself and runs them. It needs `curl` and `python3`, which
+Ubuntu has. Two limits remain: the `deploy` user is in the `docker` group,
+which is equivalent to root, so whoever can log in as `deploy` some other way
+owns the server; and the server trusts the image by its tag. The Deploy
+workflow checks the image's signed build provenance (`gh attestation verify`)
+just before it asks for the deploy, but someone who can push to the
+repository's GHCR package could still replace the tag after that check. Keep
+write access to the repository small.
 
 The script is installed by hand and does not update itself. When
 `deploy/bin/matcha-deploy` changes, copy it to the server again with the same
-`install` command before the next deploy.
+`install` command before the next deploy. A change to the request that the
+Deploy workflow sends, or to the variables that `deploy/app/compose.yaml`
+expects from the script, needs the new script on the server first. Otherwise
+every deploy fails until someone installs it.
 
 Fill in `API_DOMAIN`, `ACME_EMAIL` and `SUPABASE_PROJECT_REF`. Leave
-`IMAGE_DIGEST` empty; the deploy script sets it. `COMPOSE_PROFILES=consumers`
+`IMAGE_TAG` empty; the deploy script sets it. `COMPOSE_PROFILES=consumers`
 starts the consumers container (see "Consumers" below). For the admin app,
 also fill in `SUPABASE_ANON_KEY` (the project's publishable key),
 `MATCHA_ADMIN_EMAILS` (who may use it) and `MATCHA_ADMIN_ORIGINS` (where it
@@ -365,33 +368,20 @@ CI runs on a push to `develop` only when it changes `backend/`, `contracts/`,
 2. signs a build provenance attestation for the image digest
    (`actions/attest-build-provenance`) and verifies it with
    `gh attestation verify`,
-3. asks the server to run `matcha-deploy` with the commit and the digest,
+3. asks the server to run `matcha-deploy` with the tag `sha-<commit>`,
 4. checks `<API_BASE_URL>/health` from the runner, through DNS, TLS and
-   Caddy, for up to a minute, and if that fails asks the server to roll back
-   and fails the job.
+   Caddy, for up to a minute, and fails the job if it does not answer. The new
+   release keeps running, so someone has to look at the server.
 
 `matcha-deploy`:
 
 1. checks the commit is on `develop`, downloads `deploy/app/compose.yaml`,
-   `Caddyfile` and `prometheus.yml` from it, keeps the running release's
-   files and `.env` in `/opt/matcha/.previous`, installs the new files and
-   sets `IMAGE_DIGEST`,
-2. pulls, checks the image's revision label is the commit, and runs
-   `docker compose up -d --wait`,
-3. if any of that fails or a container is not healthy within 5 minutes, puts
-   back the previous files and `.env` and starts them again,
+   `Caddyfile` and `prometheus.yml` from it, installs them in `/opt/matcha`
+   and sets `IMAGE_TAG`,
+2. pulls and runs `docker compose up -d --wait`,
+3. if the pull fails or a container is not healthy within 5 minutes, puts back
+   the previous files and tag, starts them again and fails the job,
 4. removes old images, keeping the current and previous release.
-
-Its exit code says what happened, and the job's error says it in words:
-
-| Exit | Meaning |
-| --- | --- |
-| 0 | Deployed (or, for `rollback`, rolled back) |
-| 1 | Refused or failed before the server changed (another deploy running, commit not on `develop`, GitHub unreachable) |
-| 2 | Bad request |
-| 3 | The new release failed; the previous release is running again |
-| 4 | There is no previous release to go back to; the stack is left as it is |
-| 5 | The rollback failed; the stack is in an unknown state. Log in and fix it by hand |
 
 The API container is replaced in place. Caddy holds requests for up to 60
 seconds while the new one starts, so clients normally see a slow request. If
@@ -400,7 +390,7 @@ its health check means several minutes of errors before the rollback is up.
 Measure the start time on the server after the first deploy. A commit that
 changes only the iOS app does not run CI on `develop` and does not deploy.
 If the very first deploy fails there is nothing to roll back to and the stack
-is left as it is (exit 4).
+is left as it is.
 
 The API runs Flyway on start. A rollback does not undo a
 migration, so migrations must keep working with the previous release (add
@@ -419,14 +409,19 @@ drop function if exists public.set_updated_at();
 
 ## Rolling back
 
-A failed deploy or smoke test rolls back on its own, one release. To go back
-further: Actions, Deploy, Run workflow, and enter the full SHA of the commit
-to go back to. The workflow refuses a commit that has no passing CI run on
-`develop` (a commit that changed only the iOS app, for example; pick the
-nearest older commit that ran CI). Its image is reused if it is still in
-GHCR. Images pushed before deploys went by digest have no provenance
-attestation and are refused, and those commits' `compose.yaml` still expects
-`IMAGE_TAG`, so they can't be deployed with the workflow.
+A release whose containers don't become healthy rolls back on its own. A
+failed smoke test does not. To go back by hand: Actions, Deploy, Run workflow,
+and enter the full SHA of the commit to go back to. The workflow refuses a
+commit that has no passing CI run on `develop` (a commit that changed only the
+iOS app, for example; pick the nearest older commit that ran CI). Its image is
+reused if it is still in GHCR. Two kinds of commit can't be deployed with the
+workflow: those deployed up to 18 December 2026, because their images have no
+provenance attestation, and those after that whose `compose.yaml` expects
+`IMAGE_DIGEST`, which the script on the server doesn't set.
+
+To go back to one of those, log in to the app server and, in `/opt/matcha`,
+copy the files in `.previous` back, set `IMAGE_TAG` in `.env` to the previous
+release's tag (`docker images` lists it) and run `docker compose up -d --wait`.
 
 ## Day to day
 
