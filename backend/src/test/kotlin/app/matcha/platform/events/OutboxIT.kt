@@ -102,7 +102,8 @@ class OutboxIT(
             "create table if not exists event_publication_archive_2020_01 partition of event_publication_archive " +
                 "for values from ('2020-01-01') to ('2020-02-01')",
         )
-        val dropped = jdbc.queryForObject("select outbox_maintain_archive(interval '30 days')", Int::class.java)
+        // NOTE: 31 days, because on the 31st a retention of 30 days also drops last month's partition.
+        val dropped = jdbc.queryForObject("select outbox_maintain_archive(interval '31 days')", Int::class.java)
 
         assertThat(dropped).isOne()
         val thisMonth = YearMonth.parse(jdbc.queryForObject("select to_char(now(), 'YYYY-MM')", String::class.java))
