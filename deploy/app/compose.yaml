@@ -7,7 +7,7 @@ x-logging: &logging
     max-file: "5"
 
 x-backend: &backend
-  image: ghcr.io/app-matcha/matcha-backend@${IMAGE_DIGEST:?set by the deploy script}
+  image: ghcr.io/app-matcha/matcha-backend:${IMAGE_TAG:?set by the deploy script}
   restart: unless-stopped
   logging: *logging
   networks: [matcha]

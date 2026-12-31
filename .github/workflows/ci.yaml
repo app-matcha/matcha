@@ -326,7 +326,7 @@ jobs:
     timeout-minutes: 10
     env:
       # The values .env.example leaves empty and the compose files require.
-      IMAGE_DIGEST: sha256:0000000000000000000000000000000000000000000000000000000000000000
+      IMAGE_TAG: sha-0000000000000000000000000000000000000000
       SUPABASE_PROJECT_REF: ci
       KAFKA_CLUSTER_ID: ci
     steps:
@@ -343,6 +343,7 @@ jobs:
           docker compose --env-file deploy/app/.env.example -f deploy/app/compose.yaml config -q
           docker compose --env-file deploy/kafka/.env.example -f deploy/kafka/compose.yaml config -q
 
+      # NOTE: our own image goes by its commit's tag, which is what matcha-deploy on the server sets.
       - name: Images are pinned by digest
         run: |
           images=$(
@@ -350,7 +351,7 @@ jobs:
             docker compose --env-file deploy/kafka/.env.example -f deploy/kafka/compose.yaml config --images
           )
           printf '%s\n' "$images"
-          if unpinned=$(grep -v '@sha256:[0-9a-f]\{64\}$' <<< "$images"); then
+          if unpinned=$(grep -v -e '@sha256:[0-9a-f]\{64\}$' -e "^ghcr.io/app-matcha/matcha-backend:$IMAGE_TAG\$" <<< "$images"); then
             echo "::error::Not pinned by digest: $unpinned"
             exit 1
           fi
